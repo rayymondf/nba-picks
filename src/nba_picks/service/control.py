@@ -12,6 +12,8 @@ from collections.abc import Callable
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+from nba_picks import VERSION
+
 CONTROL = Path("control.txt")
 CHECK_SECONDS = 3.0
 CHANGED = 3  # the exit code that tells the .bat file to look at control.txt again
@@ -29,7 +31,7 @@ def read(path: Path = CONTROL) -> str:
 def watch(stop: Callable[[], None], finished: threading.Event, path: Path = CONTROL) -> bool:
     """Call `stop` once the text changes. True if that happened before `finished`."""
     started_with = read(path)
-    log.info("started, control: %s", started_with or "none")
+    log.info("started version %s, control: %s", VERSION, started_with or "none")
     while not finished.wait(CHECK_SECONDS):
         now = read(path)
         if now and now != started_with:

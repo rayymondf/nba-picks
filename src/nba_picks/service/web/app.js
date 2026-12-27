@@ -95,6 +95,7 @@ function openSettings() {
       h("input", { type: "number", min: "0", inputmode: "decimal", value: settings.bankroll, onchange: (event) => { saveSettings({ bankroll: event.target.value }); draw(true); } })),
     h("p", { class: "quiet" }, "Used only to turn stake limits into dollars. It stays in this browser."),
     phone,
+    h("p", { class: "quiet" }, `Version ${status.version}`),
   ]);
 }
 

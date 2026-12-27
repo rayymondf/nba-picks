@@ -14,6 +14,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from nba_picks import VERSION
 from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import decimal_to_american, read_price
 from nba_picks.rating.judge import Bet, judge
@@ -122,6 +123,7 @@ def create_app(
             for key, name in NAMES.items()
         ]
         return {
+            "version": VERSION,
             "books": books,
             "problem": live.problem,
             "updated_at": snapshot and snapshot.made_at,
