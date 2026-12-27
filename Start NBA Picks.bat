@@ -1,11 +1,13 @@
 @echo off
 title NBA Picks
 cd /d "%~dp0"
+rem uv installs itself here, and Windows may not have noticed it yet.
+set "PATH=%USERPROFILE%\.local\bin;%PATH%"
 where uv >nul 2>nul
 if errorlevel 1 (
   echo This app needs a free tool called uv. Install it by running this in PowerShell:
   echo.
-  echo   winget install --id=astral-sh.uv -e
+  echo   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
   echo.
   echo Then start this file again.
   pause

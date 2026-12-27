@@ -8,7 +8,7 @@ record of how its picks do. It never places bets.
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). In PowerShell:
 
    ```powershell
-   winget install --id=astral-sh.uv -e
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
    ```
 
 2. Double-click `Start NBA Picks.bat`. The first time, it opens a settings file. Paste your
