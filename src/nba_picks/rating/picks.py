@@ -34,11 +34,19 @@ class Parlay:
 
 
 def label(forecast: Forecast, bet: Bet) -> str:
-    game = forecast.schedule.row(by_predicate=pl.col("game_id") == bet.game_id, named=True)
+    games = forecast.schedule.filter(pl.col("game_id") == bet.game_id)
+    if games.is_empty():
+        raise ValueError("that game is not on this day's schedule")
+    game = games.row(0, named=True)
     matchup = f"{game['away_name']} at {game['home_name']}"
     side = bet.side.value
     if bet.market in STAT_OF:
-        name = forecast.players.filter(pl.col("player_id") == bet.player_id).item(0, "player_name")
+        found = forecast.players.filter(
+            pl.col("player_id") == bet.player_id, pl.col("game_id") == bet.game_id
+        )
+        if found.is_empty():
+            raise ValueError("that player is out or not expected to play")
+        name = found.item(0, "player_name")
         return f"{name} {side} {bet.line:g} {stat_name(bet.market)}"
     if bet.market is Market.TOTAL:
         return f"{matchup}: {side} {bet.line:g} points"

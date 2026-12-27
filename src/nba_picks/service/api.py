@@ -1,24 +1,30 @@
 """The web service behind the app's screens. It listens on this computer only."""
 
-from collections.abc import AsyncIterator, Callable
+import mimetypes
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import asdict
 from datetime import UTC, datetime
-from typing import Any
+from math import prod
+from pathlib import Path
+from typing import Annotated, Any
 
 import polars as pl
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import RedirectResponse
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import decimal_to_american, read_price
-from nba_picks.rating.judge import Bet
-from nba_picks.rating.picks import Pick, rate_own, top_parlays, top_picks
+from nba_picks.rating.judge import Bet, judge
+from nba_picks.rating.picks import Pick, label, rate_own, top_parlays, top_picks
 from nba_picks.rating.score import Rating, rate_parlay
 from nba_picks.service.live import Live, Snapshot
 from nba_picks.storage import database
 from nba_picks.tracking.record import report
+
+# Windows can report .js files as plain text, which browsers refuse to run.
+mimetypes.add_type("text/javascript", ".js")
 
 # bet365 has no free feed, so its prices are typed in.
 TYPED_ONLY = {"bet365": "bet365"}
@@ -29,23 +35,33 @@ BOOKS = {
     "thescorebet": "theScore Bet",
     "betrivers": "BetRivers",
 }
+NAMES = {**BOOKS, **TYPED_ONLY}
+WEB = Path(__file__).parent / "web"
 # Where the feed says each price applies. Others may differ from the app in Ontario.
 ONTARIO = {"fanduel", "thescorebet"}
 
 
-class LegRequest(BaseModel):
+class BetRequest(BaseModel):
     game_id: int
     market: Market
     side: Side
     line: float | None = Field(None, ge=-100, le=400)
     player_id: int | None = None
-    price: str | None = Field(None, max_length=10, description="Such as 1.91 or -110")
+
+
+Price = Annotated[str, Field(max_length=10, description="Such as 1.91 or -110")]
+
+
+class TypedPrices(BaseModel):
+    """Prices read off a sportsbook's app. Anything left out comes from the feed."""
+
+    legs: list[Price | None] = Field(default_factory=list, max_length=6)
+    parlay: Price | None = None
 
 
 class RateRequest(BaseModel):
-    book: str = Field(max_length=30)
-    legs: list[LegRequest] = Field(min_length=1, max_length=6)
-    price: str | None = Field(None, max_length=10, description="The whole parlay's price")
+    legs: list[BetRequest] = Field(min_length=1, max_length=6)
+    books: dict[str, TypedPrices] = Field(min_length=1, max_length=8)
 
 
 def _rating(rating: Rating) -> dict[str, Any]:
@@ -88,11 +104,6 @@ def create_app(
             raise HTTPException(503, live.problem or "getting ready")
         return live.snapshot
 
-    @app.get("/", include_in_schema=False)
-    def home() -> RedirectResponse:
-        # Until the screens exist, show the page that lists and tries each request.
-        return RedirectResponse("/docs")
-
     @app.get("/api/status")
     def status() -> dict[str, Any]:
         snapshot = live.snapshot
@@ -104,7 +115,7 @@ def create_app(
                 "typed_only": key in TYPED_ONLY,
                 "ontario_price": key in ONTARIO,
             }
-            for key, name in {**BOOKS, **TYPED_ONLY}.items()
+            for key, name in NAMES.items()
         ]
         return {
             "books": books,
@@ -120,7 +131,7 @@ def create_app(
     def picks(book: str, count: int = 10) -> dict[str, Any]:
         """Top picks and parlays. If nothing passes, `closest` holds the best of the rest."""
         snapshot, now = current(), datetime.now(UTC)
-        if book not in {**BOOKS, **TYPED_ONLY}:
+        if book not in NAMES:
             raise HTTPException(404, "unknown sportsbook")
         rated = snapshot.rated.get(book, [])
         best = top_picks(rated, max(1, min(count, 50)))
@@ -161,29 +172,72 @@ def create_app(
             )
         return result
 
+    @app.get("/api/lines/{game_id}")
+    def lines(game_id: int, player_id: int | None = None) -> list[dict[str, Any]]:
+        """Every line on offer for a game or one player, with each sportsbook's price."""
+        offers = current().board.offers
+        found = [bet for bet in offers if (bet.game_id, bet.player_id) == (game_id, player_id)]
+        return [
+            {**asdict(bet), "prices": {book: offer.price for book, offer in offers[bet].items()}}
+            for bet in sorted(found, key=lambda bet: (bet.market, bet.side, bet.line or 0))
+        ]
+
     @app.post("/api/rate")
     def rate_mine(request: RateRequest) -> dict[str, Any]:
-        """Rate a bet or parlay the user built, at one sportsbook."""
+        """Judge the user's own bet or parlay once, then rate it at each chosen sportsbook."""
         snapshot, now = current(), datetime.now(UTC)
-        try:
-            rated = [
-                rate_own(
-                    snapshot.forecast,
-                    snapshot.board,
-                    Bet(leg.game_id, leg.market, leg.side, leg.line, leg.player_id),
-                    request.book,
-                    read_price(leg.price) if leg.price else None,
+        bets = [
+            Bet(leg.game_id, leg.market, leg.side, leg.line, leg.player_id) for leg in request.legs
+        ]
+        if unknown := set(request.books) - set(NAMES):
+            raise HTTPException(404, f"unknown sportsbook: {', '.join(sorted(unknown))}")
+        judged = []
+        for number, bet in enumerate(bets, start=1):
+            try:
+                name = label(snapshot.forecast, bet)
+                judgment = judge(snapshot.forecast, bet)
+            except ValueError as error:
+                raise HTTPException(422, f"bet {number}: {error}") from None
+            judged.append({**asdict(bet), "label": name, **asdict(judgment)})
+
+        def at(book: str, typed: TypedPrices) -> dict[str, Any]:
+            prices = [*typed.legs, *[None] * len(bets)]
+            picks: list[Pick | None] = []
+            for bet, price in zip(bets, prices, strict=False):
+                listed = book in snapshot.board.offers.get(bet, {})
+                picks.append(
+                    rate_own(
+                        snapshot.forecast,
+                        snapshot.board,
+                        bet,
+                        book,
+                        read_price(price) if price else None,
+                    )
+                    if price or listed
+                    else None
                 )
-                for leg in request.legs
-            ]
-            total = read_price(request.price) if request.price else None
-            parlay = rate_parlay([pick.leg for pick in rated], total) if len(rated) > 1 else None
-        except ValueError as error:
-            raise HTTPException(422, str(error)) from None
-        return {
-            "legs": [show(pick, now, snapshot.made_at) for pick in rated],
-            "parlay": parlay and _rating(parlay),
-        }
+            legs = [pick.leg for pick in picks if pick]
+            parlay, problem = None, None
+            if len(bets) > 1 and len(legs) == len(bets):
+                try:
+                    total = read_price(typed.parlay) if typed.parlay else None
+                    parlay = rate_parlay(legs, total)
+                    parlay_price = total or prod(leg.offer.price for leg in legs)
+                except ValueError as error:
+                    problem = str(error)
+            return {
+                "legs": [pick and show(pick, now, snapshot.made_at) for pick in picks],
+                "parlay": parlay and {**_rating(parlay), "price": parlay_price},
+                "problem": problem,
+            }
+
+        books = {}
+        for book, typed in request.books.items():
+            try:
+                books[book] = at(book, typed)
+            except ValueError as error:
+                books[book] = {"legs": [], "parlay": None, "problem": str(error)}
+        return {"judged": judged, "books": books}
 
     @app.get("/api/record")
     def record() -> dict[str, Any]:
@@ -193,4 +247,14 @@ def create_app(
                 for name, entry in report(connection).items()
             }
 
+    @app.middleware("http")
+    async def always_fresh(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+    # Last, so that it does not hide the requests above.
+    app.mount("/", StaticFiles(directory=WEB, html=True))
     return app

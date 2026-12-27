@@ -115,6 +115,17 @@ change only on its evidence, because no free source has past prices to test them
 Everything is stored in one SQLite file, `data/nba-picks.db`, so no database server is
 needed.
 
+## Phase 5: frontend
+
+Plain HTML, CSS and JavaScript in `src/nba_picks/service/web`, with Google's Material
+Design 3 colors, type, shapes and layouts. There is nothing to compile and it is under
+100 KB, font included. `theme.css` was made with Google's material-color-utilities.
+
+- [x] Picks, My bet and Record screens, for phone and computer sizes, light and dark
+- [x] Each pick shows its reasons, score, broken rules and price age
+- [ ] The owner has used it for a week and can find and understand every pick
+- [ ] Reaching it from a phone. For now only the computer it runs on can open it.
+
 ## Data sources
 
 | Source | Used for | Notes |

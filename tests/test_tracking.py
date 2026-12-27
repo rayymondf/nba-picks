@@ -225,24 +225,61 @@ def test_service_shows_picks_and_games(client):
     assert "All recommended picks" in web.get("/api/record").json()
 
 
-def test_service_rates_the_users_bet(client):
+def leg_of(star, **changes):
+    return {"game_id": star["game_id"], "market": "player_points", "side": "over", "line": 20.5,
+            "player_id": star["player_id"], **changes}  # fmt: skip
+
+
+def rate_at(web, legs, **books):
+    reply = web.post("/api/rate", json={"legs": legs, "books": books})
+    assert reply.status_code == 200
+    return reply.json()
+
+
+def test_service_judges_once_and_rates_at_each_book(client):
     web, star = client
-    leg = {"game_id": star["game_id"], "market": "player_points", "side": "over", "line": 20.5,
-           "player_id": star["player_id"]}  # fmt: skip
-    listed = web.post("/api/rate", json={"book": "fanduel", "legs": [leg]}).json()
-    assert listed["legs"][0]["price"] == 2.0
-    typed = web.post(
-        "/api/rate", json={"book": "bet365", "legs": [{**leg, "price": "+150"}]}
-    ).json()
-    assert typed["legs"][0]["price"] == 2.5
-    assert typed["legs"][0]["chance"] == listed["legs"][0]["chance"]
-    missing = web.post("/api/rate", json={"book": "bet365", "legs": [leg]})
-    assert missing.status_code == 422
-    assert "type in" in missing.json()["detail"]
-    same_game = web.post("/api/rate", json={"book": "fanduel", "legs": [leg, leg]})
-    assert "same game" in same_game.json()["detail"]
-    junk = web.post("/api/rate", json={"book": "bet365", "legs": [{**leg, "price": "abc"}]})
-    assert junk.status_code == 422
+    reply = rate_at(web, [leg_of(star)], fanduel={}, betmgm={"legs": ["+150"]}, bet365={})
+    prices = {book: r["legs"][0] and r["legs"][0]["price"] for book, r in reply["books"].items()}
+    assert prices == {"fanduel": 2.0, "betmgm": 2.5, "bet365": None}
+    assert reply["books"]["fanduel"]["legs"][0]["chance"] == reply["judged"][0]["chance"]
+    assert reply["books"]["betmgm"]["legs"][0]["chance"] == reply["judged"][0]["chance"]
+
+
+def test_service_explains_what_it_cannot_rate(client):
+    web, star = client
+    junk = rate_at(web, [leg_of(star)], bet365={"legs": ["abc"]}, fanduel={})["books"]
+    assert "abc" in junk["bet365"]["problem"]
+    assert junk["fanduel"]["problem"] is None
+    twice = rate_at(web, [leg_of(star), leg_of(star)], fanduel={})["books"]["fanduel"]
+    assert twice["parlay"] is None
+    assert "same game" in twice["problem"]
+    unknown = {"legs": [leg_of(star)], "books": {"nowhere": {}}}
+    assert web.post("/api/rate", json=unknown).status_code == 404
+    stranger = {"legs": [leg_of(star, player_id=1)], "books": {"fanduel": {}}}
+    refused = web.post("/api/rate", json=stranger)
+    assert refused.status_code == 422
+    assert "bet 1: that player is out" in refused.json()["detail"]
+
+
+def test_service_rates_a_parlay_at_the_typed_price(client):
+    web, star = client
+    game = next(g for g in web.get("/api/games").json() if g["game_id"] != star["game_id"])
+    other = {"game_id": game["game_id"], "market": "h2h", "side": "home"}
+    typed = {"legs": [None, "1.80"], "parlay": "3.50"}
+    book = rate_at(web, [leg_of(star), other], fanduel=typed)["books"]["fanduel"]
+    chance = book["legs"][0]["chance"] * book["legs"][1]["chance"]
+    assert book["parlay"]["price"] == 3.5
+    assert book["parlay"]["value"] == pytest.approx(3.5 * chance - 1)
+
+
+def test_service_lists_lines_and_screens(client):
+    web, star = client
+    offered = web.get(f"/api/lines/{star['game_id']}?player_id={star['player_id']}").json()
+    assert {bet["side"] for bet in offered} == {"over", "under"}
+    assert offered[0]["prices"].keys() == {"fanduel", "betmgm"}
+    assert "<title>NBA picks</title>" in web.get("/").text
+    # Browsers refuse to run a script that is served as plain text.
+    assert "javascript" in web.get("/app.js").headers["content-type"]
 
 
 def test_service_says_when_it_is_not_ready(tmp_path):

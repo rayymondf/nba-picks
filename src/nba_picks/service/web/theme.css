@@ -1,0 +1,74 @@
+/* Material Design 3 color roles, made with Google's material-color-utilities from #1B5E8C. */
+:root {
+  color-scheme: light;
+  --primary: #2d628c;
+  --on-primary: #ffffff;
+  --primary-container: #cde5ff;
+  --on-primary-container: #0b4a72;
+  --secondary: #51606f;
+  --on-secondary: #ffffff;
+  --secondary-container: #d4e4f6;
+  --on-secondary-container: #3a4857;
+  --tertiary: #67587a;
+  --on-tertiary: #ffffff;
+  --tertiary-container: #eedcff;
+  --on-tertiary-container: #4f4061;
+  --error: #ba1a1a;
+  --on-error: #ffffff;
+  --error-container: #ffdad6;
+  --on-error-container: #93000a;
+  --surface: #f7f9ff;
+  --on-surface: #181c20;
+  --on-surface-variant: #42474e;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f1f4f9;
+  --surface-container: #eceef3;
+  --surface-container-high: #e6e8ee;
+  --surface-container-highest: #e0e2e8;
+  --inverse-surface: #2d3135;
+  --inverse-on-surface: #eef1f6;
+  --inverse-primary: #9acbfa;
+  --outline: #72787f;
+  --outline-variant: #c2c7cf;
+  --scrim: #000000;
+  --good: #196c40;
+  --good-container: #a4f4bc;
+  --on-good-container: #00522c;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --primary: #9acbfa;
+  --on-primary: #003352;
+  --primary-container: #0b4a72;
+  --on-primary-container: #cde5ff;
+  --secondary: #b9c8da;
+  --on-secondary: #233240;
+  --secondary-container: #3a4857;
+  --on-secondary-container: #d4e4f6;
+  --tertiary: #d2bfe7;
+  --on-tertiary: #382a49;
+  --tertiary-container: #4f4061;
+  --on-tertiary-container: #eedcff;
+  --error: #ffb4ab;
+  --on-error: #690005;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+  --surface: #101418;
+  --on-surface: #e0e2e8;
+  --on-surface-variant: #c2c7cf;
+  --surface-container-lowest: #0b0f12;
+  --surface-container-low: #181c20;
+  --surface-container: #1c2024;
+  --surface-container-high: #272a2e;
+  --surface-container-highest: #313539;
+  --inverse-surface: #e0e2e8;
+  --inverse-on-surface: #2d3135;
+  --inverse-primary: #2d628c;
+  --outline: #8c9198;
+  --outline-variant: #42474e;
+  --scrim: #000000;
+  --good: #88d7a1;
+  --good-container: #00522c;
+  --on-good-container: #a4f4bc;
+}

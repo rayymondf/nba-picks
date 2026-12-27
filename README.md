@@ -1,8 +1,7 @@
 # NBA Picks
 
 Rates NBA player bets and parlays by risk and reward at Ontario sportsbooks, and keeps a
-record of how its picks do. It never places bets. The screens are still to come; see
-`docs/PLAN.md`.
+record of how its picks do. It never places bets.
 
 ## Set up on Windows
 
@@ -14,14 +13,21 @@ record of how its picks do. It never places bets. The screens are still to come;
 
 2. Double-click `Start NBA Picks.bat`. The first time, it opens a settings file. Paste your
    free [PropLine](https://prop-line.com/) key after `PROPLINE_API_KEY=`, save, and close
-   it. Never share this file.
+   it. Never share this file. The app then opens in your browser at http://127.0.0.1:8321.
 
 The first start downloads the app's parts and five seasons of stats, so it takes a few
-minutes. Keep the window open while you want prices collected; close it to stop.
+minutes. Keep the black window open while you want prices collected; close it to stop.
+Picks are saved and graded only while it is running.
+
+| Screen | What it does |
+| --- | --- |
+| Picks | The day's top picks and parlays at the sportsbook you choose |
+| My bet | Rates your own bet or parlay at each of your apps. Type a price where the feed has none, as with bet365 |
+| Record | How the saved picks have done |
 
 ## Use
 
-Run these in PowerShell in this folder.
+The same things from PowerShell, in this folder:
 
 | Command | What it does |
 | --- | --- |
