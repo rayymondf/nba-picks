@@ -1,10 +1,8 @@
 """Keeps the current ratings in memory and refreshes them when prices or news change."""
 
 import logging
-import multiprocessing
 import threading
 import time
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -21,6 +19,7 @@ from nba_picks.stats.hoopr import current_season
 from nba_picks.storage import database
 from nba_picks.tracking.forecasts import log_forecasts
 from nba_picks.tracking.log import log_picks
+from nba_picks.workers import pool as worker_pool
 
 log = logging.getLogger(__name__)
 
@@ -30,8 +29,7 @@ def _in_own_process(settings: Settings, day: date, news: News) -> Forecast:
 
     A process of its own gives all of that back when it ends, so the app stays small.
     """
-    spawn = multiprocessing.get_context("spawn")
-    with ProcessPoolExecutor(1, mp_context=spawn) as pool:
+    with worker_pool(1) as pool:
         return pool.submit(daily.make_forecast, settings, day, news).result()
 
 

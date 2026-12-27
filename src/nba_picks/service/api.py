@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from nba_picks import VERSION
+from nba_picks.model.features import DOUBLES, SMALL_STATS, STATS
 from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import decimal_to_american, read_price
 from nba_picks.rating.judge import Bet, judge
@@ -249,7 +250,7 @@ def create_app(
         """The day's games and everyone expected to play, for building a bet."""
         forecast = current().forecast
         columns = ["player_id", "player_name", "team", "is_home", "position", "expected_minutes",
-                   "expected_pts", "expected_reb", "expected_ast", "expected_fg3m"]  # fmt: skip
+                   *[f"expected_{stat}" for stat in (*STATS, *SMALL_STATS, *DOUBLES)]]  # fmt: skip
         result = []
         for game in forecast.schedule.sort("tip_hour").iter_rows(named=True):
             players = forecast.players.filter(pl.col("game_id") == game["game_id"])

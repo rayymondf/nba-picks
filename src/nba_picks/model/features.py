@@ -15,14 +15,19 @@ from nba_picks.model.arenas import TABLE, distance_km
 from nba_picks.model.history import Floats, Ints, past_sums, shrink
 
 STATS = ["pts", "reb", "ast", "fg3m"]
+# Rare events, mostly luck on any one night, so a much smaller model predicts them as well.
+SMALL_STATS = ["stl", "blk", "tov"]
 # Bets on several stats added together.
 COMBOS = {
     "pts_reb": ("pts", "reb"),
     "pts_ast": ("pts", "ast"),
     "reb_ast": ("reb", "ast"),
     "pts_reb_ast": ("pts", "reb", "ast"),
+    "stl_blk": ("stl", "blk"),
 }
-ALL_STATS = (*STATS, *COMBOS)
+# Ten or more in this many of points, rebounds, assists, steals and blocks. 1 if it happened.
+DOUBLES = {"dd": 2, "td": 3}
+ALL_STATS = (*STATS, *SMALL_STATS, *COMBOS, *DOUBLES)
 # How quickly old games fade. Chosen on 2023-24 and 2024-25, see docs/EXPERIMENTS.md.
 CARRY = 0.3
 MINUTES_HALF_LIFE = 5.0
@@ -41,9 +46,13 @@ class Features:
 
 
 def with_combos(box: pl.DataFrame) -> pl.DataFrame:
-    """Add a column for each combined stat."""
+    """Add a column for each combined stat and for double-doubles and triple-doubles."""
+    tens = pl.sum_horizontal(
+        [(pl.col(stat) >= 10).cast(pl.Int64) for stat in ("pts", "reb", "ast", "stl", "blk")]
+    )
     return box.with_columns(
-        [pl.sum_horizontal(parts).alias(name) for name, parts in COMBOS.items()]
+        *[pl.sum_horizontal(parts).alias(name) for name, parts in COMBOS.items()],
+        *[(tens >= least).cast(pl.Int64).alias(name) for name, least in DOUBLES.items()],
     )
 
 

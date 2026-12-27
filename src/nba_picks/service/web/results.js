@@ -12,6 +12,12 @@ function against(accuracy) {
   return accuracy.gain > 0 ? "Our chances have been closer to what happened than the sportsbooks'." : "The sportsbooks' chances have been closer to what happened than ours.";
 }
 
+function surprise({ market, expected, line, actual }) {
+  const name = STATS[market].name.toLowerCase();
+  if (STATS[market].yesNo) return `We gave a ${name} a ${percent(expected)} chance. It ${actual ? "happened" : "didn't happen"}.`;
+  return `We expected ${expected.toFixed(1)} ${name} against a line of ${line}. The result was ${actual}.`;
+}
+
 function night(day, accuracy) {
   const expected = accuracy.expected_right / accuracy.lines;
   const share = accuracy.right / accuracy.lines;
@@ -45,7 +51,7 @@ function forecasts(results) {
       h("p", { class: "quiet" }, "The mark on each bar is what our chances said to expect.")),
     results.surprises.length > 0 && h("section", { class: "card" }, h("h2", {}, "Last night's biggest surprises"),
       h("ul", { class: "surprises" }, results.surprises.map((each) => h("li", {}, dot(STATS[each.market].color),
-        h("div", {}, h("strong", {}, each.player), h("p", { class: "quiet" }, `We expected ${each.expected.toFixed(1)} ${STATS[each.market].name.toLowerCase()} against a line of ${each.line}. The result was ${each.actual}.`)))))),
+        h("div", {}, h("strong", {}, each.player), h("p", { class: "quiet" }, surprise(each))))))),
   ];
 }
 

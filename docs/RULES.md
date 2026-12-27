@@ -1,4 +1,4 @@
-# Rating rules, version 2
+# Rating rules, version 3
 
 Used by `src/nba_picks/rating`. The order is fixed, because the owner asked that odds never
 influence the judgment of a bet.
@@ -16,7 +16,7 @@ influence the judgment of a bet.
 | Realistic value | Zero or better after keeping 39% of our disagreement with the sportsbooks |
 | Chance of winning | At least 40% |
 | Price | Under 5 minutes old, quoted by two or more books, and priced on both sides somewhere |
-| Player | Not questionable, doubtful or out; 15+ games; 15+ projected minutes |
+| Player | Not questionable, doubtful or out; 15+ games; 15+ projected minutes; not the first game after 17 or more days out |
 | Too good to be true | Within 12 percentage points of the market, or held for a news check |
 | Fresh stats | Last night's games are included |
 | Kind of bet | Player bets only. Game lines are rated but held back |

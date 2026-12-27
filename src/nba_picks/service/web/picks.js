@@ -2,7 +2,7 @@
 import { add } from "./build.js";
 import { columns, ring } from "./charts.js";
 import { pickDetails } from "./details.js";
-import { KINDS, STATS, api, button, capital, chips, dayName, dot, fill, grade, h, icon, kindOf, marketName, matchup, notice, odds, openDialog, percent, saveSettings, segments, settings, signed, slider, toggle } from "./ui.js";
+import { KINDS, STATS, api, button, capital, chips, dayName, dot, fill, grade, h, icon, kindOf, marketName, matchup, notice, odds, openDialog, percent, saveSettings, segments, settings, signed, slider, statBet, toggle } from "./ui.js";
 
 const wide = matchMedia("(min-width: 1100px)");
 const roomy = matchMedia("(min-width: 840px)");
@@ -17,11 +17,10 @@ const SORTS = {
 };
 
 export const betName = (bet) => {
-  const side = bet.side === "over" ? "Over" : "Under";
-  if (STATS[bet.market]) return `${side} ${bet.line} ${marketName(bet.market).toLowerCase()}`;
+  if (STATS[bet.market]) return capital(statBet(bet));
   return bet.label;
 };
-export const whoOf = (bet) => (STATS[bet.market] ? bet.label.split(/ (?:over|under) /)[0] : marketName(bet.market));
+export const whoOf = (bet) => (STATS[bet.market] ? bet.label.split(/ (?:over|under|not to get|to get) /)[0] : marketName(bet.market));
 
 export async function picksScreen(status, games) {
   const free = status.books.filter((book) => !book.typed_only);

@@ -6,9 +6,15 @@ import pytest
 
 from nba_picks.model import games, players, tonight
 from nba_picks.model import recipe as recipes
-from nba_picks.model.chances import Spread, chance_over, fit_playing_time, fit_spread
+from nba_picks.model.chances import (
+    Spread,
+    chance_of_tens,
+    chance_over,
+    fit_playing_time,
+    fit_spread,
+)
 from nba_picks.model.evaluate import add_baselines
-from nba_picks.model.features import STATS, build
+from nba_picks.model.features import STATS, build, with_combos
 from nba_picks.model.history import past_sums, shrink
 from nba_picks.model.recipe import Recipe, Trees
 from nba_picks.stats import tables
@@ -283,3 +289,30 @@ def test_features_contain_no_odds(built):
         n for n in names if any(w in n for w in ("odds", "price", "book", "line", "spread_"))
     ]
     assert set(STATS) == {"pts", "reb", "ast", "fg3m"}
+
+
+def test_chance_of_a_double_double_matches_a_simulation():
+    random, spread = np.random.default_rng(5), Spread(1.3, 0.02)
+    means, minutes = np.array([18.0, 10.5, 6.0]), np.array([0.6, 0.9, 1.1, 1.4])
+    chances = chance_of_tens(
+        [np.array([mean]) for mean in means], [spread] * 3, minutes[None, :]
+    )  # fmt: skip
+    played = means * minutes[random.integers(4, size=200_000)][:, None]
+    size = played**2 / (spread.variance(played) - played)
+    tens = (random.negative_binomial(size, size / (size + played)) >= 10).sum(axis=1)
+    assert chances[2][0] == pytest.approx((tens >= 2).mean(), abs=0.005)
+    assert chances[3][0] == pytest.approx((tens == 3).mean(), abs=0.005)
+
+
+def test_combined_columns_count_what_happened():
+    box = pl.DataFrame(
+        {"pts": [22, 9], "reb": [11, 9], "ast": [10, 9], "stl": [2, 1], "blk": [1, 0]}
+    )
+    counted = with_combos(box)
+    assert counted.select("stl_blk", "dd", "td").rows() == [(3, 1, 1), (1, 0, 0)]
+
+
+def test_small_stats_can_be_left_out(built):
+    model = players.train(built.players, Recipe(trees=(Trees(rounds=40),)), small=False)
+    assert "stl" not in model.stats and "stl_blk" not in model.spreads
+    assert set(STATS) <= set(model.predict(built.players.tail(5)))

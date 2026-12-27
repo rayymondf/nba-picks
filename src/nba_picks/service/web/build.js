@@ -2,7 +2,7 @@
 import { ring } from "./charts.js";
 import { factorList, parts, rules, stakes } from "./details.js";
 import { explorer, loadPlayer } from "./explorer.js";
-import { LINES, STATS, api, button, capital, chips, dot, fill, grade, h, icon, matchup, notice, odds, percent, redraw, saveSettings, say, segments, settings, short, signed } from "./ui.js";
+import { LINES, STATS, api, button, capital, chips, dot, fill, grade, h, icon, matchup, notice, odds, percent, redraw, saveSettings, say, segments, settings, short, signed, statBet } from "./ui.js";
 
 const MOST = 6;
 const slip = JSON.parse(sessionStorage.getItem("slip") || "[]");
@@ -71,7 +71,7 @@ export async function buildScreen(status, games) {
         const start = keep && bet ? bet : { market: "player_points", side: "over" };
         fill(area, h("h3", {}, player.player_name), explorer(data, start, (next) => { bet = next; }),
           button("filled wide", "Add to my bet", () => add({ ...bet, game_id: player.game.game_id, player_id: player.player_id,
-            label: `${player.player_name} ${bet.side} ${bet.line} ${STATS[bet.market].name.toLowerCase()}` }), "add"));
+            label: `${player.player_name} ${statBet(bet)}` }), "add"));
       } catch (error) { fill(area, notice("bad", "warning", error.message)); }
     }
     look();
@@ -83,19 +83,22 @@ export async function buildScreen(status, games) {
   function gameForm() {
     const game = games.find((each) => each.game_id === form.game_id) || games[0];
     form.game_id = game.game_id;
-    const total = form.market === "totals";
+    const total = form.market.endsWith("total") || form.market === "totals";
+    const away = (game.expected_total - game.expected_margin) / 2;
+    const expected = { home_total: game.expected_total - away, away_total: away }[form.market] ?? game.expected_total;
+    const names = { home_total: `${short(game.home_name)} points`, away_total: `${short(game.away_name)} points` };
     const sides = total ? [{ key: "over", name: "Over" }, { key: "under", name: "Under" }]
       : [{ key: "away", name: short(game.away_name) }, { key: "home", name: short(game.home_name) }];
     if (!sides.some((side) => side.key === form.side)) form.side = sides[0].key;
     return [
       h("label", { class: "field" }, h("span", {}, "Game"), h("select", { "data-id": "game", onchange: (event) => { form.game_id = Number(event.target.value); drawForm(); } },
         games.map((each) => h("option", { value: each.game_id, selected: each.game_id === game.game_id }, matchup(each))))),
-      chips("Bet on", Object.entries(LINES).map(([key, name]) => ({ key, name })), (key) => key === form.market, (key) => { form.market = key; form.line = ""; drawForm(); }),
+      chips("Bet on", Object.entries(LINES).map(([key, name]) => ({ key, name: names[key] || name })), (key) => key === form.market, (key) => { form.market = key; form.line = ""; drawForm(); }),
       segments("Side", sides, form.side, (key) => { form.side = key; }),
       form.market !== "h2h" && h("label", { class: "field" }, h("span", {}, "Line shown in your app"),
-        h("input", { type: "number", step: "0.5", inputmode: "decimal", value: form.line, "data-id": "line", placeholder: total ? game.expected_total.toFixed(0) : "-4.5",
+        h("input", { type: "number", step: "0.5", inputmode: "decimal", value: form.line, "data-id": "line", placeholder: total ? expected.toFixed(0) : "-4.5",
           oninput: (event) => { form.line = event.target.value; } })),
-      h("p", { class: "quiet" }, total ? `We expect ${game.expected_total.toFixed(0)} points in all.`
+      h("p", { class: "quiet" }, total ? `We expect ${expected.toFixed(0)} points${names[form.market] ? "" : " in all"}.`
         : `We expect ${short(game.expected_margin >= 0 ? game.home_name : game.away_name)} to win by ${Math.abs(game.expected_margin).toFixed(1)}.`),
       button("filled wide", "Add to my bet", () => {
         const line = form.market === "h2h" ? null : form.line === "" ? NaN : Number(form.line);

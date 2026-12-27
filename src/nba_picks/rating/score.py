@@ -9,7 +9,7 @@ from math import prod
 
 from scipy.special import expit, logit
 
-from nba_picks.odds.models import Market
+from nba_picks.odds.models import POINT_TOTALS, Market
 from nba_picks.odds.pricing import kelly_stake
 from nba_picks.rating.judge import Bet, Judgment
 from nba_picks.rating.together import chance_together
@@ -32,7 +32,7 @@ GRADES = ((70, "A"), (55, "B"), (40, "C"))
 HELD_BACK = "our model has not shown it can beat sportsbooks on game lines"
 ONE_SIDED = "no sportsbook prices both sides of it, so its price cannot be checked"
 TOO_SMALL = "at real prices, an edge this small has lost money"
-UNPROVEN = {Market.SPREAD, Market.MONEYLINE, Market.TOTAL}
+UNPROVEN = {Market.SPREAD, Market.MONEYLINE, *POINT_TOTALS}
 
 
 @dataclass(frozen=True)

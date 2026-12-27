@@ -28,6 +28,15 @@ never run. Ideas were only kept if they made our own unseen forecasts better.
 Stats per possession, competitive minutes only, game-strength factors, bigger or smaller trees
 alone, and four other shapes for the spread of results. None helped on unseen games.
 
+## Matchups, schemes and news (2026-12-27)
+
+- Free files with player matchups and defence types exist, but they come from NBA.com. Its terms
+  (https://www.nba.com/termsofuse) forbid use in connection with any gambling activity, legal or
+  not. Do not use them.
+- Who was on court can be worked out from the ESPN play files the app already uses. Defender and
+  teammate effects built from it did not help (`docs/EXPERIMENTS.md`).
+- No free, dated archive of news since 2021 was found, so its effect cannot be tested.
+
 ## Places to look next
 
 Use the `research-scout` agent. Good questions are: a free source of past prices with a clear

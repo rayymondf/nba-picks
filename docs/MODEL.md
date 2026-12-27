@@ -59,6 +59,7 @@ touching any code.
   - on four stretches of the last two full seasons, by at least three times the margin that
     luck could explain;
   - then on the latest 45 days of this season, which played no part in choosing it.
+- **If the app is restarted during the night,** training goes on where it stopped.
 - **First result:** a 25-minute trial tested 13 versions. One won twice and is in use as 3.1. Its
   mistakes are 0.05% smaller, which is real but tiny.
 - **What this cannot do:** most nights nothing will win, and that is correct. Accepting small
@@ -79,6 +80,9 @@ better of two simple averages.
 | Points + assists | | 6.5% |
 | Points + rebounds | | 6.1% |
 | Rebounds + assists | | 6.0% |
+
+Added in app version 2.2, tested the same way: turnovers 4.3%, steals 2.3%, blocks 1.9%, steals +
+blocks 2.4%, double-doubles 5.9%, triple-doubles 5.5%, team points 4.3% to 4.6%.
 
 When it said 55%, it happened 55% of the time. The largest gap in any band was 0.9 points over
 388,044 chances (2.3 points in version 2).
@@ -127,6 +131,11 @@ bet is rated again at each sportsbook's own price.
   recommended.
 - **Assists** are where sportsbooks were clearly better at closing.
 - **Late news.** If a player is ruled out minutes before tip-off, prices react first.
-- **Not modelled:** steals, blocks, turnovers, double-doubles, quarters, first basket.
-- **Real prices cover 33 days** and only points, rebounds and assists. Threes, combined stats
-  and moved lines have not been tested against real prices yet.
+- **Steals and blocks** are mostly luck in a single game. The model beats simple averages by about
+  2%, against 6% for points.
+- **After a long absence** (17 days or more) players did worse than forecast, so bets on their
+  first game back are held.
+- **Not modelled:** who guards whom, zone defence, set plays, rumours, quarters, first basket. The
+  first two were tested as far as free data allows and did not help (`docs/EXPERIMENTS.md`).
+- **Real prices cover 33 days** and only points, rebounds and assists. Threes, combined stats,
+  steals, blocks, double-doubles and moved lines have not been tested against real prices yet.

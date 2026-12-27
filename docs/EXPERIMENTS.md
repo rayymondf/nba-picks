@@ -242,3 +242,48 @@ same game.
 - Tuning for each book: +3.6% ± 2.4 closing, +2.4% ± 2.0 opening. No better than one setting.
 - Tuning for each stat: +3.8% ± 2.5 closing, +2.9% ± 2.2 opening. No better either.
 - None of these returns is two full margins above zero. Profit is not proven.
+
+## More bet types (2026-12-27)
+
+### Steals, blocks and turnovers
+
+Chosen on four past stretches of games, then scored on all of 2025-26. "Better" is against the
+better of two simple averages.
+
+| Bet | Past stretches | 2025-26 |
+| --- | --- | --- |
+| Steals | 1.7% to 2.7% | 2.3% |
+| Blocks | 1.8% to 2.7% | 1.9% |
+| Steals + blocks | | 2.4% |
+| Turnovers | 3.7% to 3.9% | 4.3% |
+| Double-double | 6.5% | 5.9% |
+| Triple-double | 8% | 5.5% |
+| Home points, away points | | 4.3%, 4.6% |
+
+- One small set of trees with a half share for the simple model did about as well as the full
+  model, so the light one is used.
+- Extra facts about the opponent's steals, blocks and turnovers added less than 0.3%. Left out.
+- Double-doubles are counted from points, rebounds and assists rising and falling together. The
+  chances needed no tuning.
+- The largest gap between a player chance and what happened was 1.0 point. Game lines were up to
+  about 3 points too high, so team totals are held back like the other game lines.
+
+Against 29,590 live bets on 2026-12-27, our chances and the sportsbooks' moved together closely:
+0.96 for steals, 0.95 for blocks, 0.97 for double-doubles, 0.88 for steals + blocks and 0.72 for
+turnovers. This checks for errors. It does not show that the bets make money.
+
+### Who is on court
+
+Every line-up since 2021 was rebuilt from the substitutions in the play files. Minutes matched the
+box scores. Change in error on unseen games, negative is better:
+
+| Idea | Change | Decision |
+| --- | --- | --- |
+| How much each available defender lowers scoring | -0.017% ± 0.013 | Left out |
+| How a player does with tonight's absent teammates off the floor | +0.020% ± 0.016 | Left out |
+| Both | +0.024% ± 0.016 | Left out |
+
+### Back after a long absence
+
+Players in their first game after 17 or more days out played 0.7 to 1.25 minutes less than
+forecast, and overs were rated about 2 points too high. Those bets are now held.

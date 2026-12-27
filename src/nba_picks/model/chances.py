@@ -68,13 +68,38 @@ def chance_over(
     With `playing_time`, the chance is averaged over the ways the minutes could turn out.
     Otherwise `spread` must already include the effect of minutes.
     """
+    result: Floats = _chances(line, mean, spread, playing_time).mean(axis=1)
+    return result
+
+
+def _chances(line: Floats, mean: Floats, spread: Spread, playing_time: Floats | None) -> Floats:
+    """One column for each way the minutes could turn out."""
     needed = np.floor(line)[:, None] + 1
     means = mean[:, None] * (np.ones((1, 1)) if playing_time is None else playing_time)
     means = np.maximum(means, 0.01)
     # The upper tail of a negative binomial distribution.
     size = means**2 / (spread.variance(means) - means)
-    chances = np.where(
+    result: Floats = np.where(
         needed <= 0, 1.0, betainc(np.maximum(needed, 1), size, means / (size + means))
     )
-    result: Floats = chances.mean(axis=1)
     return result
+
+
+def chance_of_tens(
+    means: list[Floats], spreads: list[Spread], playing_time: Floats
+) -> dict[int, Floats]:
+    """The chance of ten or more in at least two, and in all three, of three stats.
+
+    Extra minutes help all three at once. For given minutes they are taken as independent,
+    which past games bear out: see docs/EXPERIMENTS.md.
+    """
+    line = np.full(len(means[0]), 9.5)
+    a, b, c = (
+        _chances(line, mean, spread, playing_time)
+        for mean, spread in zip(means, spreads, strict=True)
+    )
+    every = a * b * c
+    return {
+        2: (a * b + a * c + b * c - 2 * every).mean(axis=1),
+        3: every.mean(axis=1),
+    }

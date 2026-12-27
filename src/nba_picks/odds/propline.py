@@ -12,6 +12,7 @@ from nba_picks.odds.feed import Poll, get_json
 from nba_picks.odds.models import (
     GAME_MARKETS,
     PLAYER_MARKETS,
+    YES_OR_NO,
     InjuryStatus,
     LineupSpot,
     Market,
@@ -112,6 +113,27 @@ def _side(market: Market, outcome: dict[str, Any], home: str, away: str) -> Side
     return {"over": Side.OVER, "under": Side.UNDER}.get(name.lower())
 
 
+def _market(row: dict[str, Any], home: str, away: str) -> Market | None:
+    """The kind of bet, or nothing if the app does not cover it."""
+    key, team = row["key"], row.get("team")
+    if row.get("period") or key not in {*GAME_MARKETS, *PLAYER_MARKETS}:
+        return None
+    if team:
+        sides = {home: Market.HOME_TOTAL, away: Market.AWAY_TOTAL}
+        return sides.get(team) if key == Market.TOTAL else None
+    return Market(key)
+
+
+def _yes_or_no(outcome: dict[str, Any]) -> Side | None:
+    """Books say yes and no, over and under, or only name the player, which means yes."""
+    name = str(outcome["name"]).strip()
+    if name == str(outcome.get("description") or "").strip():
+        return Side.OVER
+    return {"yes": Side.OVER, "over": Side.OVER, "no": Side.UNDER, "under": Side.UNDER}.get(
+        name.lower()
+    )
+
+
 def _milestone(outcome: dict[str, Any]) -> tuple[Side | None, float | None]:
     """ "20+ Points" is the same bet as over 19.5."""
     found = AT_LEAST.match(str(outcome["name"]).strip())
@@ -142,18 +164,15 @@ def parse_odds(events: list[dict[str, Any]]) -> Poll:
                 continue
             for market_row in book["markets"]:
                 kind = market_row.get("line_type") or "main"
-                if (
-                    market_row["key"] not in set(Market)
-                    or market_row.get("period")
-                    or market_row.get("team")
-                    # Game lines are only shown, never recommended, so the main ones are enough.
-                    or (kind != "main" and market_row["key"] in GAME_MARKETS)
-                ):
+                market = _market(market_row, home, away)
+                # Game lines are only shown, never recommended, so the main ones are enough.
+                if market is None or (kind != "main" and market not in PLAYER_MARKETS):
                     continue
-                market = Market(market_row["key"])
                 for outcome in market_row["outcomes"]:
                     side, line = _side(market, outcome, home, away), outcome.get("point")
-                    if kind == "milestone":
+                    if market in YES_OR_NO:
+                        side, line = _yes_or_no(outcome), 0.5
+                    elif kind == "milestone":
                         side, line = _milestone(outcome)
                     player = (outcome.get("description") or "") if market in PLAYER_MARKETS else ""
                     needs_line = market is not Market.MONEYLINE

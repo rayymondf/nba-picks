@@ -1,6 +1,6 @@
 # Architecture
 
-Version 2.1, written 2026-12-27.
+Version 2.2, written 2026-12-27.
 
 ## In short
 
@@ -26,7 +26,7 @@ PropLine ────> odds ──> database ───────────�
 | Service | FastAPI, uvicorn, APScheduler | Small, checked inputs, timetable in the same process |
 | Database | SQLite | One file, no server, safe against crashes |
 | Screens | Plain HTML, CSS and JavaScript, Material Design 3 | Nothing to build or update, about 110 KB |
-| Checks | pytest, ruff, mypy | 170 tests in about 20 seconds |
+| Checks | pytest, ruff, mypy | 190 tests in about 30 seconds |
 
 ## The parts
 

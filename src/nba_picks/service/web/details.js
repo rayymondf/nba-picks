@@ -42,7 +42,7 @@ export const fact = (name, value) => h("div", {}, h("dt", {}, name), h("dd", {},
 
 export function pickDetails(pick, game, add) {
   const { rating } = pick;
-  const unit = { h2h: "Expected margin", spreads: "Expected margin", totals: "Expected total" }[pick.market] || "We expect";
+  const unit = { h2h: "Expected margin", spreads: "Expected margin", totals: "Expected total", home_total: "Expected points", away_total: "Expected points" }[pick.market] || "We expect";
   const age = pick.price_age_minutes;
   const chart = h("div", { class: "loading" });
   if (STATS[pick.market]) {
@@ -60,12 +60,12 @@ export function pickDetails(pick, game, add) {
     h("h3", {}, "Why"),
     h("p", { class: "quiet" }, "Points each factor adds to or takes off this bet's chance, compared with an average night."),
     factorList(pick.factors),
-    STATS[pick.market] && [h("h3", {}, "Try other lines"), chart],
+    STATS[pick.market] && [h("h3", {}, STATS[pick.market].yesNo ? "Recent games" : "Try other lines"), chart],
     h("h3", {}, "Stake"), stakes(pick.price, rating),
     h("details", {}, h("summary", {}, "How the score was made"), parts(rating)),
     h("details", {}, h("summary", {}, "More numbers"), h("dl", { class: "facts" },
       fact("Our chance", percent(pick.chance, 1)), fact("Cautious chance", percent(pick.cautious, 1)),
-      fact(unit, pick.expected.toFixed(1)), fact("Best price anywhere", pick.best_price ? odds(pick.best_price) : "Unknown"),
+      !STATS[pick.market]?.yesNo && fact(unit, pick.expected.toFixed(1)), fact("Best price anywhere", pick.best_price ? odds(pick.best_price) : "Unknown"),
       fact("Price seen", age === null ? "Typed by you" : age < 1 ? "Just now" : `${Math.round(age)} min ago`),
       pick.market_chance !== null && fact("Sportsbooks' chance, for reference only", percent(pick.market_chance)))));
 }

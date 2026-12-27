@@ -47,14 +47,16 @@ def path(data_dir: Path) -> Path:
     return data_dir / "training" / "recipe.json"
 
 
+def from_dict(saved: dict[str, Any]) -> Recipe:
+    trees = tuple(Trees(**each) for each in saved["trees"])
+    return Recipe(**{**saved, "trees": trees})
+
+
 def load(data_dir: Path) -> Recipe:
     """The recipe in use. The one above until training finds a better one."""
     try:
         saved = read_json(path(data_dir))
-        if not saved:
-            return Recipe()
-        trees = tuple(Trees(**each) for each in saved.pop("trees"))
-        return Recipe(trees=trees, **saved)
+        return from_dict(saved) if saved else Recipe()
     except (ValueError, TypeError, KeyError) as error:
         raise ValueError(f"{path(data_dir)} cannot be read, delete it to start over") from error
 

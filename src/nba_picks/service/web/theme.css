@@ -33,6 +33,7 @@
   --assists: #00a383;
   --threes: #b8860b;
   --combined: #c2255c;
+  --defense: #1c7ed6;
 }
 
 :root[data-theme="dark"] {
@@ -66,4 +67,5 @@
   --assists: #00a888;
   --threes: #d28e05;
   --combined: #e64980;
+  --defense: #3d8fe0;
 }

@@ -9,8 +9,8 @@ import polars as pl
 
 from nba_picks.model import games as game_model
 from nba_picks.model.history import Floats
-from nba_picks.model.tonight import Forecast
-from nba_picks.odds.models import Market, Side
+from nba_picks.model.tonight import Forecast, Models
+from nba_picks.odds.models import POINT_TOTALS, YES_OR_NO, Market, Side
 
 STAT_OF = {
     Market.POINTS: "pts",
@@ -21,6 +21,12 @@ STAT_OF = {
     Market.POINTS_ASSISTS: "pts_ast",
     Market.REBOUNDS_ASSISTS: "reb_ast",
     Market.POINTS_REBOUNDS_ASSISTS: "pts_reb_ast",
+    Market.STEALS: "stl",
+    Market.BLOCKS: "blk",
+    Market.TURNOVERS: "tov",
+    Market.STEALS_BLOCKS: "stl_blk",
+    Market.DOUBLE_DOUBLE: "dd",
+    Market.TRIPLE_DOUBLE: "td",
 }
 STAT_NAMES = {
     "pts": "points",
@@ -31,11 +37,20 @@ STAT_NAMES = {
     "pts_ast": "points + assists",
     "reb_ast": "rebounds + assists",
     "pts_reb_ast": "points + rebounds + assists",
+    "stl": "steals",
+    "blk": "blocks",
+    "tov": "turnovers",
+    "stl_blk": "steals + blocks",
+    "dd": "double-double",
+    "td": "triple-double",
 }
 # One in ten estimates falls more than this many standard errors below the middle.
 CAUTION = 1.28
 MIN_GAMES = 15
 MIN_MINUTES = 15.0
+# In the first game back after this many days, players have played about a minute less than
+# forecast, and overs were rated about 2 points too high. See docs/EXPERIMENTS.md.
+LONG_ABSENCE = 17
 
 
 @dataclass(frozen=True)
@@ -140,6 +155,8 @@ def _numbers(line: float) -> list[int]:
 def _judge_player(forecast: Forecast, bet: Bet) -> Judgment:
     if bet.line is None:
         raise ValueError("a player bet needs a line")
+    if bet.market in YES_OR_NO and bet.line != 0.5:
+        raise ValueError("a double-double or triple-double happens or not, so it has no line")
     found = forecast.people.get((bet.game_id, bet.player_id or 0))
     if found is None:
         raise ValueError("this player is ruled out or not on a roster in this game")
@@ -151,6 +168,8 @@ def _judge_player(forecast: Forecast, bet: Bet) -> Judgment:
     problems = _source_problems(forecast)
     if row["plain"] in forecast.news.uncertain:
         problems.append("listed as questionable")
+    if row["x_days_off"] >= LONG_ABSENCE:
+        problems.append("first game back after a long absence")
     if row["x_games"] < MIN_GAMES:
         problems.append(f"only {row['x_games']:.0f} games this season")
     if row["expected_minutes"] < MIN_MINUTES:
@@ -174,7 +193,7 @@ def _judge_game(forecast: Forecast, bet: Bet) -> Judgment:
     rows = forecast.games.filter(pl.col("game_id") == bet.game_id)
     if rows.is_empty():
         raise ValueError("this game is not on today's schedule")
-    total = bet.market is Market.TOTAL
+    total = bet.market in POINT_TOTALS
     if bet.market is Market.MONEYLINE:
         line = 0.0
     elif bet.line is None:
@@ -184,8 +203,17 @@ def _judge_game(forecast: Forecast, bet: Bet) -> Judgment:
     else:
         # Home -5.5 wins if the home margin is above 5.5; away +5.5 loses then.
         line = -bet.line if bet.side is Side.HOME else bet.line
-    main = forecast.models.total if total else forecast.models.margin
-    halves = [half.total if total else half.margin for half in forecast.models.halves]
+
+    def model_of(models: Models) -> game_model.Line | game_model.TeamPoints:
+        if bet.market is Market.TOTAL:
+            return models.total
+        if total:
+            home = bet.market is Market.HOME_TOTAL
+            return game_model.TeamPoints(models.margin, models.total, home)
+        return models.margin
+
+    main = model_of(forecast.models)
+    halves = [model_of(half) for half in forecast.models.halves]
     groups = {}
     for name, parts in GAME_FACTORS.items():
         swapped = [
@@ -195,7 +223,7 @@ def _judge_game(forecast: Forecast, bet: Bet) -> Judgment:
         ]
         if swapped:
             groups[name] = main.typical(rows, swapped)
-    cases: list[tuple[game_model.Line, pl.DataFrame]] = [(main, rows)]
+    cases: list[tuple[game_model.Line | game_model.TeamPoints, pl.DataFrame]] = [(main, rows)]
     cases += [(half, rows) for half in halves]
     cases += [(main, changed) for changed in groups.values()]
 

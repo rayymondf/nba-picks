@@ -5,12 +5,13 @@ from datetime import UTC, datetime, timedelta
 from itertools import product
 
 import numpy as np
+import polars as pl
 import pytest
 from test_database import quote
 from test_model import DAYS, START, league, save
 
 from nba_picks.model import tonight
-from nba_picks.odds.models import Market, Side
+from nba_picks.odds.models import YES_OR_NO, Market, Side
 from nba_picks.rating import judge as judging
 from nba_picks.rating.board import OPPOSITE, Board, nickname, read_board
 from nba_picks.rating.judge import STAT_OF, Bet, Factor, Judgment, judge
@@ -222,7 +223,8 @@ def test_combined_stats_are_linked_with_their_parts():
     homes = {POINTS.player_id: True}
     assert 0.9 < link(POINTS, both, homes) < 1
     assert link(rebounds, both, homes) > link(rebounds, POINTS, homes)
-    for first, second in product(STAT_OF, repeat=2):
+    counts = [market for market in STAT_OF if market not in YES_OR_NO]
+    for first, second in product(counts, repeat=2):
         if first != second:
             pair = replace(POINTS, market=first), replace(POINTS, market=second)
             assert 0 < link(*pair, homes) < 1
@@ -322,3 +324,53 @@ def test_nothing_is_recommended_before_last_nights_games_arrive(tmp_path):
     late = tonight.forecast(tmp_path, [2026], DAY, tonight.News(known=True), days_behind=1)
     bet = Bet(late.games.item(0, "game_id"), Market.TOTAL, Side.OVER, 200.5)
     assert any("last night" in problem for problem in judge(late, bet).problems)
+
+
+def test_game_lines_move_together():
+    lines = {
+        market: Bet(1, market, Side.HOME if market is Market.MONEYLINE else Side.OVER, line)
+        for market, line in ((Market.MONEYLINE, None), (Market.TOTAL, 220.5),
+                             (Market.HOME_TOTAL, 112.5), (Market.AWAY_TOTAL, 108.5))
+    }  # fmt: skip
+    win, total, home, away = lines.values()
+    assert together(win, total) == pytest.approx(0.25)
+    assert together(home, total) > together(home, win) > 0.25 > together(away, win)
+    # Measured on past games: 0.78 with the total and 0.20 between the two teams.
+    assert link(home, total, HOMES) == pytest.approx(0.78, abs=0.05)
+    assert link(home, away, HOMES) == pytest.approx(0.20, abs=0.12)
+    assert together(POINTS, home) > together(POINTS, away)
+    with pytest.raises(ValueError, match="same result"):
+        link(home, replace(home, line=110.5), HOMES)
+
+
+def test_a_double_double_is_not_mixed_with_its_own_parts():
+    double = Bet(1, Market.DOUBLE_DOUBLE, Side.OVER, 0.5, 11)
+    with pytest.raises(ValueError, match="cannot be rated together"):
+        link(double, POINTS, HOMES)
+    assert abs(link(double, replace(POINTS, player_id=12), HOMES)) < 0.1
+
+
+def test_team_totals_and_double_doubles_are_judged(forecast):
+    game = forecast.games.item(0, "game_id")
+    home, away, total = (
+        judge(forecast, Bet(game, market, Side.OVER, 110.5)).expected
+        for market in (Market.HOME_TOTAL, Market.AWAY_TOTAL, Market.TOTAL)
+    )
+    assert home + away == pytest.approx(total)
+    row = forecast.players.row(0, named=True)
+    yes, no = (
+        judge(forecast, Bet(row["game_id"], Market.DOUBLE_DOUBLE, side, 0.5, row["player_id"]))
+        for side in (Side.OVER, Side.UNDER)
+    )
+    assert yes.chance + no.chance == pytest.approx(1) and yes.chance == pytest.approx(yes.expected)
+    with pytest.raises(ValueError, match="no line"):
+        judge(forecast, Bet(row["game_id"], Market.DOUBLE_DOUBLE, Side.OVER, 1.5, row["player_id"]))
+
+
+def test_the_first_game_back_is_held_back(forecast):
+    away = forecast.players.with_columns(x_days_off=pl.lit(20.0))
+    row = away.row(0, named=True)
+    bet = Bet(row["game_id"], Market.POINTS, Side.OVER, 10.5, row["player_id"])
+    words = "first game back after a long absence"
+    assert words not in judge(forecast, bet).problems
+    assert words in judge(replace(forecast, players=away, known={}), bet).problems

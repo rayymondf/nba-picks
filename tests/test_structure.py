@@ -8,8 +8,9 @@ import nba_picks
 # Each part, and what it may use. Above all, `model` can never see a price.
 ALLOWED = {
     "config": set(),
+    "workers": set(),
     "stats": {"config"},
-    "model": {"stats"},
+    "model": {"stats", "workers"},
     "odds": set(),
     "storage": {"odds"},
     "rating": {"model", "odds", "storage"},
@@ -18,6 +19,7 @@ ALLOWED = {
     "daily": {"config", "model", "stats", "storage", "tracking"},
     "service": {
         "collect", "config", "daily", "model", "odds", "rating", "stats", "storage", "tracking",
+        "workers",
     },
 }  # fmt: skip
 

@@ -9,6 +9,7 @@ from test_model import DAYS, START, league, save
 from nba_picks import daily
 from nba_picks.config import Settings
 from nba_picks.model import tonight
+from nba_picks.model.features import with_combos
 from nba_picks.odds.models import Market, Side
 from nba_picks.rating.board import read_board
 from nba_picks.rating.picks import rate_board
@@ -93,6 +94,7 @@ BOX = pl.DataFrame(
     {
         "game_id": [1, 1, 1], "player_id": [11, 12, 21], "minutes": [30.0, 0.0, 30.0],
         "pts": [24, 0, 10], "reb": [6, 0, 4], "ast": [5, 0, 3], "fg3m": [2, 0, 1],
+        "stl": [2, 0, 0], "blk": [1, 0, 0], "tov": [3, 0, 1],
         "is_home": [True, True, False],
         "team_score": [110, 110, 104], "opponent_score": [104, 104, 110],
     }
@@ -108,6 +110,11 @@ BOX = pl.DataFrame(
         (pick(player_id=12), (None, "void")),
         (pick(player_id=99), (None, "void")),
         (pick(market="totals", line=213.5), (214, "won")),
+        (pick(market="home_total", line=109.5), (110, "won")),
+        (pick(market="away_total", line=109.5), (104, "lost")),
+        (pick(market="player_steals", line=1.5), (2, "won")),
+        (pick(market="player_blocks_steals", line=3.0), (3, "tie")),
+        (pick(market="player_double_double", side="under", line=0.5), (0, "won")),
         (pick(market="h2h", side="away", line=None), (6, "lost")),
         (pick(market="h2h", side="home", line=None), (6, "won")),
         (pick(market="spreads", side="home", line=-5.5), (6, "won")),
@@ -117,7 +124,7 @@ BOX = pl.DataFrame(
     ],
 )
 def test_settling(bet, expected):
-    assert settle(bet, BOX) == expected
+    assert settle(bet, with_combos(BOX)) == expected
 
 
 def at_close(connection):

@@ -34,7 +34,7 @@ come last.
 | --- | --- |
 | 1. Data | Works. **Open:** a week of price checks against the real apps |
 | 2. Model | Version 3. Beats simple averages; its chances are within 0.9 points of reality |
-| 3. Rating | Rules version 2. All bet types the free feed offers |
+| 3. Rating | Rules version 3. Every bet type in the free feed that a fair test was possible for |
 | 4. Paper trading | Running since 2026-12-27. **Open:** 300 graded picks |
 | 5. Screens | Rebuilt in version 2.0. **Open:** Raymond uses them for a week |
 | 6. Others using it | Not started, and optional |
@@ -50,13 +50,14 @@ rules returned +2.5% to +4.7%, with a margin of error of 2 to 2.5. That could st
 2. **Check prices.** For DraftKings, BetRivers and BET99, compare 15 bets with the real app
    (`price-sheet`, then `price-score`). A book passes with 90% on the same line and an average
    payout gap under 1%.
-3. **Test threes, combined stats and moved lines against real prices**, once the app has saved a
+3. **Test threes, combined stats, steals, blocks, double-doubles and moved lines against real
+   prices**, once the app has saved a
    few weeks of them.
 4. **Assists.** Find out why sportsbooks are better at closing. Late changes in who brings the
    ball up are the first suspect.
 5. **Bet earlier?** Our edge was larger at opening prices. Measure it on our own picks before
    changing anything.
-6. **More bet types,** such as steals and blocks, only if the free feed has them.
+6. **Quarters and halves,** only if the free feed gets prices for them.
 
 ## Questions for Raymond
 

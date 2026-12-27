@@ -60,8 +60,11 @@ def settle(pick: dict[str, Any], rows: pl.DataFrame) -> tuple[float | None, str]
     else:
         home = rows.filter(pl.col("is_home")).row(0, named=True)
         scored, allowed = home["team_score"], home["opponent_score"]
-        if market is Market.TOTAL:
-            actual = float(scored + allowed)
+        points = {
+            Market.TOTAL: scored + allowed, Market.HOME_TOTAL: scored, Market.AWAY_TOTAL: allowed,
+        }  # fmt: skip
+        if market in points:
+            actual = float(points[market])
             over = actual - pick["line"]
         else:
             actual = float(scored - allowed)

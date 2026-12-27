@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from itertools import combinations
 
 from nba_picks.model.tonight import Forecast
-from nba_picks.odds.models import Market, Side
+from nba_picks.odds.models import TEAM_TOTALS, YES_OR_NO, Market, Side
 from nba_picks.rating.board import REFERENCE, Board
 from nba_picks.rating.judge import STAT_OF, Bet, Judgment, judge, prepare, stat_name
 from nba_picks.rating.score import MAX_LEGS, Leg, Offer, Rating, rate, rate_parlay
@@ -42,9 +42,16 @@ def label(forecast: Forecast, bet: Bet) -> str:
         found = forecast.people.get((bet.game_id, bet.player_id or 0))
         if found is None:
             raise ValueError("that player is out or not expected to play")
-        return f"{found[1]['player_name']} {side} {bet.line:g} {stat_name(bet.market)}"
+        name = found[1]["player_name"]
+        if bet.market in YES_OR_NO:
+            wish = "to get" if bet.side is Side.OVER else "not to get"
+            return f"{name} {wish} a {stat_name(bet.market)}"
+        return f"{name} {side} {bet.line:g} {stat_name(bet.market)}"
     if bet.market is Market.TOTAL:
         return f"{matchup}: {side} {bet.line:g} points"
+    if bet.market in TEAM_TOTALS:
+        scorer = game["home_name"] if bet.market is Market.HOME_TOTAL else game["away_name"]
+        return f"{scorer} {side} {bet.line:g} points"
     team = game["home_name"] if bet.side is Side.HOME else game["away_name"]
     return f"{team} to win" if bet.market is Market.MONEYLINE else f"{team} {bet.line:+g}"
 

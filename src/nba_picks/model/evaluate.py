@@ -5,9 +5,7 @@ lines around each player's season average. That measures whether the chances are
 and better than simple averages. It does not show that they beat a sportsbook.
 """
 
-import multiprocessing
 from collections.abc import Iterator
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -20,14 +18,26 @@ from scipy.stats import norm
 from nba_picks.model import games as game_model
 from nba_picks.model import players
 from nba_picks.model.chances import chance_over, fit_spread
-from nba_picks.model.features import ALL_STATS, COMBOS, STATS, Features, build, with_combos
+from nba_picks.model.features import (
+    ALL_STATS,
+    COMBOS,
+    DOUBLES,
+    SMALL_STATS,
+    STATS,
+    Features,
+    build,
+    with_combos,
+)
+from nba_picks.model.games import TeamPoints
 from nba_picks.model.history import Floats
 from nba_picks.stats import tables
+from nba_picks.workers import pool as worker_pool
 
 type Bools = npt.NDArray[np.bool_]
 STEPS = {
     "pts": 4, "reb": 2, "ast": 2, "fg3m": 1,
     "pts_reb": 5, "pts_ast": 5, "reb_ast": 3, "pts_reb_ast": 6,
+    "stl": 1, "blk": 1, "tov": 1, "stl_blk": 1,
 }  # fmt: skip
 RATED = (
     pl.col("played")
@@ -99,7 +109,7 @@ def player_bets(
     ones = np.ones(len(past))
     expected = model.predict(test)
     frames = []
-    for stat in ALL_STATS:
+    for stat in STEPS:
         actual = test[stat].to_numpy()
         spreads = {
             name: fit_spread(
@@ -125,18 +135,43 @@ def player_bets(
                     }
                 ).filter(pl.Series(possible))
             )  # fmt: skip
+    for stat in DOUBLES:
+        frames.append(
+            pl.DataFrame(
+                {
+                    "kind": "player", "market": stat, "season": test["season"],
+                    "game_id": test["game_id"], "player_id": test["player_id"], "line": 0.5,
+                    "expected": expected[stat], "model": expected[stat],
+                    "season_average": test[f"b_{stat}_season"],
+                    "last_ten": test[f"b_{stat}_ten"],
+                    "won": test[stat] > 0,
+                }
+            )
+        )  # fmt: skip
     return frames
 
 
 def game_bets(train: pl.DataFrame, test: pl.DataFrame) -> list[pl.DataFrame]:
     """The baseline for games is each team's strength rating, without lineups or rest."""
     frames = []
-    for market, features, simple, shifts in (
-        ("margin", game_model.MARGIN_FEATURES, ["edge_net"], (-9, -4, 0, 4, 9)),
-        ("total", game_model.TOTAL_FEATURES, ["level_points"], (-12, 0, 12)),
+
+    def fit(margin: list[str], total: list[str]) -> dict[str, game_model.Line | TeamPoints]:
+        a = game_model.fit(train, "margin", margin, game_model.HALF_LIFE_DAYS)
+        b = game_model.fit(train, "total", total, game_model.HALF_LIFE_DAYS)
+        return {
+            "margin": a, "total": b,
+            "score": TeamPoints(a, b, True), "allowed": TeamPoints(a, b, False),
+        }  # fmt: skip
+
+    models = fit(game_model.MARGIN_FEATURES, game_model.TOTAL_FEATURES)
+    simple = fit(["edge_net"], ["level_points"])
+    for market, shifts in (
+        ("margin", (-9, -4, 0, 4, 9)),
+        ("total", (-12, 0, 12)),
+        ("score", (-8, 0, 8)),  # the home team's points, then the away team's
+        ("allowed", (-8, 0, 8)),
     ):
-        model = game_model.fit(train, market, features, game_model.HALF_LIFE_DAYS)
-        rating = game_model.fit(train, market, simple, game_model.HALF_LIFE_DAYS)
+        model, rating = models[market], simple[market]
         flat = train[market].to_numpy().astype(float)
         for shift in shifts:
             center = 0 if market == "margin" else round(float(flat[-400:].mean()))
@@ -161,9 +196,10 @@ def game_bets(train: pl.DataFrame, test: pl.DataFrame) -> list[pl.DataFrame]:
 def add_baselines(rows: pl.DataFrame) -> pl.DataFrame:
     """Each player's plain season average and last-ten average before the game."""
     before = pl.col("played").cast(pl.Float64)
-    games = rows.filter(pl.col("played")).sort("game_date").with_columns(before.alias("one"))
-    columns = []
-    for stat in STATS:
+    games = with_combos(rows).filter(pl.col("played")).sort("game_date")
+    games = games.with_columns(before.alias("one"))
+    columns, counted = [], (*STATS, *SMALL_STATS, *DOUBLES)
+    for stat in counted:
         value = pl.col(stat).cast(pl.Float64)
         columns += [
             (value.cum_sum() - value).over("player_id", "season").alias(f"sum_{stat}"),
@@ -174,9 +210,16 @@ def add_baselines(rows: pl.DataFrame) -> pl.DataFrame:
     ).with_columns(
         *[
             (pl.col(f"sum_{stat}") / pl.col("n")).clip(0.05).alias(f"b_{stat}_season")
-            for stat in STATS
+            for stat in (*STATS, *SMALL_STATS)
         ],
-        *[pl.col(f"b_{stat}_ten").clip(0.05) for stat in STATS],
+        # A few games say little about how often something rare happens.
+        *[
+            ((pl.col(f"sum_{stat}") + 6 * pl.col(stat).mean()) / (pl.col("n") + 6)).alias(
+                f"b_{stat}_season"
+            )
+            for stat in DOUBLES
+        ],
+        *[pl.col(f"b_{stat}_ten").clip(0.05) for stat in (*STATS, *SMALL_STATS)],
     )  # fmt: skip
     averages = ("season", "ten")
     games = games.with_columns(
@@ -215,8 +258,7 @@ def walk_forward(features: Features, seasons: list[int], workers: int = 4) -> Re
     )
     games = game_model.build(features).filter(pl.col("t_game_number") >= 5)
     frames: list[pl.DataFrame] = []
-    context = multiprocessing.get_context("spawn")
-    with ProcessPoolExecutor(workers, mp_context=context) as pool:
+    with worker_pool(workers) as pool:
         waiting = []
         for season in seasons:
             for start, end in months(rows, season):

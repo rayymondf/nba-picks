@@ -16,7 +16,7 @@ import polars as pl
 from nba_picks.model import factors, players
 from nba_picks.model import games as game_model
 from nba_picks.model import recipe as recipes
-from nba_picks.model.features import ALL_STATS, Features, build
+from nba_picks.model.features import ALL_STATS, DOUBLES, Features, build
 from nba_picks.model.history import Floats
 from nba_picks.model.recipe import Recipe
 from nba_picks.stats import tables
@@ -82,7 +82,7 @@ class Forecast:
     @cached_property
     def people(self) -> dict[tuple[int, int], tuple[int, dict[str, Any]]]:
         """Each player's row number and facts, by game and player."""
-        facts = ["game_id", "player_id", "player_name", "plain", "is_home", "x_games"]
+        facts = ["game_id", "player_id", "player_name", "plain", "is_home", "x_games", "x_days_off"]
         rows = self.players.select(*facts, *[f"expected_{name}" for name in self.expected])
         return {
             (row["game_id"], row["player_id"]): (number, row)
@@ -231,6 +231,7 @@ def _saved_or_trained(path: Path, past: Features, recipe: Recipe) -> Models:
             getattr(saved, "recipe", None) == recipe
             and saved.players.features == players.feature_names(past.players)
             and len(saved.halves) == HALVES
+            and set(ALL_STATS) <= {*saved.players.spreads, *DOUBLES}
         ):
             return saved
     models = train(past, recipe)

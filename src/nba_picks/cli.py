@@ -129,7 +129,7 @@ def rate_bet(
     player: str,
     side: Side,
     line: float,
-    stat: str = typer.Argument(help="points, rebounds, assists or threes"),
+    stat: str = typer.Argument(help="Such as points, rebounds, threes, steals or double_double."),
     book: str = typer.Option(help="The sportsbook, such as bet365."),
     price: str = typer.Option("", help="The price you see, such as 1.91 or -110."),
     day: str = typer.Option("", help="A date such as 2026-12-27. Default: today."),

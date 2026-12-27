@@ -5,12 +5,12 @@ from math import sqrt
 
 import polars as pl
 
-from nba_picks.odds.models import Market, Side
+from nba_picks.odds.models import PLAYER_MARKETS, Market, Side
 from nba_picks.storage.database import Connection
 from nba_picks.tracking.log import VERSION
 
 NEEDED = 300
-GAME_LINES = [Market.MONEYLINE.value, Market.SPREAD.value, Market.TOTAL.value]
+GAME_LINES = [market.value for market in Market if market not in PLAYER_MARKETS]
 # Sides that gain when the closing line is higher than the line taken.
 GAINS_FROM_HIGHER = [Side.OVER.value]
 

@@ -46,13 +46,37 @@ def test_moneyline_sides():
     "fields",
     [
         {"period": "q1"},
-        {"key": "player_steals"},
-        {"key": "totals", "team": "Boston Celtics"},
+        {"key": "player_first_basket"},
+        {"key": "totals", "team": "Somebody else"},
+        {"key": "h2h", "team": "Boston Celtics"},
+        {"key": "home_total"},
     ],
-    ids=["quarter", "unsupported market", "team total"],
+    ids=["quarter", "unsupported market", "unknown team", "odd team bet", "our own name"],
 )
 def test_other_bets_are_ignored(fields):
     assert propline.parse_odds([event([prop(**fields)])]) == Poll()
+
+
+@pytest.mark.parametrize(
+    ("team", "market"),
+    [("Boston Celtics", Market.HOME_TOTAL), ("Chicago Bulls", Market.AWAY_TOTAL)],
+)
+def test_team_totals(team, market):
+    over = {"name": "Over", "price": -110, "point": 114.5, "last_seen_at": SEEN}
+    row = {"key": "totals", "team": team, "line_type": "main", "outcomes": [over]}
+    [quote] = propline.parse_odds([event([row])]).quotes
+    assert (quote.market, quote.side, quote.line, quote.player) == (market, Side.OVER, 114.5, "")
+
+
+@pytest.mark.parametrize(
+    ("name", "side"),
+    [("Yes", Side.OVER), ("Jayson Tatum", Side.OVER), ("No", Side.UNDER), ("Under", Side.UNDER)],
+)
+def test_double_doubles_are_a_yes_or_no_question(name, side):
+    outcome = {"name": name, "description": "Jayson Tatum", "price": 150, "last_seen_at": SEEN}
+    row = {"key": "player_double_double", "line_type": "main", "outcomes": [outcome]}
+    [quote] = propline.parse_odds([event([row])]).quotes
+    assert (quote.side, quote.line, quote.player) == (side, 0.5, "Jayson Tatum")
 
 
 def test_extra_lines_are_read_and_marked():

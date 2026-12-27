@@ -53,3 +53,15 @@ def test_blocks_come_from_past_seasons_and_change_every_night():
     assert len(tonight) == improve.BLOCKS
     assert max(end for _, end in tonight) < date(2026, 10, 25)
     assert tonight != improve.blocks(rows, 2027, date(2026, 12, 28))
+
+
+def test_training_goes_on_after_a_restart_on_the_same_night(tmp_path):
+    path, basis = tmp_path / "progress.json", ["2026-12-27", "2026-12-26", "recipe"]
+    assert improve.load_progress(path, basis) == []
+    changed, words = improve.mutate(Recipe(), np.random.default_rng(3))
+    tried = [improve.Tried(changed, words, improve.Gain(0.0002, 0.0001))]
+    improve.save_progress(path, basis, tried)
+    assert improve.load_progress(path, basis) == tried
+    assert improve.load_progress(path, ["2026-12-28", *basis[1:]]) == []
+    path.write_text("{")
+    assert improve.load_progress(path, basis) == []

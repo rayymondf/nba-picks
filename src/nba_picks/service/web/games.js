@@ -1,7 +1,7 @@
 // Every game tonight, and everyone expected to play in it.
 import { add } from "./build.js";
 import { explorer, loadPlayer } from "./explorer.js";
-import { STATS, button, chips, clock, dayName, dot, fill, h, notice, openDialog, percent, short } from "./ui.js";
+import { STATS, button, chips, clock, dayName, dot, fill, h, notice, openDialog, percent, short, statBet } from "./ui.js";
 
 let stat = "player_points";
 
@@ -10,7 +10,7 @@ function openPlayer(game, player) {
   let bet;
   openDialog(player.player_name, [h("p", { class: "quiet" }, `${short(game.away_name)} at ${short(game.home_name)}, ${player.expected_minutes.toFixed(0)} minutes expected`), body,
     button("filled", "Add to my bet", () => bet && add({ game_id: game.game_id, player_id: player.player_id, market: bet.market, side: bet.side, line: bet.line,
-      label: `${player.player_name} ${bet.side} ${bet.line} ${STATS[bet.market].name.toLowerCase()}` }), "add")], true);
+      label: `${player.player_name} ${statBet(bet)}` }), "add")], true);
   loadPlayer(game.game_id, player.player_id, player.expected_pts)
     .then((data) => fill(body, explorer(data, { market: stat, side: "over" }, (next) => { bet = next; })))
     .catch((error) => fill(body, notice("bad", "warning", error.message)))
@@ -23,13 +23,13 @@ export async function gamesScreen(status, games) {
   const open = new Set(games.length ? [games[0].game_id] : []);
 
   function table(game) {
-    const { key, color } = STATS[stat];
+    const { key, color, yesNo } = STATS[stat];
     const most = Math.max(...game.players.map((player) => player[`expected_${key}`]));
     const team = (name, home) => h("div", {}, h("h4", {}, short(name)), h("ul", { class: "players" },
       game.players.filter((player) => player.is_home === home).sort((a, b) => b[`expected_${key}`] - a[`expected_${key}`]).slice(0, 9).map((player) =>
         h("li", {}, h("button", { type: "button", class: "player", onclick: () => openPlayer(game, player) },
           h("span", { class: "name" }, player.player_name), h("span", { class: "track" }, h("i", { style: { width: percent(player[`expected_${key}`] / most, 1), background: color } })),
-          h("b", {}, player[`expected_${key}`].toFixed(1)))))));
+          h("b", {}, yesNo ? percent(player[`expected_${key}`]) : player[`expected_${key}`].toFixed(1)))))));
     return h("div", { class: "teams" }, team(game.away_name, false), team(game.home_name, true));
   }
 

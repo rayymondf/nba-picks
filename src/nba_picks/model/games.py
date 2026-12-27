@@ -160,6 +160,37 @@ class Line:
         return result
 
 
+@dataclass(frozen=True)
+class TeamPoints:
+    """One team's points: half of the total, plus or minus half of the home margin.
+
+    The misses of those two are unrelated on past games, so their spreads simply add up.
+    """
+
+    margin: Line
+    total: Line
+    home: bool
+
+    @property
+    def features(self) -> list[str]:
+        return [*self.margin.features, *self.total.features]
+
+    def predict(self, games: pl.DataFrame) -> Floats:
+        margin = self.margin.predict(games)
+        result: Floats = (self.total.predict(games) + (margin if self.home else -margin)) / 2
+        return result
+
+    def typical(self, games: pl.DataFrame, names: list[str]) -> pl.DataFrame:
+        for line in (self.margin, self.total):
+            games = line.typical(games, [name for name in names if name in line.features])
+        return games
+
+    def chance_above(self, line: Floats, games: pl.DataFrame) -> Floats:
+        miss = np.hypot(self.margin.miss, self.total.miss) / 2
+        result: Floats = norm.sf((line - self.predict(games)) / miss)
+        return result
+
+
 def fit(games: pl.DataFrame, target: str, features: list[str], half_life_days: float) -> Line:
     x = games.select(features).to_numpy()
     y = games[target].to_numpy().astype(float)

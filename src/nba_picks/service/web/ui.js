@@ -100,16 +100,30 @@ export const STATS = {
   player_points_assists: { key: "pts_ast", name: "Points + assists", color: "var(--combined)", combined: true },
   player_rebounds_assists: { key: "reb_ast", name: "Rebounds + assists", color: "var(--combined)", combined: true },
   player_points_rebounds_assists: { key: "pts_reb_ast", name: "Points + rebounds + assists", color: "var(--combined)", combined: true },
+  player_steals: { key: "stl", name: "Steals", color: "var(--defense)", kind: "small" },
+  player_blocks: { key: "blk", name: "Blocks", color: "var(--defense)", kind: "small" },
+  player_blocks_steals: { key: "stl_blk", name: "Steals + blocks", color: "var(--defense)", combined: true, kind: "small" },
+  player_turnovers: { key: "tov", name: "Turnovers", color: "var(--defense)", kind: "small" },
+  // These happen or not, so they have no line to move.
+  player_double_double: { key: "dd", name: "Double-double", color: "var(--combined)", yesNo: true, kind: "doubles" },
+  player_triple_double: { key: "td", name: "Triple-double", color: "var(--combined)", yesNo: true, kind: "doubles" },
 };
 // The kinds of bet a person can filter by.
 export const KINDS = [
-  ...Object.entries(STATS).filter(([, stat]) => !stat.combined).map(([key, stat]) => ({ key, name: stat.name, color: stat.color })),
+  ...Object.entries(STATS).filter(([, stat]) => !stat.combined && !stat.kind).map(([key, stat]) => ({ key, name: stat.name, color: stat.color })),
   { key: "combined", name: "Combined stats", color: "var(--combined)" },
+  { key: "small", name: "Steals, blocks, turnovers", color: "var(--defense)" },
+  { key: "doubles", name: "Double-doubles", color: "var(--combined)" },
   { key: "games", name: "Game lines", color: "var(--on-surface-variant)" },
 ];
-export const kindOf = (market) => (!STATS[market] ? "games" : STATS[market].combined ? "combined" : market);
-export const LINES = { h2h: "To win", spreads: "Spread", totals: "Total points" };
+export const kindOf = (market) => (!STATS[market] ? "games" : STATS[market].kind || (STATS[market].combined ? "combined" : market));
+export const LINES = { h2h: "To win", spreads: "Spread", totals: "Total points", home_total: "Home team points", away_total: "Away team points" };
 export const marketName = (market) => STATS[market]?.name || LINES[market];
+export const statBet = ({ market, side, line }) => {
+  const name = STATS[market].name.toLowerCase();
+  if (STATS[market].yesNo) return side === "over" ? `to get a ${name}` : `not to get a ${name}`;
+  return `${side} ${line} ${name}`;
+};
 export const dot = (color) => h("span", { class: "dot", style: { background: color || "var(--on-surface-variant)" } });
 
 export function chips(label, options, isOn, choose, kind = "radio") {

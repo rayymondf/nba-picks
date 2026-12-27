@@ -7,9 +7,7 @@ games, which took no part in choosing it. Sportsbook prices are never looked at.
 """
 
 import logging
-import multiprocessing
-from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -23,6 +21,7 @@ from nba_picks.model.features import build, with_combos
 from nba_picks.model.history import Floats
 from nba_picks.model.recipe import Recipe, Trees, write_json
 from nba_picks.stats import tables
+from nba_picks.workers import pool as worker_pool
 
 log = logging.getLogger(__name__)
 BLOCK = timedelta(days=40)
@@ -132,7 +131,7 @@ def losses(path: Path, recipe: Recipe, block: Block) -> pl.DataFrame:
     """Train on everything before the block, then add up each player game's mistakes in it."""
     rows = pl.scan_parquet(path)
     day = pl.col("game_date")
-    model = players.train(rows.filter(day < block[0]).collect(), recipe)
+    model = players.train(rows.filter(day < block[0]).collect(), recipe, small=False)
     test = rows.filter(day.is_between(*block, closed="left") & evaluate.RATED).collect()
     expected = model.predict(test)
     total = np.zeros(len(test))
@@ -183,6 +182,24 @@ def _load(data_dir: Path, first_season: int, season: int) -> pl.DataFrame:
     return rows.join(baselines, on=["game_id", "player_id"], how="left").filter(pl.col("played"))
 
 
+def save_progress(path: Path, basis: list[str], tried: list[Tried]) -> None:
+    write_json(path, {"basis": basis, "tried": [asdict(each) for each in tried]})
+
+
+def load_progress(path: Path, basis: list[str]) -> list[Tried]:
+    """What was tested before a restart, if it was the same night, games and recipe."""
+    try:
+        saved = recipes.read_json(path)
+        if saved.get("basis") != basis:
+            return []
+        return [
+            Tried(recipes.from_dict(each["recipe"]), each["changes"], Gain(**each["gain"]))
+            for each in saved["tried"]
+        ]
+    except (ValueError, TypeError, KeyError):
+        return []
+
+
 def train_until(
     data_dir: Path, first_season: int, season: int, night: date, until: datetime, workers: int
 ) -> dict[str, Any]:
@@ -200,10 +217,15 @@ def train_until(
         raise ValueError("training needs two full past seasons")
     enough = len(rows.filter(pl.col("game_date").is_between(*latest) & evaluate.RATED))
     random = np.random.default_rng(int(datetime.now(UTC).timestamp()))
-    seen, tried = {recipe}, list[Tried]()
+    # Results only compare within one night, on the same games, against the same recipe.
+    basis, progress = [str(night), str(newest), repr(recipe)], folder / "progress.json"
+    tried = load_progress(progress, basis)
+    if tried:
+        log.info("going on after %s versions tested before the restart", len(tried))
+    seen = {recipe, *(each.recipe for each in tried)}
     history = _previous(folder / "report.json").get("history", [])
 
-    with ProcessPoolExecutor(workers, multiprocessing.get_context("spawn")) as pool:
+    with worker_pool(workers) as pool:
 
         def run(version: Recipe, where: list[Block]) -> list[pl.DataFrame]:
             jobs = [pool.submit(losses, path, version, block) for block in where]
@@ -250,6 +272,7 @@ def train_until(
             gain = compare(current[: len(result)], result)
             tried.append(Tried(candidate, ", ".join([*words, change]), gain))
             log.info("%s: %+.3f%% (%s)", len(tried), 100 * gain.share, tried[-1].changes)
+            save_progress(progress, basis, tried)
             report(finished=False)
 
         kept = None
@@ -270,6 +293,7 @@ def train_until(
                 )  # fmt: skip
         content = report(finished=True, kept=kept)
     path.unlink(missing_ok=True)
+    progress.unlink(missing_ok=True)
     return content
 
 

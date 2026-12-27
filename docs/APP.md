@@ -1,6 +1,6 @@
 # The app and how to use it
 
-Version 2.0, written 2026-12-27.
+Version 2.2, written 2026-12-27.
 
 ## Start it
 
@@ -76,8 +76,20 @@ PointsBet, NorthStar Bets and PROLINE+. You can still judge a bet for them in My
 their price under bet365.
 
 Bet types covered: points, rebounds, assists, threes, the four combinations of points, rebounds
-and assists, moved lines, "20 or more" bets, winner, spread and total. Not covered: steals,
-blocks, turnovers, double-doubles, team totals, quarters and first basket.
+and assists, steals, blocks, steals + blocks, turnovers, double-doubles, triple-doubles, moved
+lines, "20 or more" bets, winner, spread, total and team totals.
+
+Not every sportsbook has the newer ones in the free feed. On 2026-12-27:
+
+| Bet | Sportsbooks with prices |
+| --- | --- |
+| Steals, blocks | DraftKings, BET99, Hard Rock Bet |
+| Turnovers | BET99 only, so no second price confirms it and it is never recommended |
+| Double-double | FanDuel, theScore Bet, DraftKings, BetMGM, BetRivers, Hard Rock Bet, Bally Bet |
+| Team totals | Most. Rated but not recommended, like every game line |
+
+Not covered: quarters and halves (the feed has no quarter prices), first basket, player against
+player, and races to a number of points. The last three are mostly long shots at poor prices.
 
 ## What it will not do
 

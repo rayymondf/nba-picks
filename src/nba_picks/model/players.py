@@ -6,10 +6,17 @@ import lightgbm as lgb
 import numpy as np
 import polars as pl
 
-from nba_picks.model.chances import PlayingTime, Spread, chance_over, fit_playing_time, fit_spread
-from nba_picks.model.features import COMBOS, STATS
+from nba_picks.model.chances import (
+    PlayingTime,
+    Spread,
+    chance_of_tens,
+    chance_over,
+    fit_playing_time,
+    fit_spread,
+)
+from nba_picks.model.features import COMBOS, DOUBLES, SMALL_STATS, STATS
 from nba_picks.model.history import Floats
-from nba_picks.model.recipe import Recipe
+from nba_picks.model.recipe import Recipe, Trees
 
 # What every set of trees shares. The rest comes from the recipe.
 SETTINGS = {
@@ -24,6 +31,9 @@ FIRST_SEED = 7
 # Games by newcomers are too unusual to learn from.
 MIN_GAMES = 5
 SIMPLE_RIDGE = 300.0
+# For the small stats. Three times the trees did only 0.04% better on past games.
+SMALL_TREES = (Trees(rounds=80),)
+SMALL_SIMPLE_SHARE = 0.5
 
 
 @dataclass(frozen=True)
@@ -72,14 +82,25 @@ class PlayerModel:
         usual = rows["x_minutes_in_role"].to_numpy()
         expected = {"minutes": np.clip(usual + _raw(self.minutes, x), 1, 46)}
         for stat, boosters in self.stats.items():
-            correction = _blend(boosters, self.simple[stat], self.simple_share, x)
+            share = SMALL_SIMPLE_SHARE if stat in SMALL_STATS else self.simple_share
+            correction = _blend(boosters, self.simple[stat], share, x)
             expected[stat] = starting_point(rows, stat) * correction
         for name, parts in COMBOS.items():
-            expected[name] = np.sum([expected[part] for part in parts], axis=0)
-        return expected
+            if name in self.spreads:
+                expected[name] = np.sum([expected[part] for part in parts], axis=0)
+        main = ("pts", "reb", "ast")
+        tens = chance_of_tens(
+            [expected[stat] for stat in main],
+            [self.spreads[stat] for stat in main],
+            self.playing_time.outcomes(expected["minutes"]),
+        )
+        return expected | {name: tens[least] for name, least in DOUBLES.items()}
 
     def chance_over(self, stat: str, line: Floats, expected: dict[str, Floats]) -> Floats:
         """`expected` is what `predict` returned for the same rows."""
+        if stat in DOUBLES:  # it happens or not, so the only line is 0.5
+            result: Floats = np.where(line < 0, 1.0, np.where(line < 1, expected[stat], 0.0))
+            return result
         playing_time = self.playing_time.outcomes(expected["minutes"])
         return chance_over(line, expected[stat], self.spreads[stat], playing_time)
 
@@ -114,20 +135,31 @@ def recency_weights(rows: pl.DataFrame, half_life_days: float) -> Floats:
     return weights
 
 
-def train(rows: pl.DataFrame, recipe: Recipe | None = None, threads: int = 1) -> PlayerModel:
-    """Learn from finished games. `rows` may hold everyone who was available."""
+def train(
+    rows: pl.DataFrame, recipe: Recipe | None = None, threads: int = 1, small: bool = True
+) -> PlayerModel:
+    """Learn from finished games. `rows` may hold everyone who was available.
+
+    Without `small`, steals, blocks and turnovers are left out, which saves time.
+    """
     recipe = recipe or Recipe()
     rows = rows.filter(pl.col("played") & (pl.col("x_games_ever") >= MIN_GAMES))
     features = feature_names(rows)
     x = rows.select(features).to_numpy()
     weights = recency_weights(rows, recipe.half_life_days)
+    # Sorting every factor into bins is slow, so it is done once for all the stats.
+    binning = {"max_bin": SETTINGS["max_bin"], "feature_pre_filter": False, "verbosity": -1}
+    data = lgb.Dataset(x, np.zeros(len(x)), weight=weights, params=binning).construct()
 
-    def fit(target: Floats, start: Floats, objective: str) -> list[lgb.Booster]:
-        data = lgb.Dataset(x, target, weight=weights, init_score=start, free_raw_data=False)
+    def fit(
+        target: Floats, start: Floats, objective: str, sets: tuple[Trees, ...] = recipe.trees
+    ) -> list[lgb.Booster]:
+        data.set_label(target)
+        data.set_init_score(start)
         shared = {**SETTINGS, "objective": objective, "num_threads": threads}
         return [
             lgb.train({**shared, **trees.settings(), "seed": seed}, data, trees.rounds)
-            for seed, trees in enumerate(recipe.trees, start=FIRST_SEED)
+            for seed, trees in enumerate(sets, start=FIRST_SEED)
         ]
 
     played, usual = rows["minutes"].to_numpy(), rows["x_minutes_in_role"].to_numpy()
@@ -138,13 +170,17 @@ def train(rows: pl.DataFrame, recipe: Recipe | None = None, threads: int = 1) ->
     outcomes = playing_time.outcomes(expected_minutes[regular])
     stats, simple, spreads = {}, {}, {}
     results: dict[str, tuple[Floats, Floats]] = {}
-    for stat in STATS:
+    for stat in (*STATS, *(SMALL_STATS if small else ())):
+        rare = stat in SMALL_STATS
         actual, start = rows[stat].to_numpy().astype(float), starting_point(rows, stat)
-        stats[stat] = fit(actual, np.log(start), "poisson")
+        stats[stat] = fit(actual, np.log(start), "poisson", SMALL_TREES if rare else recipe.trees)
         simple[stat] = fit_simple(x, actual, start, weights)
-        expected = start * _blend(stats[stat], simple[stat], recipe.simple_share, x)
+        share = SMALL_SIMPLE_SHARE if rare else recipe.simple_share
+        expected = start * _blend(stats[stat], simple[stat], share, x)
         results[stat] = actual, expected
     for name, parts in COMBOS.items():
+        if not set(parts) <= set(results):
+            continue
         results[name] = (
             np.sum([results[part][0] for part in parts], axis=0),
             np.sum([results[part][1] for part in parts], axis=0),
