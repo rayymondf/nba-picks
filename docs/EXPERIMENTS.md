@@ -159,3 +159,86 @@ Three-leg parlays on the unseen games, 6,481 of each kind:
 
 The second kind came out 1.2 points too high, about 2.5 standard errors. Sportsbooks price
 these links too, so a same-game parlay is only worth it at the whole price the app shows.
+
+## Model 3 (2026-12-27)
+
+Change in error on 15,053 unseen player games in 2023-24 and 2024-25, compared with model 2.
+Negative is better.
+
+| Idea | Minutes | Points | Rebounds | Assists | Threes | Decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| Three kinds of trees, averaged | -0.36% ± 0.08 | -0.04% ± 0.02 | -0.04% | -0.04% | -0.02% | Kept |
+| The same with team shares, shared chances and middle results | -0.49% ± 0.10 | -0.07% ± 0.02 | -0.06% ± 0.02 | -0.16% ± 0.03 | -0.05% ± 0.02 | **Model 3** |
+| Four kinds of trees | about the same | | | | | Left out, slower |
+| One kind, four random starts | -0.30% | | | | | Left out |
+| Slower learning | -0.22% | | | | | Left out |
+| Simpler trees, per-possession stats, competitive minutes, game strength | | | | | | Left out, no gain |
+| Other shapes for the spread of results | | | | | | Left out, no gain |
+
+The team-share factors first looked far better, with 4% off the minutes error. That was a leak:
+they added up only the teammates who really played. Counted over everyone available, the gain is
+the small one above.
+
+### Final test, 2025-26
+
+| Bet | Model 2 | Model 3 |
+| --- | --- | --- |
+| Points | 5.7% | 5.8% |
+| Rebounds | 4.5% | 4.6% |
+| Assists | 5.5% | 5.6% |
+| Threes | 3.0% | 3.0% |
+| Points + rebounds, points + assists | | 6.1%, 6.5% |
+| Rebounds + assists, all three | | 6.0%, 6.7% |
+| Margin, total | 1.5%, 5.8% | 1.5%, 5.8% |
+
+The largest gap between our chance and what happened was 0.9 points, over 388,044 player chances
+in ten bands. It was 2.3 points in model 2. Totals still come out too high.
+
+This season was already used once for model 2, so it is no longer fully untouched. It was not
+used to choose anything in model 3.
+
+### First night of training: version 3.1
+
+A 25-minute trial tested 13 changed versions. One won twice, so it is in use: more and more
+detailed trees that need fewer games to see a pattern.
+
+| Games | Change in all mistakes together |
+| --- | --- |
+| Four stretches of 2024-25 and 2025-26 | -0.054% ± 0.009 |
+| The latest 45 days of this season, checked once | -0.035% ± 0.013 |
+
+The gain is real but tiny. It will not turn a losing bet into a winning one. The final test and
+the test against real prices were done with version 3.0.
+
+## Real sportsbook prices (2026-12-27)
+
+6,669 main player lines (points, rebounds, assists) quoted by two or more books on 33 days, Nov 12
+to Dec 25, 2026. Each month was predicted by a model that had not seen it. The prices come from a
+public record without a licence, so they are used for this private test only and are not in the
+app.
+
+| Smaller is better | Ours | Books | Difference |
+| --- | --- | --- | --- |
+| Opening, all | 0.6878 | 0.6881 | -0.0003 ± 0.0018 |
+| Closing, all | 0.6903 | 0.6880 | +0.0023 ± 0.0016 |
+| Closing, points | 0.6957 | 0.6928 | +0.0029 ± 0.0029 |
+| Closing, rebounds | 0.6835 | 0.6868 | -0.0034 ± 0.0025 |
+| Closing, assists | 0.6918 | 0.6834 | +0.0084 ± 0.0029 |
+
+How much of our disagreement with the books was right: 52% ± 9 at opening, 36% ± 10 at closing.
+Model 2 gave 39% ± 9 at closing, on 6,881 lines. The app uses 39%.
+
+Bets by rule. The share was learned without the week being tested. Errors allow for bets in the
+same game.
+
+| Prices | Our estimate at least +3% | And a realistic return above zero |
+| --- | --- | --- |
+| Closing, each book on its own line | +1.0% ± 1.8, claimed +8.1% | +4.7% ± 2.5 (4,036 bets at 7 books) |
+| Opening | +0.9% ± 1.9, claimed +8.4% | +2.5% ± 2.0 (9,272 bets at 7 books) |
+| Best of eight books, closing | +2.8% ± 1.7 | +3.2% ± 2.0 |
+
+- Our own estimate promises several times too much. The realistic return is far closer.
+- The same bet at seven books is counted seven times above, so there are far fewer separate bets.
+- Tuning for each book: +3.6% ± 2.4 closing, +2.4% ± 2.0 opening. No better than one setting.
+- Tuning for each stat: +3.8% ± 2.5 closing, +2.9% ± 2.2 opening. No better either.
+- None of these returns is two full margins above zero. Profit is not proven.

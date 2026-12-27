@@ -30,9 +30,14 @@ private networks only.
 
 | Screen | What it does |
 | --- | --- |
-| Picks | The day's top picks and parlays at the sportsbook you choose |
+| Today | The day's best bets and parlays at the sportsbook you choose |
+| Games | Every game and player, with our expected stats |
 | My bet | Rates your own bet or parlay at each of your apps. Type a price where the feed has none, as with bet365 |
-| Record | How the saved picks have done |
+| Results | Compares our forecasts and picks with what happened |
+| Model | How fresh everything is, what runs next, and the nightly training |
+
+`docs/APP.md` explains the screens, `docs/MODEL.md` the model, `docs/ARCHITECTURE.md` how it is
+built and `docs/PLAN.md` what comes next.
 
 ## Use
 
@@ -46,6 +51,7 @@ The same things from PowerShell, in this folder:
 | `uv run nba-picks track-record` | Shows how the logged picks have done |
 | `uv run nba-picks stats` | Downloads new games and checks them |
 | `uv run nba-picks poll` | Collects odds, injuries and lineups once |
+| `uv run nba-picks train --hours 1` | Looks for a better version of the model |
 | `uv run nba-picks predict` | Shows what the model expects from today's games |
 | `uv run nba-picks price-sheet` | Writes a list of bets to look up, in the `price-checks` folder |
 | `uv run nba-picks price-score` | Compares the prices you typed in with the feed's |

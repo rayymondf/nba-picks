@@ -1,0 +1,112 @@
+# Architecture
+
+Version 2.0, written 2026-12-27.
+
+## In short
+
+One small Python program on your own computer. It downloads stats and prices, judges and rates
+every bet, saves everything in one file, and shows it in your browser. There is no server to
+rent, no account and no monthly cost.
+
+```
+hoopR files ──> stats ──> model ──> judge ──┐
+(once a day)            (chances)           ├─> rate at each book ─> screens
+PropLine ────> odds ──> database ───────────┘          │
+(every 3 min)                                          v
+                             forecasts and picks ─> graded next morning ─> Results
+```
+
+## Software
+
+| Part | Used | Why |
+| --- | --- | --- |
+| Language | Python 3.12, managed by uv | Best tools for statistics; one command installs everything |
+| Tables | Polars | Fast enough to rebuild every factor in seconds |
+| Model | LightGBM, NumPy, SciPy | The best results on this kind of data, without a graphics card |
+| Service | FastAPI, uvicorn, APScheduler | Small, checked inputs, timetable in the same process |
+| Database | SQLite | One file, no server, safe against crashes |
+| Screens | Plain HTML, CSS and JavaScript, Material Design 3 | Nothing to build or update, about 110 KB |
+| Checks | pytest, ruff, mypy | 170 tests in about 20 seconds |
+
+## The parts
+
+Each part may only use the ones above it. A test fails if somebody breaks that.
+
+| Part | Does |
+| --- | --- |
+| `stats` | Downloads and checks box scores, shots and the schedule |
+| `model` | Factors, training, chances. **Cannot reach any price** |
+| `odds`, `storage` | Reads the price feeds; keeps everything in the database |
+| `rating` | Matches prices to players, judges, applies the rules, builds parlays |
+| `tracking` | Saves forecasts and picks before tip-off, grades them afterwards |
+| `collect`, `daily` | The jobs: get prices, get results, train, grade |
+| `service` | The timetable, the web service and the screens |
+
+## Where the data comes from
+
+| Source | Gives | How often |
+| --- | --- | --- |
+| hoopR files on GitHub | Box scores, every shot, schedule | Published once a day, about 7:30 AM. We ask every 20 minutes from 6 AM until they are there, and again at 3 PM |
+| PropLine | Prices, injuries, lineups | Prices every 3 minutes from 10 AM to midnight, injuries every 10, lineups every 20. About 410 of 1,000 free requests a day |
+
+We do not scrape NBA.com, Basketball-Reference or any sportsbook, because their terms forbid it.
+
+**Is updating stats once a day enough?** Yes. A player's stats change only when he plays, and
+everything is in before the next day's first game. What changes during the day is injuries,
+lineups and prices, and those are checked all day.
+
+## How every bet goes through the model
+
+1. One download brings the prices of all sportsbooks: about 32,000 prices, 640 KB.
+2. Prices for the same bet are grouped: about 30,000 offers become 10,900 different bets.
+3. Each different bet is judged **once**. All lines of one player and stat are worked out in one
+   step, and the answers are kept until stats, injuries or lineups change.
+4. Each bet is then rated at each sportsbook's own price, checked against the rules and ranked.
+
+This takes 3.8 seconds the first time and 1.9 seconds after that, every three minutes.
+
+This is the right way for two reasons. The chance cannot depend on the sportsbook, so nothing is
+worked out nine times. And because step 3 has no access to prices, a price can never influence a
+judgment. We tested the alternative, tuning for each sportsbook, and it did no better.
+
+## The database
+
+`data/nba-picks.db`, one SQLite file.
+
+| Table | Holds | Kept |
+| --- | --- | --- |
+| `odds_quotes` | Every change of a main line | 3 days, then its opening and closing price for good |
+| `extra_lines` | The last price of moved lines and "20 or more" bets | 3 days |
+| `injury_history`, `lineup_history` | Every change | For good |
+| `forecasts` | Our forecast of every player line, and what happened | For good |
+| `picks` | Picks that passed the rules, with price and result | For good, never edited |
+| `poll_log` | When each source answered | For good |
+
+## Safety
+
+- The price key is in `.env` and is never shown, logged or saved with the code.
+- Only this computer, and phones that scanned the code, can open the app.
+- Pages can only load the app's own files, and other websites cannot start its jobs or pose as it.
+- A failed download changes nothing and is written to `data/app.log`. The app restarts by
+  itself after a crash.
+
+## Design check, 2026-12-27
+
+What was already right: one direction of dependencies, one place for each rule, ratings that are
+replaced as a whole and never half updated, saved picks that cannot be edited, all changes to the
+database saved together or not at all, and strict type checks.
+
+| Found | Fixed |
+| --- | --- |
+| Two pairs of parts depended on each other | Moved three files, and added a test that keeps it that way |
+| Two web requests no screen used any more | Removed |
+| An unexpected error left old ratings on screen without a warning | The app now says so |
+| Another website could have posed as the app in your browser | Refused, and pages may only load their own files |
+| Bets were judged one by one | Judged in bulk, so 16 times as many take seconds |
+| Raw price downloads grew by about 350 MB a week | Only the last three days are kept |
+| The price history would have reached several GB a season | After three days, only the opening and closing price of each main line are kept |
+| Tests took 2.5 minutes | 22 seconds |
+
+Left as it is, on purpose: no Docker, no separate database server, no JavaScript framework and no
+message queue. They solve problems that one person on one computer does not have. If the app is
+ever opened to the public, the service and the database are the first parts to change.

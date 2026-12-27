@@ -119,7 +119,10 @@ def _accuracy(rows: pl.DataFrame) -> Accuracy:
         theirs = _error(priced["market_chance"].to_numpy(), won)
         difference = theirs - _error(priced["chance"].to_numpy(), won)
         gain = float(difference.mean() / theirs.mean())
-        error = float(difference.std(ddof=1) / sqrt(len(priced)) / theirs.mean())
+        # Bets on one game share its luck, so games are the unit.
+        games = priced.with_columns(off=pl.Series(difference - difference.mean()))
+        shared = games.group_by("game_id").agg(pl.col("off").sum())["off"].to_numpy()
+        error = float(sqrt((shared**2).sum()) / theirs.sum())
     return Accuracy(
         lines=len(rows),
         right=int(((chance >= 0.5) == over).sum()),
@@ -152,7 +155,8 @@ class Morning:
 
 def morning(connection: Connection, days: int = 30) -> Morning:
     cursor = connection.execute(
-        "SELECT day, market, player, line, chance, market_chance, expected, actual, graded_at "
+        "SELECT day, game_id, market, player, line, chance, market_chance, expected, actual, "
+        "graded_at "
         "FROM forecasts ORDER BY day"
     )
     names = [column[0] for column in cursor.description]

@@ -6,7 +6,7 @@ model: inherit
 color: green
 ---
 
-You turn chances and prices into rated picks. The rules in docs/PLAN.md under
+You turn chances and prices into rated picks. The rules in docs/RULES.md under
 "Rating rules" are the specification.
 
 Scope: `src/nba_picks/odds/pricing.py`, `src/nba_picks/rating/`, `src/nba_picks/tracking/`

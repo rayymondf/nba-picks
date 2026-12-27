@@ -1,142 +1,79 @@
-# Build plan
+# Plan: where we are and what is next
 
-A phase ends only when its exit test passes.
+Written 2026-12-27. Start here if you are new to the project, or a new AI chat.
 
-| Phase | Builds | Exit test |
-| --- | --- | --- |
-| 1. Data | Stats, odds, injury and lineup collection | Stats checks pass; feed prices match the Ontario apps |
-| 2. Prediction model | Chances for player and game bets, from basketball data only | Beats a simple baseline on unseen games; each probability band is within 3 points of reality |
-| 3. Rating engine | Fair prices, rules, 0-100 scores, parlays, stakes | Rules behave as written on recorded odds; independent audit passes |
-| 4. Paper trading | Daily picks, grading, track record, FastAPI service | At least 300 picks with no money; they beat the closing price on average |
-| 5. Frontend | Web app in Google's Material Design 3 | Every pick can be found, understood and checked on a phone and a computer |
-| 6. Public readiness | Data rights, legal review, 19+ gate, hosting | Written clearance for each data source and legal advice received |
+## The project in short
 
-If phase 2 or 4 fails, the app may compare prices but must not recommend bets.
+A personal app that rates NBA bets and parlays for sportsbooks in Ontario. It must be free, light
+and honest. Raymond uses it on a Windows PC, in `D:\sports-betting`. Other users are optional and
+come last.
 
-## What the app does for the user
-
-- Pick a sportsbook and see the day's top picks at that book's prices.
-- Build your own pick or parlay and have it rated by the same rules, at that book's
-  price. Where the book has no feed (bet365), type the price in.
-- A bet that breaks a rule still gets its rating, with the broken rules listed.
-- Picks rebuild through the day as injuries, lineups and prices change.
-- Stay light: one small service and one database, no paid servers needed for one user.
-
-## Phase 1: data
-
-- [x] NBA stats since 2021-22, with automatic checks
-- [x] Odds, injury and lineup collectors, tested on sample replies
-- [x] Price history database
-- [x] Odds maths
-- [x] Live test of the collectors with a PropLine key (2026-12-26)
-- [ ] One week of price checks against the apps (`price-sheet`, `price-score`)
-
-A book passes with 15 or more bets checked, at least 90% on the same line, and an
-average payout gap of 1% or less. A book that fails stays available, but its price
-must be confirmed by hand.
-
-## Phase 2: prediction model
-
-Approved by the owner on 2026-12-26, with more weight on recent games.
-
-1. Profiles describe players and teams as they are now. Recent games count more and
-   earlier seasons fade; how fast was measured, not assumed (docs/EXPERIMENTS.md).
-   Older seasons only teach general patterns, such as what a rest day does.
-2. Player factors: minutes, role, shot mix, form, days off, results against this
-   opponent.
-3. Team factors: who is out, pace, shots allowed by zone and style, results allowed by
-   position, strength, rest, travel, altitude.
-4. Minutes model, then points, rebounds, assists and threes.
-5. Game model for moneyline, spread and total.
-6. Simulation, giving a chance for any line and for legs in the same game.
-7. Walk-forward test: choose settings on 2023-24 and 2024-25, then score 2025-26 once.
-   The season under way is a second unseen check.
-8. A group of factors stays only if removing it makes unseen predictions worse.
-9. Stats refresh twice a day, and the model retrains after the morning refresh. If the
-   stats are more than a day behind, no picks are shown.
-
-## Phase 3: rating engine
-
-The order is fixed. The owner asked that odds never influence the judgment of a bet.
-
-1. **Judge.** The model gives a chance and a cautious chance without seeing any price.
-   The cautious chance allows for how far eight models, each trained on a random half of
-   the games, stray from the full one.
-2. **Price.** The payout at the chosen book gives the expected value. A payout is needed
-   to know the return; it does not change the chance.
-3. **Compare.** The market's implied chance is shown next to ours for reference. It never
-   changes the chance or the score. A gap over 12 points holds the pick for a news check.
-
-### Rating rules
-
-| Rule | Requirement |
+| Read | For |
 | --- | --- |
-| Supporting factors | At least two in favour and no major one against |
-| Expected value | At least +3% (parlays +5%) at the chosen book |
-| Cautious expected value | Zero or better |
-| Chance of winning | At least 40%; lower goes to a long-shot list |
-| Price | Under 5 minutes old, quoted by two or more books |
-| Player | Not questionable, doubtful or out; 15+ games; 15+ projected minutes |
-| Too good to be true | Within 12 percentage points of the market, or held for a news check |
-| Fresh stats | Last night's games are included |
-| Kind of bet | Player bets only. Game lines are rated but held back until paper trading supports them |
-| Allowed bet | Not one the NBA told sportsbooks to drop in October 2026 |
+| `docs/MODEL.md` | How chances are made, trained and tested |
+| `docs/APP.md` | The screens and how to use them |
+| `docs/ARCHITECTURE.md` | The parts, software, database and design check |
+| `docs/RULES.md` | The exact rating rules |
+| `docs/EXPERIMENTS.md` | Every measurement, including the failures |
+| `docs/RESEARCH.md` | What other projects do, and what we took |
 
-A factor is in favour or against when replacing it with a league-average value moves the
-chance by 1 point or more. Three points or more against is major.
+## Decisions that stand
 
-| Score part | Points | Full marks | Zero |
-| --- | --- | --- | --- |
-| Reward (expected value) | 35 | +15% | 0% |
-| Risk (chance of winning) | 25 | 70% | 35% |
-| Basketball factors | 15 | All agree | They cancel out |
-| Confidence (chance minus cautious chance) | 15 | 0 points | 10 points |
-| Payout against other books | 10 | Best available | 2% worse payout |
+1. Odds never influence the judgment of a bet. They are for the return and for reference.
+2. Recent games count more than old ones.
+3. Only free sources whose terms allow it. No scraping of NBA.com, Basketball-Reference or
+   sportsbooks, and no paid feed.
+4. The app never places bets.
+5. Nothing is called proven without enough results. Bad results are reported too.
+6. Work goes in sprints, with a report of changes, problems and questions after each.
 
-Grades: A 70+, B 55-69, C 40-54, lower is not shown. Parlays have at most three legs.
-The app only suggests parlays with one leg per game. Your own parlay can use one game: legs
-are combined with measured links between results, and rated at the whole price your app shows.
-Stakes are a quarter of Kelly, at most
-1% of the bankroll.
+## Where we are
 
-Limits and weights are starting values. They stay locked during paper trading and
-change only on its evidence, because no free source has past prices to test them on.
+| Phase | State |
+| --- | --- |
+| 1. Data | Works. **Open:** a week of price checks against the real apps |
+| 2. Model | Version 3. Beats simple averages; its chances are within 0.9 points of reality |
+| 3. Rating | Rules version 2. All bet types the free feed offers |
+| 4. Paper trading | Running since 2026-12-27. **Open:** 300 graded picks |
+| 5. Screens | Rebuilt in version 2.0. **Open:** Raymond uses them for a week |
+| 6. Others using it | Not started, and optional |
 
-## Phase 4: paper trading
+**Not proven yet:** that the picks make money. On 33 days of past prices, bets that passed the
+rules returned +2.5% to +4.7%, with a margin of error of 2 to 2.5. That could still be luck.
 
-- [x] Every pick that passes the rules is logged once, with its price, before tip-off. The
-      log also keeps game lines that pass every other rule, to test them without
-      recommending them.
-- [x] Closing price: the last one the book showed within 30 minutes of tip-off
-- [x] Grading from the box score. A player who does not play voids the bet.
-- [x] Track record: the same bet at several books counts once, at the best price
-- [x] FastAPI service on this computer only (`nba-picks start`)
-- [ ] 300 graded picks. The app must be running before tip-off to log picks and closing
-      prices; days it is off are simply missing.
+## Next, in this order
 
-Everything is stored in one SQLite file, `data/nba-picks.db`, so no database server is
-needed.
+1. **Let it run.** Keep the app open so it logs picks, collects closing prices and grades. After
+   300 graded picks, compare them with the closing prices. If they do not beat them, the app must
+   stop recommending and only compare prices.
+2. **Check prices.** For DraftKings, BetRivers and BET99, compare 15 bets with the real app
+   (`price-sheet`, then `price-score`). A book passes with 90% on the same line and an average
+   payout gap under 1%.
+3. **Test threes, combined stats and moved lines against real prices**, once the app has saved a
+   few weeks of them.
+4. **Assists.** Find out why sportsbooks are better at closing. Late changes in who brings the
+   ball up are the first suspect.
+5. **Bet earlier?** Our edge was larger at opening prices. Measure it on our own picks before
+   changing anything.
+6. **More bet types,** such as steals and blocks, only if the free feed has them.
 
-## Phase 5: frontend
+## Questions for Raymond
 
-Plain HTML, CSS and JavaScript in `src/nba_picks/service/web`, with Google's Material
-Design 3 colors, type, shapes and layouts. There is nothing to compile and it is under
-100 KB, font included. `theme.css` was made with Google's material-color-utilities.
+- Should the app start by itself when the PC turns on?
+- Which sportsbooks do you have an account with? The price checks should start there.
 
-- [x] Picks, My bet and Record screens, for phone and computer sizes, light and dark
-- [x] Each pick shows its reasons, score, broken rules and price age
-- [ ] The owner has used it for a week and can find and understand every pick
-- [x] Reaching it from a phone on the same Wi-Fi, through a private link shown as a code in
-      Settings. Other devices on that Wi-Fi are refused.
+## Working on the code
 
-## Data sources
+- Windows app folder: `D:\sports-betting`. Update by copying changed files, then changing the
+  text in `control.txt` (`stop 8`, then `run 9`). Never open `.env` or `data\phone-key.txt`.
+- Checks before every change is saved: `uv run ruff format . && uv run ruff check . && uv run
+  mypy && uv run pytest`.
+- Raise `VERSION` in `tracking/log.py` whenever the model or rules change by hand, so records are
+  never mixed.
+- Test new factors on past seasons first, then once on the season kept for the final test.
+- Beware of leaks. Twice, a factor looked wonderful because it knew who had really played.
 
-| Source | Used for | Notes |
-| --- | --- | --- |
-| hoopR files | Box scores, play-by-play, schedule | Free. From ESPN; rights unclear for a public app |
-| PropLine | Odds, props, injuries, lineups | Free key, 1,000 requests a day |
-| The Odds API | Ontario game lines for BetMGM and BetRivers | Optional. Free key, 500 credits a month |
+## If others should use it one day
 
-Where PropLine's prices apply, by its own documentation: FanDuel Ontario matches the US
-price, theScore Bet is the Ontario board, BetMGM is New Jersey, and DraftKings is not
-stated. bet365 needs a paid plan, so its prices are typed in by hand.
+It needs written permission for each data source, legal advice, a check that users are 19 or
+older, accounts, and a real server. PropLine's free plan is for one person.

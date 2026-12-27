@@ -1,7 +1,8 @@
 # NBA Picks
 
-Finds underpriced NBA bets for Ontario sportsbooks. `docs/PLAN.md` holds the phases,
-the rating rules and the approved data sources. Work on the current phase only.
+Finds underpriced NBA bets for Ontario sportsbooks. Read `docs/PLAN.md` first: it says where
+the project is, what was decided and what comes next. `docs/RULES.md` has the rating rules,
+`docs/ARCHITECTURE.md` the parts and the approved data sources.
 
 ## Commands
 
@@ -17,11 +18,13 @@ the rating rules and the approved data sources. Work on the current phase only.
 - Use only the data sources listed in the plan. Do not scrape sportsbooks or NBA.com.
 - API keys live in `.env`, which is never committed, printed or logged.
 - The app never places bets.
+- A part of the app may only use the parts below it; `tests/test_structure.py` checks this.
 - Report results with sample sizes, including the bad ones.
 - Seasons are named by the year they end: 2027 is 2026-27.
 
 ## Agents
 
 Specialists live in `.claude/agents/`. Builders: `data-engineer`, `prediction-modeler`,
-`betting-analyst`. Reviewers, which cannot edit files: `backtest-auditor`,
+`betting-analyst`, `frontend-designer`. Finder of new ideas: `research-scout`, which writes
+to `docs/RESEARCH.md`. Reviewers, which cannot edit files: `backtest-auditor`,
 `code-reviewer`. The builder of a change does not review it.

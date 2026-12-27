@@ -20,7 +20,7 @@ How to work:
    listed in CLAUDE.md.
 
 Rules:
-- Use only the sources in docs/PLAN.md. NBA.com, Basketball-Reference and the
+- Use only the sources in docs/ARCHITECTURE.md. NBA.com, Basketball-Reference and the
   sportsbooks' own sites forbid this use.
 - Never print, log or commit an API key.
 - Store times in UTC with a time zone. Stored history is never overwritten.

@@ -34,13 +34,13 @@ class Recipe:
     """The average of several sets of trees, mixed with a straight-line model."""
 
     trees: tuple[Trees, ...] = (
-        Trees(),
+        Trees(leaves=31, rounds=162),
         Trees(rounds=200, extra=True),
-        Trees(leaves=31, min_data=800, rounds=90),
+        Trees(leaves=31, rounds=90),
     )
     simple_share: float = 0.3
     half_life_days: float = 730.0  # a game this old counts half as much in training
-    version: str = "3.0"
+    version: str = "3.1"
 
 
 def path(data_dir: Path) -> Path:

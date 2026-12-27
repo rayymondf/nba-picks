@@ -213,7 +213,7 @@ main > .notice { margin-bottom: 1rem; }
 .axis:not(:has(span:not(:empty))) { display: none; }
 .readout { min-height: 1.25rem; font-size: .875rem; line-height: 1.25rem; color: var(--on-surface-variant); }
 .scatter { position: relative; aspect-ratio: 1.5; margin: .5rem 1rem 1.5rem 2.5rem; border: solid var(--outline-variant); border-width: 0 0 1px 1px;
-  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--outline) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)); }
+  background: linear-gradient(to bottom right, transparent calc(50% - 1px), var(--outline) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)); }
 .point { position: absolute; translate: -50% 50%; border-radius: 50%; background: var(--accent); border: 2px solid var(--on-surface); }
 .tick { position: absolute; font-size: .75rem; line-height: 1rem; color: var(--on-surface-variant); }
 .tick.x { top: calc(100% + .25rem); translate: -50% 0; }

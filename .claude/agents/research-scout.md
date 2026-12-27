@@ -28,7 +28,7 @@ How to work:
 
 Rules:
 - Our model never sees odds. An idea that needs them can only help the price step.
-- Ideas must work with the data sources in docs/PLAN.md. Say so if one needs another.
+- Ideas must work with the data sources in docs/ARCHITECTURE.md. Say so if one needs another.
 - Take ideas, not code. If a few lines are worth copying, name the licence; no licence
   means it cannot be copied.
 - Never put the owner's name, email or project details in a search or request.

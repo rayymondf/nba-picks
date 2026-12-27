@@ -48,7 +48,7 @@ export async function api(path, body) {
 }
 
 const defaults = {
-  books: ["fanduel", "thescorebet", "bet365"], odds: "decimal", theme: "", bankroll: "",
+  books: ["fanduel", "draftkings", "thescorebet", "betrivers", "bet365"], odds: "decimal", theme: "", bankroll: "",
   minChance: 0.4, minReturn: 0, sort: "score", stats: [], passing: true,
 };
 export const settings = { ...defaults, ...JSON.parse(localStorage.getItem("settings") || "{}") };

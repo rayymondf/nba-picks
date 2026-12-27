@@ -14,7 +14,7 @@ from nba_picks.odds.feed import Poll
 from nba_picks.odds.models import InjuryStatus, LineupSpot
 
 Connection = sqlite3.Connection
-KEEP_EXTRAS = timedelta(days=3)  # long enough to grade picks against their last price
+KEEP = timedelta(days=3)  # long enough to grade picks against their last price
 
 
 @dataclass(frozen=True)
@@ -176,11 +176,32 @@ def save_extras(connection: Connection, poll: Poll, polled_at: datetime) -> None
     ]  # fmt: skip
     with transaction(connection):
         connection.execute(
-            "DELETE FROM extra_lines WHERE commence_time < ?", [stamp(polled_at - KEEP_EXTRAS)]
+            "DELETE FROM extra_lines WHERE commence_time < ?", [stamp(polled_at - KEEP)]
         )
         connection.executemany(
             f"INSERT OR REPLACE INTO extra_lines VALUES ({', '.join('?' * 14)})", rows
         )
+
+
+def thin_out(connection: Connection, now: datetime) -> int:
+    """Keep only the first and last price before tip-off of past games.
+
+    That is what testing against real prices needs. Every change in between would add
+    several gigabytes a season. Returns how many rows were removed.
+    """
+    with transaction(connection):
+        return connection.execute(
+            """
+            DELETE FROM odds_quotes WHERE commence_time < ? AND id NOT IN (
+                SELECT min(id) FROM odds_quotes
+                GROUP BY source, region, event_id, book, market, side, player
+                UNION ALL
+                SELECT max(id) FROM odds_quotes WHERE first_polled < commence_time
+                GROUP BY source, region, event_id, book, market, side, player
+            )
+            """,
+            [stamp(now - KEEP)],
+        ).rowcount
 
 
 def save_injuries(connection: Connection, injuries: list[InjuryStatus], polled_at: datetime) -> int:

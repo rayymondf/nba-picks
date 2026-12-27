@@ -262,3 +262,12 @@ def test_extra_lines_keep_only_their_last_price(connection):
     assert connection.execute("SELECT count(*) FROM odds_quotes").fetchone() == (1,)
     database.save_poll(connection, Poll(), at(60 * 24 * 9))
     assert connection.execute("SELECT count(*) FROM extra_lines").fetchone() == (0,)
+
+
+def test_only_the_opening_and_closing_price_of_a_past_game_stay(connection):
+    for minute, american in ((0, -115), (10, -120), (20, -125), (310, 400)):
+        save(connection, [quote(american=american)], minute)
+    assert database.thin_out(connection, at(300) + timedelta(days=2)) == 0
+    assert database.thin_out(connection, at(300) + timedelta(days=4)) == 2
+    kept = connection.execute("SELECT american FROM odds_quotes ORDER BY id").fetchall()
+    assert kept == [(-115,), (-125,)]

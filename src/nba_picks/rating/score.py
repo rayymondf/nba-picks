@@ -1,6 +1,6 @@
 """Steps 2 and 3: what does the price pay, which rules hold, and how good is the bet?
 
-The rules and weights are listed in docs/PLAN.md. They are starting values, locked until
+The rules and weights are listed in docs/RULES.md. They are starting values, locked until
 paper trading gives evidence to change them.
 """
 

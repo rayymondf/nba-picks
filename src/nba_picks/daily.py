@@ -81,3 +81,4 @@ def refresh_and_grade(settings: Settings) -> None:
         now = datetime.now(UTC)
         picks, forecasts = grade(connection, box, now), grade_forecasts(connection, box, now)
         log.info("graded %s picks and %s forecasts", picks, forecasts)
+        database.thin_out(connection, now)
