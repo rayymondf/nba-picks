@@ -8,21 +8,15 @@ A personal app that rates NBA bets and parlays for sportsbooks in Ontario. It mu
 and honest. Raymond uses it on a Windows PC, in `D:\sports-betting`. Other users are optional and
 come last.
 
-| Read | For |
-| --- | --- |
-| `docs/MODEL.md` | How chances are made, trained and tested |
-| `docs/APP.md` | The screens and how to use them |
-| `docs/ARCHITECTURE.md` | The parts, software, database and design check |
-| `docs/RULES.md` | The exact rating rules |
-| `docs/EXPERIMENTS.md` | Every measurement, including the failures |
-| `docs/RESEARCH.md` | What other projects do, and what we took |
+The other documents are listed at the end of `README.md`.
 
 ## Decisions that stand
 
 1. Odds never influence the judgment of a bet. They are for the return and for reference.
 2. Recent games count more than old ones.
-3. Only free sources whose terms allow it. No scraping of NBA.com, Basketball-Reference or
-   sportsbooks, and no paid feed.
+3. Only free sources, and no scraping of NBA.com, Basketball-Reference or sportsbooks. One
+   exception, Raymond's choice for himself only: files on who guarded whom, which NBA.com's terms do
+   not allow for gambling. They must go before anyone else uses the app.
 4. The app never places bets.
 5. Nothing is called proven without enough results. Bad results are reported too.
 6. Raymond starts the app by hand. It does not start with the PC.
@@ -33,7 +27,7 @@ come last.
 | Phase | State |
 | --- | --- |
 | 1. Data | Works. **Open:** a week of price checks against the real apps |
-| 2. Model | Version 3. Beats simple averages; its chances are within 0.9 points of reality |
+| 2. Model | Model 4. Beats simple averages; its player chances are within about 1 point of reality |
 | 3. Rating | Rules version 3. Every bet type in the free feed that a fair test was possible for |
 | 4. Paper trading | Running since 2026-12-27. **Open:** 300 graded picks |
 | 5. Screens | Rebuilt in version 2.0. **Open:** Raymond uses them for a week |
@@ -51,8 +45,7 @@ rules returned +2.5% to +4.7%, with a margin of error of 2 to 2.5. That could st
    (`price-sheet`, then `price-score`). A book passes with 90% on the same line and an average
    payout gap under 1%.
 3. **Test threes, combined stats, steals, blocks, double-doubles and moved lines against real
-   prices**, once the app has saved a
-   few weeks of them.
+   prices**, once the app has saved a few weeks of them.
 4. **Assists.** Find out why sportsbooks are better at closing. Late changes in who brings the
    ball up are the first suspect.
 5. **Bet earlier?** Our edge was larger at opening prices. Measure it on our own picks before
@@ -76,5 +69,5 @@ rules returned +2.5% to +4.7%, with a margin of error of 2 to 2.5. That could st
 
 ## If others should use it one day
 
-It needs written permission for each data source, legal advice, a check that users are 19 or
+First remove the matchup files. It also needs written permission for each data source, legal advice, a check that users are 19 or
 older, accounts, and a real server. PropLine's free plan is for one person.

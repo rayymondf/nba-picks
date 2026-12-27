@@ -21,6 +21,11 @@ DATASETS = {
     "play_by_play": "espn_nba_pbp/play_by_play_{season}.parquet",
     "schedule": "espn_nba_schedules/nba_schedule_{season}.parquet",
 }
+# Used by matchups.py only. The app works without them.
+MATCHUPS = {
+    "matchups": "nba_stats_game_matchups/game_matchups_{season}.parquet",
+    "matchup_games": "nba_stats_schedules/nba_schedule_{season}.parquet",
+}
 
 
 def current_season(today: date) -> int:
@@ -32,12 +37,17 @@ def raw_path(data_dir: Path, dataset: str, season: int) -> Path:
     return data_dir / "raw" / dataset / f"{season}.parquet"
 
 
+def client() -> httpx.Client:
+    transport = httpx.HTTPTransport(retries=3)
+    return httpx.Client(transport=transport, follow_redirects=True, timeout=120)
+
+
 def download(client: httpx.Client, data_dir: Path, dataset: str, season: int) -> Path:
     """Fetch one file. The old copy is replaced only once the new one opens cleanly."""
     path = raw_path(data_dir, dataset, season)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".partial")
-    url = f"{BASE_URL}/{DATASETS[dataset].format(season=season)}"
+    url = f"{BASE_URL}/{(DATASETS | MATCHUPS)[dataset].format(season=season)}"
     digest = hashlib.sha256()
     with client.stream("GET", url) as response:
         response.raise_for_status()
@@ -67,14 +77,13 @@ def download(client: httpx.Client, data_dir: Path, dataset: str, season: int) ->
 
 def update(data_dir: Path, seasons: list[int], current: int) -> None:
     """Refresh the current season; fetch past seasons only if they are missing."""
-    transport = httpx.HTTPTransport(retries=3)
-    with httpx.Client(transport=transport, follow_redirects=True, timeout=120) as client:
+    with client() as connection:
         for season in seasons:
             for dataset in DATASETS:
                 if season != current and raw_path(data_dir, dataset, season).exists():
                     continue
                 try:
-                    download(client, data_dir, dataset, season)
+                    download(connection, data_dir, dataset, season)
                 except httpx.HTTPStatusError as error:
                     # A new season's files appear some days after it starts.
                     if season != current or error.response.status_code != 404:

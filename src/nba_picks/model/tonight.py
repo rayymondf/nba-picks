@@ -3,7 +3,6 @@
 import logging
 import os
 import pickle
-import unicodedata
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from functools import cached_property
@@ -19,18 +18,11 @@ from nba_picks.model import recipe as recipes
 from nba_picks.model.features import ALL_STATS, DOUBLES, Features, build
 from nba_picks.model.history import Floats
 from nba_picks.model.recipe import Recipe
-from nba_picks.stats import tables
+from nba_picks.stats import matchups, tables
+from nba_picks.stats.names import plain_name
 
 log = logging.getLogger(__name__)
 ROSTER_DAYS = 21
-SUFFIXES = {"jr", "sr", "ii", "iii", "iv"}
-
-
-def plain_name(name: str) -> str:
-    """Spelling that matches across sources: no accents, punctuation or Jr."""
-    letters = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
-    words = letters.replace(".", "").replace("'", "").replace("-", " ").split()
-    return " ".join(word for word in words if word not in SUFFIXES)
 
 
 @dataclass(frozen=True)
@@ -40,6 +32,8 @@ class News:
     known: bool = False
     out: frozenset[str] = frozenset()
     uncertain: frozenset[str] = frozenset()
+    # Uncertain at any time since the evening before the game, even if cleared by now.
+    doubted: frozenset[str] = frozenset()
     starters: frozenset[str] = frozenset()
 
 
@@ -193,15 +187,17 @@ def forecast(
     coming = expected_box(box, schedule, day, news)
     if coming.is_empty():
         raise ValueError(f"no NBA games on {day}")
-    features = build(pl.concat([box, coming]), shots, schedule)
+    features = build(pl.concat([box, coming]), shots, schedule, matchups.load(data_dir, seasons))
     past = Features(
         features.players.filter(pl.col("game_date") < day),
         features.games.filter(pl.col("game_date") < day),
     )
     newest: date = box["game_date"].max()  # type: ignore[assignment]
     models = _saved_or_trained(data_dir / "models" / f"{newest}.pkl", past, recipes.load(data_dir))
-    rows = features.players.filter(pl.col("game_date") == day).with_columns(
-        plain=pl.col("player_name").map_elements(plain_name, return_dtype=pl.String)
+    rows = (
+        features.players.filter(pl.col("game_date") == day)
+        .with_columns(plain=pl.col("player_name").map_elements(plain_name, return_dtype=pl.String))
+        .with_columns(doubted=pl.col("plain").is_in(list(news.doubted)))
     )
     expected = models.players.predict(rows)
     return Forecast(
@@ -231,6 +227,7 @@ def _saved_or_trained(path: Path, past: Features, recipe: Recipe) -> Models:
             getattr(saved, "recipe", None) == recipe
             and saved.players.features == players.feature_names(past.players)
             and len(saved.halves) == HALVES
+            and hasattr(saved.players, "defender_effect")
             and set(ALL_STATS) <= {*saved.players.spreads, *DOUBLES}
         ):
             return saved

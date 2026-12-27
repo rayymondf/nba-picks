@@ -1,0 +1,12 @@
+"""Match a player's name between sources that spell it differently."""
+
+import unicodedata
+
+SUFFIXES = {"jr", "sr", "ii", "iii", "iv"}
+
+
+def plain_name(name: str) -> str:
+    """Spelling that matches across sources: no accents, punctuation or Jr."""
+    letters = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    words = letters.replace(".", "").replace("'", "").replace("-", " ").split()
+    return " ".join(word for word in words if word not in SUFFIXES)

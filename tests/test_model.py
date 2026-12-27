@@ -258,6 +258,16 @@ def test_forecast_drops_players_who_are_out(tmp_path, data):
     assert 0 < high < low < 1
     assert len(list((tmp_path / "models").iterdir())) == 1
 
+    # Doubted earlier that day, so half a minute less, and everything else in proportion.
+    doubted = tonight.News(known=True, doubted=frozenset({"player 21"}))
+    less = tonight.forecast(tmp_path, [2026], day, doubted).players
+    for name, same in (("player 21", False), ("player 22", True)):
+        one, two = (f.filter(pl.col("plain") == name) for f in (normal.players, less))
+        minutes = one.item(0, "expected_minutes"), two.item(0, "expected_minutes")
+        assert minutes[0] - minutes[1] == pytest.approx(0 if same else 0.5)
+        ratio = two.item(0, "expected_pts") / one.item(0, "expected_pts")
+        assert ratio == pytest.approx(minutes[1] / minutes[0])
+
 
 def test_named_starters_replace_last_games(data):
     box, _, schedule = data

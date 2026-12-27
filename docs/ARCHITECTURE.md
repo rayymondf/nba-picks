@@ -1,6 +1,6 @@
 # Architecture
 
-Version 2.2, written 2026-12-27.
+Version 2.3, written 2026-12-27.
 
 ## In short
 
@@ -40,6 +40,7 @@ Each part may only use the ones above it. A test fails if somebody breaks that.
 | `rating` | Matches prices to players, judges, applies the rules, builds parlays |
 | `tracking` | Saves forecasts and picks before tip-off, grades them afterwards |
 | `collect`, `daily` | The jobs: get prices, get results, train, grade |
+| `workers` | Extra processes for training, which end when the app ends |
 | `service` | The timetable, the web service and the screens |
 
 ## Where the data comes from
@@ -48,8 +49,12 @@ Each part may only use the ones above it. A test fails if somebody breaks that.
 | --- | --- | --- |
 | hoopR files on GitHub | Box scores, every shot, schedule | Published once a day, about 7:30 AM. We ask every 20 minutes from 6 AM until they are there, and again at 3 PM |
 | PropLine | Prices, injuries, lineups | Prices every 3 minutes from 10 AM to midnight, injuries every 10, lineups every 20. About 410 of 1,000 free requests a day |
+| Matchup files on GitHub | Who guarded whom in each past game | With the stats. The app works without them |
 
 We do not scrape NBA.com, Basketball-Reference or any sportsbook, because their terms forbid it.
+The matchup files come from the same project as the box scores, but NBA.com published them first and
+its terms forbid use for gambling. Raymond chose to use them for himself only. `MATCHUPS=false` in
+`.env` turns them off, and they must go before anyone else uses the app.
 
 **Is updating stats once a day enough?** Yes. A player's stats change only when he plays, and
 everything is in before the next day's first game. What changes during the day is injuries,
@@ -73,7 +78,7 @@ judgment. We tested the alternative, tuning for each sportsbook, and it did no b
 
 Measured on a small cloud computer with four cores.
 
-| | Version 2.0 | Version 2.1 |
+| | Version 2.0 | Since version 2.1 |
 | --- | --- | --- |
 | First screen on a PC | 0.34 s | 0.36 s |
 | First screen on a phone with a slow processor | 0.48 s | 0.56 s |

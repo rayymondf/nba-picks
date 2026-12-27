@@ -5,7 +5,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from nba_picks.config import Settings
-from nba_picks.stats import hoopr, quality, tables
+from nba_picks.stats import hoopr, matchups, quality, tables
 
 log = logging.getLogger(__name__)
 
@@ -34,4 +34,6 @@ def refresh_stats(settings: Settings, all_seasons: bool = False) -> dict[int, li
         days = quality.stale_days(season_tables["schedule"], today)
         if season == current and days > 1:
             log.warning("the newest finished game on file is %s days behind schedule", days)
+    if settings.matchups:
+        matchups.refresh(settings.data_dir, seasons, current)
     return results

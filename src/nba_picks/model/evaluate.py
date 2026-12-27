@@ -30,7 +30,7 @@ from nba_picks.model.features import (
 )
 from nba_picks.model.games import TeamPoints
 from nba_picks.model.history import Floats
-from nba_picks.stats import tables
+from nba_picks.stats import matchups, tables
 from nba_picks.workers import pool as worker_pool
 
 type Bools = npt.NDArray[np.bool_]
@@ -237,7 +237,7 @@ def test_seasons(data_dir: Path, first: int, seasons: list[int]) -> Result:
     known = list(range(first, max(seasons) + 1))
     box = tables.load_box(data_dir, known)
     shots, schedule = (tables.load(data_dir, name, known) for name in ("shots", "schedule"))
-    return walk_forward(build(box, shots, schedule), seasons)
+    return walk_forward(build(box, shots, schedule, matchups.load(data_dir, known)), seasons)
 
 
 def _month(

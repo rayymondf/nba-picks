@@ -8,9 +8,10 @@ from zoneinfo import ZoneInfo
 import polars as pl
 
 from nba_picks.config import Settings
-from nba_picks.model.tonight import Forecast, News, forecast, plain_name
+from nba_picks.model.tonight import Forecast, News, forecast
 from nba_picks.stats import quality, tables
 from nba_picks.stats.hoopr import current_season
+from nba_picks.stats.names import plain_name
 from nba_picks.stats.refresh import refresh_stats
 from nba_picks.storage import database
 from nba_picks.tracking.forecasts import grade_forecasts
@@ -47,6 +48,7 @@ def read_news(settings: Settings, day: date) -> News:
         known=latest.fresh,
         out=frozenset(map(plain_name, latest.out)),
         uncertain=frozenset(map(plain_name, latest.uncertain)),
+        doubted=frozenset(map(plain_name, latest.doubted)),
         starters=frozenset(map(plain_name, latest.starters)),
     )
 

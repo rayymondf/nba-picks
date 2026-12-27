@@ -4,11 +4,12 @@ import sqlite3
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from enum import StrEnum
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from nba_picks.odds.feed import Poll
 from nba_picks.odds.models import InjuryStatus, LineupSpot
@@ -266,11 +267,15 @@ def log_poll(
     )
 
 
+UNCERTAIN = "'questionable', 'day_to_day', 'day-to-day', 'game_time_decision'"
+
+
 @dataclass(frozen=True)
 class LatestNews:
     fresh: bool  # whether the injury report was read lately
     out: set[str]
     uncertain: set[str]
+    doubted: set[str]  # uncertain at any time since the evening before
     starters: set[str]
 
 
@@ -292,7 +297,14 @@ def load_news(connection: Connection, day: date, now: datetime) -> LatestNews:
     uncertain = connection.execute(
         "SELECT player FROM injury_history WHERE is_current "
         "AND lower(coalesce(official_status, status)) IN "
-        "('questionable', 'day_to_day', 'day-to-day', 'game_time_decision')"
+        f"({UNCERTAIN})"
+    ).fetchall()
+    # Teams first report by 5 PM Eastern on the day before a game.
+    reported = datetime.combine(day - timedelta(days=1), time(17), ZoneInfo("America/New_York"))
+    doubted = connection.execute(
+        "SELECT DISTINCT player FROM injury_history WHERE last_polled >= ? "
+        f"AND lower(coalesce(official_status, status)) IN ('doubtful', {UNCERTAIN})",
+        [stamp(reported)],
     ).fetchall()
     starters = connection.execute(
         "SELECT player FROM lineup_history WHERE is_current AND game_date = ? AND role = 'starter'",
@@ -302,5 +314,6 @@ def load_news(connection: Connection, day: date, now: datetime) -> LatestNews:
         fresh=bool(fresh and fresh[0]),
         out={row[0] for row in out},
         uncertain={row[0] for row in uncertain},
+        doubted={row[0] for row in doubted},
         starters={row[0] for row in starters},
     )

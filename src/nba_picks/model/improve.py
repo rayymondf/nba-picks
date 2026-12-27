@@ -20,7 +20,7 @@ from nba_picks.model import recipe as recipes
 from nba_picks.model.features import build, with_combos
 from nba_picks.model.history import Floats
 from nba_picks.model.recipe import Recipe, Trees, write_json
-from nba_picks.stats import tables
+from nba_picks.stats import matchups, tables
 from nba_picks.workers import pool as worker_pool
 
 log = logging.getLogger(__name__)
@@ -177,7 +177,7 @@ def _load(data_dir: Path, first_season: int, season: int) -> pl.DataFrame:
     seasons = list(range(first_season, season + 1))
     box = tables.load_box(data_dir, seasons)
     shots, schedule = (tables.load(data_dir, name, seasons) for name in ("shots", "schedule"))
-    rows = with_combos(build(box, shots, schedule).players)
+    rows = with_combos(build(box, shots, schedule, matchups.load(data_dir, seasons)).players)
     baselines = evaluate.add_baselines(rows)
     return rows.join(baselines, on=["game_id", "player_id"], how="left").filter(pl.col("played"))
 

@@ -12,6 +12,7 @@ import numpy as np
 import polars as pl
 
 from nba_picks.model.arenas import TABLE, distance_km
+from nba_picks.model.defenders import defender_threes
 from nba_picks.model.history import Floats, Ints, past_sums, shrink
 
 STATS = ["pts", "reb", "ast", "fg3m"]
@@ -257,7 +258,12 @@ def absences(box: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def build(box: pl.DataFrame, shots: pl.DataFrame, schedule: pl.DataFrame) -> Features:
+def build(
+    box: pl.DataFrame,
+    shots: pl.DataFrame,
+    schedule: pl.DataFrame,
+    matchups: pl.DataFrame | None = None,
+) -> Features:
     """Features for every player who took part, or is expected to."""
     box = box.with_columns(
         group=pl.col("position").replace_strict(GROUPS, default=1, return_dtype=pl.Int64)
@@ -280,6 +286,8 @@ def build(box: pl.DataFrame, shots: pl.DataFrame, schedule: pl.DataFrame) -> Fea
     columns |= _opponent_results(rows, columns) | _workload(rows) | _chances(rows)
     rows = rows.with_columns([pl.Series(name, value) for name, value in columns.items()])
     rows = _add_competition(_add_games(rows, games))
+    pairs = pl.DataFrame() if matchups is None else matchups
+    rows = rows.with_columns(defender_threes=pl.Series(defender_threes(rows, pairs)))
     x = rows.select(pl.col("^x_.*$").cast(pl.Float64))
     unknown = [c.name for c in x if c.null_count() or not c.is_finite().all()]
     if unknown:

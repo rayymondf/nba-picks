@@ -1,12 +1,11 @@
-# The prediction model
+# The model and the rating rules
 
-Version 3.1, written 2026-12-27. Test results are in `EXPERIMENTS.md`, and what we took from
-other projects is in `RESEARCH.md`.
+Model 4 and rules 3, written 2026-12-27. Test results are in `EXPERIMENTS.md`.
 
 ## In short
 
 For every player who may play tonight, the model works out the expected minutes, points,
-rebounds, assists and threes. It turns those into a chance for any line. It learns from
+rebounds, assists, threes, steals, blocks and turnovers. It turns those into a chance for any line. It learns from
 basketball only and never sees a sportsbook's price. The price is used afterwards, to work out
 what a bet pays.
 
@@ -31,6 +30,7 @@ what a bet pays.
 | Role | Starts, share of the team's shots, rebounds and assists, where shots come from |
 | Teammates out | Minutes, shots and rebounds that are free tonight, and who shares the floor |
 | Opponents out | The same for the other team |
+| Who will guard him | Whether tonight's likely defenders allow fewer threes than usual. Used for threes only |
 | Opponent's defence | What it allows by shot type and by position, and its shot blockers |
 | Past games against this opponent | Pulled towards average, because there are few of them |
 | Pace and shooting | Possessions, and missed shots that can be rebounded |
@@ -44,6 +44,10 @@ what a bet pays.
   (LightGBM) vote, and a straight-line model has a 30% say. Different models make different
   mistakes, so the average is better than the best one.
 - **Game model.** Two smaller models give the winning margin and the total points.
+- **Small stats.** Steals, blocks and turnovers use one small set of trees. They are mostly luck in
+  one game, so a larger model does no better.
+- **Two corrections.** Threes are moved by who will probably guard the player. Players who were
+  listed as questionable since the evening before get half a minute less, even if cleared.
 - **Links between bets.** Measured links, such as a player's points and threes, are used for
   parlays within one game. Without them a same-game parlay is judged far too low or too high.
 
@@ -60,70 +64,70 @@ touching any code.
     luck could explain;
   - then on the latest 45 days of this season, which played no part in choosing it.
 - **If the app is restarted during the night,** training goes on where it stopped.
-- **First result:** a 25-minute trial tested 13 versions. One won twice and is in use as 3.1. Its
-  mistakes are 0.05% smaller, which is real but tiny.
 - **What this cannot do:** most nights nothing will win, and that is correct. Accepting small
   lucky wins would make the model worse. More games help more than more hours do.
 
 ## Does it work?
 
-Final test of version 3.0 on 2025-26, which was not used to build it. "Better" means smaller mistakes than the
-better of two simple averages.
+| Question | Answer |
+| --- | --- |
+| Better than simple averages? | Yes, by 5.9% for points, 4.6% for rebounds, 5.6% for assists and 3.1% for threes on 2025-26 |
+| Are its chances honest? | Yes. When it says 55%, it happens about 55% of the time. The largest gap is 1.0 point |
+| Better than sportsbooks? | Even with their opening prices, slightly worse than their closing prices |
+| Does it make money? | **Not proven.** Past bets that passed the rules returned +2.5% to +4.7%, which could still be luck |
 
-| Stat | Version 2 | Version 3 |
-| --- | --- | --- |
-| Points | 5.7% | 5.8% |
-| Rebounds | 4.5% | 4.6% |
-| Assists | 5.5% | 5.6% |
-| Threes | 3.0% | 3.0% |
-| Points + rebounds + assists | | 6.7% |
-| Points + assists | | 6.5% |
-| Points + rebounds | | 6.1% |
-| Rebounds + assists | | 6.0% |
+It knows something the prices do not, but less than it believes. That is why the app shows two
+returns. **Our estimate** uses our own chance; the score and ranking come from it. **Realistic
+return** keeps only 39% of our disagreement with the sportsbooks; it holds weak bets back and sets
+the stake. Neither changes our chance.
 
-Added in app version 2.2, tested the same way: turnovers 4.3%, steals 2.3%, blocks 1.9%, steals +
-blocks 2.4%, double-doubles 5.9%, triple-doubles 5.5%, team points 4.3% to 4.6%.
+There is one model for all sportsbooks. A player's chance of scoring 25 does not depend on the
+app you bet in, and settings for each sportsbook did no better on unseen weeks. What differs is
+the price, so each bet is rated again at each sportsbook's own price.
 
-When it said 55%, it happened 55% of the time. The largest gap in any band was 0.9 points over
-388,044 chances (2.3 points in version 2).
+## Rating rules
 
-### Against real sportsbook prices
+Used by `src/nba_picks/rating`. The order is fixed, because the owner asked that odds never
+influence the judgment of a bet.
 
-6,669 player lines from 33 days (Nov 12 to Dec 25, 2026), predicted without those games.
+1. **Judge.** The model gives a chance and a cautious chance without seeing any price.
+2. **Price.** The payout at the chosen book gives the expected value.
+3. **Compare.** The sportsbooks' chance is shown next to ours. It can hold a bet back and make
+   the stake smaller. It never changes our chance or the score.
 
-| | Opening prices | Closing prices |
-| --- | --- | --- |
-| Whose chances were more accurate? | Even | Sportsbooks, slightly |
-| How much of our disagreement was right | 52% ± 9 | 36% ± 10 |
-| Is a mix of both better than the sportsbooks alone? | Yes, clearly | Yes, slightly |
+| Rule | Requirement |
+| --- | --- |
+| Supporting factors | At least two in favour and no major one against |
+| Expected value | At least +3% (parlays +5%) at the chosen book |
+| Cautious expected value | Zero or better |
+| Realistic value | Zero or better after keeping 39% of our disagreement with the sportsbooks |
+| Chance of winning | At least 40% |
+| Price | Under 5 minutes old, quoted by two or more books, and priced on both sides somewhere |
+| Player | Not questionable, doubtful or out; 15+ games; 15+ projected minutes; not the first game after 17 or more days out |
+| Too good to be true | Within 12 percentage points of the market, or held for a news check |
+| Fresh stats | Last night's games are included |
+| Kind of bet | Player bets only. Game lines are rated but held back |
+| Allowed bet | Not one the NBA told sportsbooks to drop in October 2026 |
 
-So the model knows something the prices do not, but less than it believes. That is why the app
-shows two returns:
+A factor is in favour or against when replacing it with a league-average value moves the chance
+by 1 point or more. Three points or more against is major.
 
-- **Our estimate** uses our own chance. The score and ranking of a bet come from it.
-- **Realistic return** keeps only 39% of our disagreement with the sportsbooks. It holds weak
-  bets back and sets the stake. It never changes our chance.
+| Score part | Points | Full marks | Zero |
+| --- | --- | --- | --- |
+| Reward (expected value) | 35 | +15% | 0% |
+| Risk (chance of winning) | 25 | 70% | 35% |
+| Basketball factors | 15 | All agree | They cancel out |
+| Confidence (chance minus cautious chance) | 15 | 0 points | 10 points |
+| Payout against other books | 10 | Best available | 2% worse payout |
 
-| Bets that passed both, by sportsbook | Bets | Return at closing prices |
-| --- | --- | --- |
-| BetRivers | 766 | +6.5% ± 3.4 |
-| FanDuel | 820 | +5.8% ± 3.4 |
-| Caesars | 492 | +5.2% ± 4.7 |
-| DraftKings | 910 | +4.6% ± 3.0 |
-| BetMGM | 751 | +4.1% ± 3.6 |
-| BetOnline | 609 | +2.9% ± 4.3 |
-| Fanatics | 229 | -0.3% ± 6.6 |
+Grades: A 70+, B 55-69, C 40-54, lower is not recommended. Parlays have at most three legs. The
+app only suggests parlays with one leg per game. Your own parlay can use one game: legs are
+combined with measured links and rated at the whole price your app shows. Stakes are a quarter
+of Kelly on the realistic chance, at most 1% of the bankroll.
 
-These are mostly the same bets at different books, so they are not seven separate proofs.
-Together they returned +4.7% ± 2.5 at closing prices and +2.5% ± 2.0 at opening prices. That is
-promising and **not proof of profit**. Real proof needs at least 300 picks logged live.
-
-### Should each sportsbook have its own model?
-
-No. We tested it on weeks left out of the tuning. A setting for each sportsbook did no better
-than one shared setting (+3.6% against +4.7% closing, +2.4% against +2.5% opening). A player's
-chance of scoring 25 does not depend on the app you bet in. What differs is the price, so each
-bet is rated again at each sportsbook's own price.
+The rules stay locked while picks are tracked, so the record means something. The 39% was
+measured on 6,881 real lines with version 2 of the model. Version 3 gave 36% ± 10 at closing
+prices and 52% ± 9 at opening prices, so the cautious value was kept.
 
 ## Known weak spots
 
@@ -135,7 +139,7 @@ bet is rated again at each sportsbook's own price.
   2%, against 6% for points.
 - **After a long absence** (17 days or more) players did worse than forecast, so bets on their
   first game back are held.
-- **Not modelled:** who guards whom, zone defence, set plays, rumours, quarters, first basket. The
-  first two were tested as far as free data allows and did not help (`docs/EXPERIMENTS.md`).
+- **Who guards whom** is a guess before the game. It picks the main defender right 4 times in 10.
+- **Not modelled:** zone defence (about 2.5% of possessions), set plays, rumours, quarters, first basket.
 - **Real prices cover 33 days** and only points, rebounds and assists. Threes, combined stats,
   steals, blocks, double-doubles and moved lines have not been tested against real prices yet.

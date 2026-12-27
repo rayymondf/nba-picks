@@ -249,6 +249,12 @@ def test_news_for_the_model(connection):
     assert (news.fresh, len(news.out), news.starters) == (True, 2, {"Tatum"})
     assert "Suited" in news.out
     assert news.uncertain == {"Hurt"}
+    # Cleared before tip-off, but it still counts that he was doubted.
+    database.save_injuries(connection, [injury(status="out")], at(10))
+    news = database.load_news(connection, day, at(11))
+    assert (news.uncertain, news.doubted) == (set(), {"Hurt"})
+    later = database.load_news(connection, date(2026, 12, 29), at(11))
+    assert later.doubted == set()
 
 
 def test_extra_lines_keep_only_their_last_price(connection):

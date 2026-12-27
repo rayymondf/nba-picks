@@ -11,6 +11,7 @@ GROUPS = {
     "Teammates out": r"x_own_out_|x_out_same_group|x_crowd_|x_minutes_rank",
     "Opponents out": r"x_opp_out_",
     "Past games against this opponent": r"x_.*_vs_opponent$",
+    "Who will guard him": r"defender_threes$",
     "Opponent's defence": (
         r"x_opp_allows_|x_opp_defense|x_.*_vs_(defense|position)$|x_matchup_fit|x_facing_"
     ),

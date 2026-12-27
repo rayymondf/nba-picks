@@ -34,6 +34,8 @@ SIMPLE_RIDGE = 300.0
 # For the small stats. Three times the trees did only 0.04% better on past games.
 SMALL_TREES = (Trees(rounds=80),)
 SMALL_SIMPLE_SHARE = 0.5
+# Players who were questionable that day but played got this many minutes less than forecast.
+DOUBTED_MINUTES = 0.5
 
 
 @dataclass(frozen=True)
@@ -75,6 +77,7 @@ class PlayerModel:
     spreads: dict[str, Spread]
     playing_time: PlayingTime
     typical: dict[str, float]  # the average of each feature in the training games
+    defender_effect: float  # how strongly threes follow `defender_threes`
 
     def predict(self, rows: pl.DataFrame) -> dict[str, Floats]:
         """Expected minutes and expected value of each stat, if the player plays."""
@@ -85,6 +88,11 @@ class PlayerModel:
             share = SMALL_SIMPLE_SHARE if stat in SMALL_STATS else self.simple_share
             correction = _blend(boosters, self.simple[stat], share, x)
             expected[stat] = starting_point(rows, stat) * correction
+        expected["fg3m"] = expected["fg3m"] * self._guarded(rows)
+        if "doubted" in rows.columns:
+            minutes = expected["minutes"]
+            kept = 1 - rows["doubted"].to_numpy() * DOUBTED_MINUTES / np.maximum(minutes, 5)
+            expected = {name: values * kept for name, values in expected.items()}
         for name, parts in COMBOS.items():
             if name in self.spreads:
                 expected[name] = np.sum([expected[part] for part in parts], axis=0)
@@ -96,6 +104,11 @@ class PlayerModel:
         )
         return expected | {name: tens[least] for name, least in DOUBLES.items()}
 
+    def _guarded(self, rows: pl.DataFrame) -> Floats:
+        beyond = rows["defender_threes"].to_numpy() - self.typical["defender_threes"]
+        result: Floats = np.exp(self.defender_effect * beyond)
+        return result
+
     def chance_over(self, stat: str, line: Floats, expected: dict[str, Floats]) -> Floats:
         """`expected` is what `predict` returned for the same rows."""
         if stat in DOUBLES:  # it happens or not, so the only line is 0.5
@@ -103,6 +116,17 @@ class PlayerModel:
             return result
         playing_time = self.playing_time.outcomes(expected["minutes"])
         return chance_over(line, expected[stat], self.spreads[stat], playing_time)
+
+
+def fit_defenders(allows: Floats, actual: Floats, expected: Floats, weights: Floats) -> float:
+    """One number: how much of what defenders allowed before shows up in the next game."""
+    z = np.column_stack([np.ones(len(allows)), allows - np.average(allows, weights=weights)])
+    slopes = np.zeros(2)
+    for _ in range(6):
+        mean = weights * expected * np.exp(z @ slopes)
+        curvature = (z * mean[:, None]).T @ z + 1e-6 * np.eye(2)
+        slopes = slopes + np.linalg.solve(curvature, z.T @ (weights * actual - mean))
+    return float(slopes[1])
 
 
 def _raw(boosters: list[lgb.Booster], x: Floats) -> Floats:
@@ -178,6 +202,11 @@ def train(
         share = SMALL_SIMPLE_SHARE if rare else recipe.simple_share
         expected = start * _blend(stats[stat], simple[stat], share, x)
         results[stat] = actual, expected
+    allows = rows["defender_threes"].to_numpy()
+    actual, expected = results["fg3m"]
+    defender_effect = fit_defenders(allows, actual, expected, weights)
+    usual_allowed = float(np.average(allows, weights=weights))
+    results["fg3m"] = actual, expected * np.exp(defender_effect * (allows - usual_allowed))
     for name, parts in COMBOS.items():
         if not set(parts) <= set(results):
             continue
@@ -196,5 +225,7 @@ def train(
         simple_share=recipe.simple_share,
         spreads=spreads,
         playing_time=playing_time,
-        typical=dict(zip(features, x.mean(axis=0).tolist(), strict=True)),
+        typical=dict(zip(features, x.mean(axis=0).tolist(), strict=True))
+        | {"defender_threes": usual_allowed},
+        defender_effect=defender_effect,
     )

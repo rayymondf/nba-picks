@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     propline_api_key: SecretStr | None = None
     the_odds_api_key: SecretStr | None = None
     first_season: int = 2022
+    matchups: bool = True  # see stats/matchups.py before anyone else uses the app
 
     @property
     def database(self) -> Path:

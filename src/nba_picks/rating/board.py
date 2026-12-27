@@ -7,11 +7,12 @@ from functools import lru_cache
 from statistics import median
 from zoneinfo import ZoneInfo
 
-from nba_picks.model.tonight import Forecast, plain_name
+from nba_picks.model.tonight import Forecast
 from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import american_to_decimal, fair_chances
 from nba_picks.rating.judge import Bet
 from nba_picks.rating.score import Offer
+from nba_picks.stats.names import plain_name
 from nba_picks.storage.database import Connection, stamp
 
 OPPOSITE = {

@@ -1,4 +1,8 @@
-# Experiments
+# Experiments and training results
+
+Newest at the end: [bet types](#more-bet-types-2026-12-27),
+[defenders and injury reports](#defenders-and-injury-reports-2026-12-27),
+[nightly training](#nightly-training), [other projects](#what-other-projects-do).
 
 Settings are chosen on 2023-24 and 2024-25. 2025-26 is the final test and is scored
 once per model version. Only players with 15 or more games this season and 15 or more
@@ -197,7 +201,7 @@ in ten bands. It was 2.3 points in model 2. Totals still come out too high.
 This season was already used once for model 2, so it is no longer fully untouched. It was not
 used to choose anything in model 3.
 
-### First night of training: version 3.1
+### First trial of the training: version 3.1
 
 A 25-minute trial tested 13 changed versions. One won twice, so it is in use: more and more
 detailed trees that need fewer games to see a pattern.
@@ -243,6 +247,18 @@ same game.
 - Tuning for each stat: +3.8% ± 2.5 closing, +2.9% ± 2.2 opening. No better either.
 - None of these returns is two full margins above zero. Profit is not proven.
 
+| Bets that passed both rules, by sportsbook | Bets | Return at closing prices |
+| --- | --- | --- |
+| BetRivers | 766 | +6.5% ± 3.4 |
+| FanDuel | 820 | +5.8% ± 3.4 |
+| Caesars | 492 | +5.2% ± 4.7 |
+| DraftKings | 910 | +4.6% ± 3.0 |
+| BetMGM | 751 | +4.1% ± 3.6 |
+| BetOnline | 609 | +2.9% ± 4.3 |
+| Fanatics | 229 | -0.3% ± 6.6 |
+
+These are mostly the same bets at different books, so they are not seven separate proofs.
+
 ## More bet types (2026-12-27)
 
 ### Steals, blocks and turnovers
@@ -287,3 +303,100 @@ box scores. Change in error on unseen games, negative is better:
 
 Players in their first game after 17 or more days out played 0.7 to 1.25 minutes less than
 forecast, and overs were rated about 2 points too high. Those bets are now held.
+
+## Defenders and injury reports (2026-12-27)
+
+Raymond chose to use files that NBA.com first published, for himself only. Its terms forbid use for
+gambling, so they must go if anyone else uses the app (`MATCHUPS=false` in `.env`).
+
+### Who guards whom
+
+1.3 million pairs of attacker and defender from 7,054 games since 2021. A formula guesses tonight's
+defenders from their minutes and the kind of player they usually guard. Its guess and the real
+share agree at 0.61, against 0.36 for minutes alone.
+
+A correction was learned on earlier games only and tested on eight stretches from March 2024 to
+December 2026, about 43,000 player games. Positive is better.
+
+| Forecast | With our guess | If we knew the real defenders |
+| --- | --- | --- |
+| Threes | **+0.041% ± 0.016** | +0.15% ± 0.03 |
+| Points | 0.00% ± 0.01 | +0.04% ± 0.01 |
+| Assists | +0.01% ± 0.01 | +0.05% ± 0.02 |
+| Rebounds | -0.01% ± 0.01 | about 0 |
+
+- Compared with our forecast, players made more threes against the easiest third of defenders than
+  against the toughest in all ten stretches: 0.4 to 11% more, 4% in the middle. So the factor is
+  used for threes, as one number on top of the model.
+- As a normal factor for every stat it only added noise: -0.005% ± 0.012 overall.
+- The last column shows the most that matchups could ever give. It is small, because the model
+  already knows the opponent's defence by shot type and position.
+- Ten versions were compared, so part of the +0.041% is luck in choosing. All ten helped threes, by
+  0.023% to 0.041%.
+- Our guess picks the real main defender 40% of the time.
+
+### Zone defence
+
+Files exist for two seasons, as season totals only, so there is no fair test on past games. Teams
+play zone on 0.3% to 13% of possessions, about 2.5% for the middle team. Opponents score 0.88
+points a possession against zone and 0.80 otherwise. That is too rare to move a player's forecast
+much, so it is left out.
+
+### Injury reports
+
+Official reports since 2021, with the time of each. 52,800 player games since November 2023.
+
+| Listed as | Games | Minutes against our forecast | Overs rated too high by |
+| --- | --- | --- | --- |
+| Not listed that morning | 48,987 | +0.02 ± 0.03 | 0.1 points |
+| Questionable or doubtful that morning, but played | 2,137 | -0.57 ± 0.12 | 0.9 ± 0.6 |
+| Probable that morning | 1,145 | +0.05 ± 0.17 | 0.1 ± 0.9 |
+| Note about managing his workload | 292 | -1.28 ± 0.34 | 0.9 ± 1.6 |
+
+Taking half a minute off everyone who was questionable cuts the gap from 1.3 to 0.6 points. The
+chances themselves got better by only 0.04% ± 0.04, so this is a small repair. The app uses its own
+injury feed for it, not these files.
+
+## Nightly training
+
+Every night the app tests changed settings from 2 to 7 AM. A version is used only if it wins on four
+past stretches by three times its margin of error, and then on the latest 45 days.
+
+| Night | Versions tested | Won | Best result | In use afterwards |
+| --- | --- | --- | --- | --- |
+| Trial, 2026-12-27, 25 minutes | 13 | 1 | -0.054% ± 0.009 | 3.1 |
+
+## What other projects do
+
+Checked on 2026-12-27, starting from the "sports-betting" topic on GitHub. The code was read,
+never run. Ideas were only kept if they made our own unseen forecasts better.
+
+| Project | What it does | What we took |
+| --- | --- | --- |
+| kyleskom/NBA-Machine-Learning-Sports-Betting | XGBoost on team stats, game lines only | Nothing new. We already model games, and no blend beat the real spread |
+| NBA-Betting/NBA_AI | Deep learning and a mix of models for game results | The mix of different models. Its own notes say no model beats the closing line |
+| DevanshDaxini/Sports-EV-Bot | XGBoost and LightGBM for each stat, last 5, 10 and 20 games | Combined stats such as points + rebounds + assists. Some of its inputs leak the result |
+| aurelpow | LightGBM on stats per 36 minutes and per possession | Tested per-possession stats. They did not help |
+| SidSub1041 | Grades every prop it sees and keeps past prices | Its lesson: almost no usual signal beats the price. We used its price record for a private test only, because it has no licence |
+| dilligak2362 | A model for minutes first | We already do this. Theirs uses minutes from the game itself, which is a leak |
+| klane/databall, georgedouzas/sports-betting, martineastwood/penaltyblog | Testing in time order, odds maths | Confirmed our way of testing and removing the sportsbook's margin |
+| parlayparlor | Parlay builder | Nothing. It treats legs from one game as unrelated |
+
+### What became better
+
+1. Three differently built sets of trees, averaged with a simple model, instead of one.
+2. The player's share of the team's shots, rebounds and assists while the available teammates
+   are on the floor.
+3. The middle result of recent games next to the average, which one huge night cannot move.
+4. Combined stats, moved lines and "20 or more" bets, which most players bet on.
+5. Expected returns cut to the share that held up against real prices.
+
+### What we tested and left out
+
+Stats per possession, competitive minutes only, game-strength factors, bigger or smaller trees
+alone, and four other shapes for the spread of results. None helped on unseen games.
+
+### Places to look next
+
+Use the `research-scout` agent. Good questions are: a free source of past prices with a clear
+licence, a permitted source for tonight's referees, and better minutes forecasts.

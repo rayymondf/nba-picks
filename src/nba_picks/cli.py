@@ -11,7 +11,6 @@ import typer
 from nba_picks import collect, daily
 from nba_picks.config import Settings
 from nba_picks.model import evaluate, improve
-from nba_picks.model.tonight import plain_name
 from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import decimal_to_american, read_price
 from nba_picks.odds.propline import PropLine
@@ -19,6 +18,7 @@ from nba_picks.rating.board import read_board
 from nba_picks.rating.judge import Bet
 from nba_picks.rating.picks import Pick, rate_board, rate_own, top_parlays, top_picks
 from nba_picks.stats.hoopr import current_season
+from nba_picks.stats.names import plain_name
 from nba_picks.stats.refresh import refresh_stats
 from nba_picks.storage import database
 from nba_picks.tracking import price_check

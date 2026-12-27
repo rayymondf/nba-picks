@@ -1,8 +1,9 @@
 # NBA Picks
 
 Finds underpriced NBA bets for Ontario sportsbooks. Read `docs/PLAN.md` first: it says where
-the project is, what was decided and what comes next. `docs/RULES.md` has the rating rules,
-`docs/ARCHITECTURE.md` the parts and the approved data sources.
+the project is, what was decided and what comes next. `docs/MODEL.md` has the model and the rating
+rules, `docs/EXPERIMENTS.md` every test so far, `docs/ARCHITECTURE.md` the parts and the approved
+data sources. `README.md` explains the app to its user.
 
 ## Commands
 
@@ -15,16 +16,28 @@ the project is, what was decided and what comes next. `docs/RULES.md` has the ra
 ## Rules
 
 - The basketball model never sees odds. Predictions use only earlier games.
-- Use only the data sources listed in the plan. Do not scrape sportsbooks or NBA.com.
+- Use only the data sources in `docs/ARCHITECTURE.md`. Do not scrape sportsbooks or NBA.com.
 - API keys live in `.env`, which is never committed, printed or logged.
 - The app never places bets.
 - A part of the app may only use the parts below it; `tests/test_structure.py` checks this.
 - Report results with sample sizes, including the bad ones.
 - Seasons are named by the year they end: 2027 is 2026-27.
 
+## Documents
+
+One place for each fact; link to it instead of repeating it. Do not add a new document: a result
+goes in `EXPERIMENTS.md`, a decision or next step in `PLAN.md`, how it works in `MODEL.md` or
+`ARCHITECTURE.md`. `tests/test_docs.py` checks that every file named in them exists.
+
 ## Agents
 
-Specialists live in `.claude/agents/`. Builders: `data-engineer`, `prediction-modeler`,
-`betting-analyst`, `frontend-designer`. Finder of new ideas: `research-scout`, which writes
-to `docs/RESEARCH.md`. Reviewers, which cannot edit files: `backtest-auditor`,
-`code-reviewer`. The builder of a change does not review it.
+Specialists live in `.claude/agents/`. Use one when a task fits its description and is large
+enough to be worth a fresh start; do small changes directly.
+
+| Kind | Agents |
+| --- | --- |
+| Builders, each with its own folders | `data-engineer`, `prediction-modeler`, `betting-analyst`, `frontend-designer` |
+| Checkers, which must not change files | `backtest-auditor`, `code-reviewer`, `training-analyst` |
+| Finder of ideas | `research-scout` |
+
+The builder of a change does not review it. Two builders never work on the same files at once.
