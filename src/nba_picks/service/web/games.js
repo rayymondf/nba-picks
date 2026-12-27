@@ -33,6 +33,8 @@ export async function gamesScreen(status, games) {
     return h("div", { class: "teams" }, team(game.away_name, false), team(game.home_name, true));
   }
 
+  const started = (game) => Date.now() > new Date(`${status.day}T00:00`).getTime() + game.tip_hour * 3600000;
+
   function card(game) {
     const home = (game.expected_total + game.expected_margin) / 2;
     const detail = h("details", { open: open.has(game.game_id), ontoggle: (event) => {
@@ -40,7 +42,7 @@ export async function gamesScreen(status, games) {
     } }, h("summary", {}, "Players"), h("div", {}, open.has(game.game_id) && table(game)));
     const side = (name, points, wins) => h("div", { class: "side" }, h("span", { class: "who" }, short(name)), h("span", { class: "points" }, points.toFixed(0)), h("span", { class: "quiet" }, `${percent(wins)} to win`));
     return h("article", { class: "card game" },
-      h("p", { class: "quiet" }, clock(game.tip_hour)),
+      h("p", { class: "quiet" }, `Predicted score. ${started(game) ? "Started" : "Starts"} at ${clock(game.tip_hour)}`),
       h("div", { class: "row" }, side(game.away_name, game.expected_total - home, 1 - game.home_wins), side(game.home_name, home, game.home_wins)),
       h("div", { class: "split", role: "img", "aria-label": `${short(game.away_name)} ${percent(1 - game.home_wins)}, ${short(game.home_name)} ${percent(game.home_wins)}` },
         h("i", { style: { width: percent(1 - game.home_wins, 1) } }), h("i", { class: "home" })),
@@ -52,5 +54,5 @@ export async function gamesScreen(status, games) {
     fill(list, games.map(card));
   }
   draw();
-  return { title: "Games", subtitle: `${dayName(status.day)}. Scores are what we expect. Choose a player to try any line.`, content: h("div", { class: "stack" }, tabs, list) };
+  return { title: "Games", subtitle: `${dayName(status.day)}. Scores are our predictions, not live scores. Choose a player to try any line.`, content: h("div", { class: "stack" }, tabs, list) };
 }
