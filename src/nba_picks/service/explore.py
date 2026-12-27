@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 import polars as pl
 
+from nba_picks.model import recipe as recipes
 from nba_picks.model.features import ALL_STATS, with_combos
 from nba_picks.model.history import Floats
 from nba_picks.model.recipe import read_json
@@ -148,8 +149,14 @@ def freshness(data_dir: Path, connection: Connection) -> dict[str, Any]:
 
 
 def training(data_dir: Path) -> dict[str, Any]:
-    """The nightly training's own report."""
-    return read_json(data_dir / "training" / "report.json")
+    """The nightly training's own reports: the main stats, then the other categories."""
+    folder = data_dir / "training"
+    others = [read_json(folder / f"report-{name}.json") for name in ("small", "games")]
+    others = [report for report in others if report]
+    report = read_json(folder / "report.json")
+    if report or others:
+        report["name"] = f"model {recipes.load(data_dir).version}"
+    return report | {"others": others}
 
 
 @dataclass(frozen=True)

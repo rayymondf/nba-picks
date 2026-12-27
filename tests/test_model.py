@@ -16,7 +16,7 @@ from nba_picks.model.chances import (
 from nba_picks.model.evaluate import add_baselines
 from nba_picks.model.features import STATS, build, with_combos
 from nba_picks.model.history import past_sums, shrink
-from nba_picks.model.recipe import Recipe, Trees
+from nba_picks.model.recipe import Blend, Recipe, Trees
 from nba_picks.stats import tables
 
 START = date(2025, 11, 1)
@@ -239,7 +239,7 @@ def save(folder, data, extra_day):
         path.parent.mkdir(parents=True)
         frame.write_parquet(path)
     # Half the trees are plenty for this little league, and save a minute.
-    recipes.save(folder, Recipe(trees=(Trees(rounds=60), Trees(rounds=60, extra=True))))
+    recipes.save(folder, Recipe(main=Blend((Trees(rounds=60), Trees(rounds=60, extra=True)), 0.3)))
 
 
 def test_forecast_drops_players_who_are_out(tmp_path, data):
@@ -323,6 +323,8 @@ def test_combined_columns_count_what_happened():
 
 
 def test_small_stats_can_be_left_out(built):
-    model = players.train(built.players, Recipe(trees=(Trees(rounds=40),)), small=False)
+    model = players.train(
+        built.players, Recipe(main=Blend((Trees(rounds=40),), 0.3)), targets=STATS
+    )
     assert "stl" not in model.stats and "stl_blk" not in model.spreads
     assert set(STATS) <= set(model.predict(built.players.tail(5)))

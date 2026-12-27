@@ -2,7 +2,7 @@
 import { columns } from "./charts.js";
 import { ago, api, button, capital, dot, h, icon, notice, percent, say, shortDay, signed } from "./ui.js";
 
-const STAT_NAMES = { minutes: ["Minutes", "var(--on-surface-variant)"], pts: ["Points", "var(--points)"], reb: ["Rebounds", "var(--rebounds)"], ast: ["Assists", "var(--assists)"], fg3m: ["Threes", "var(--threes)"] };
+const STAT_NAMES = { minutes: ["Minutes", "var(--on-surface-variant)"], pts: ["Points", "var(--points)"], reb: ["Rebounds", "var(--rebounds)"], ast: ["Assists", "var(--assists)"], fg3m: ["Threes", "var(--threes)"], stl: ["Steals", "var(--primary)"], blk: ["Blocks", "var(--primary)"], tov: ["Turnovers", "var(--primary)"] };
 const when = (stamp) => new Date(stamp).toLocaleString("en-CA", { weekday: "short", hour: "numeric", minute: "2-digit" });
 
 const source = (symbol, name, value, every, stale) => h("li", { class: stale ? "source stale" : "source" }, icon(symbol),
@@ -12,8 +12,8 @@ async function start(job, text) {
   try { await api(`run/${job}`, {}); say(text); setTimeout(() => dispatchEvent(new Event("redraw")), 1500); } catch (error) { say(capital(error.message)); }
 }
 
-function versions(training) {
-  const tried = training.tried || [];
+function versions(training, shown = 8) {
+  const tried = (training.tried || []).slice(0, shown);
   if (!tried.length) return h("p", { class: "quiet" }, "No other versions have been tested yet. The first training starts tonight.");
   const most = Math.max(0.002, ...tried.map((each) => Math.abs(each.gain) + 2 * each.error));
   const at = (value) => percent(0.5 + value / most / 2, 1);
@@ -23,6 +23,8 @@ function versions(training) {
       h("i", { style: { left: at(each.gain - 2 * each.error), right: `calc(100% - ${at(each.gain + 2 * each.error)})` } }), h("em", { style: { left: at(each.gain) } })),
     h("b", {}, `${signed(each.gain, 2)}%`))));
 }
+
+const tested = (training, shown) => h("div", { class: "area" }, h("h3", {}, training.title || "Points, rebounds, assists and threes"), versions(training, shown), training.tested > 0 && h("p", { class: "quiet" }, `${training.tested} tested in all, ${training.kept || 0} put to use. Last training ${ago(training.finished_at)}.`));
 
 export async function modelScreen() {
   const model = await api("model");
@@ -49,7 +51,7 @@ export async function modelScreen() {
     next.length > 0 && h("section", { class: "card" }, h("h2", {}, "Next up"), h("ul", { class: "sources" }, next.slice(0, 6).map((job) => h("li", { class: "source" }, icon("schedule"), h("div", {}, h("strong", {}, capital(job.name))), h("b", {}, when(job.at)))))),
     h("section", { class: "card wide" }, h("h2", {}, "Versions tested against the one in use"),
       h("p", { class: "quiet" }, "Right of the centre line means fewer mistakes on games the version had not seen. The bar shows how far luck could move it, so a version is used only when its whole bar is clearly to the right."),
-      versions(training), training.tested > 0 && h("p", { class: "quiet" }, `${training.tested} tested in all, ${training.kept || 0} put to use. Last training ${ago(training.finished_at)}.`)),
+      tested(training), training.others.map((each) => tested(each, 3))),
     notice("plain", "info", "Training never looks at sportsbook prices. It learns only from games."));
   return { title: "Model", subtitle: "What it knows, and how it is getting better", content };
 }

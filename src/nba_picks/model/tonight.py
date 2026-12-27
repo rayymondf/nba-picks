@@ -106,7 +106,7 @@ def train(features: Features, recipe: Recipe) -> Models:
     games = game_model.build(features).filter(pl.col("t_game_number") >= 5)
     full = _train(features.players, games, recipe)
     # One set of trees is enough to see how much the forecast hangs on which games it saw.
-    quick = replace(recipe, trees=recipe.trees[:1])
+    quick = replace(recipe, main=replace(recipe.main, trees=recipe.main.trees[:1]))
     ids = games["game_id"].unique().sort()
 
     halves = []
@@ -117,12 +117,11 @@ def train(features: Features, recipe: Recipe) -> Models:
 
 
 def _train(rows: pl.DataFrame, games: pl.DataFrame, recipe: Recipe) -> Models:
-    half_life = game_model.HALF_LIFE_DAYS
     return Models(
         trained_through=rows["game_date"].max(),  # type: ignore[arg-type]
         players=players.train(rows, recipe, threads=CORES),
-        margin=game_model.fit(games, "margin", game_model.MARGIN_FEATURES, half_life),
-        total=game_model.fit(games, "total", game_model.TOTAL_FEATURES, half_life),
+        margin=game_model.fit(games, "margin", game_model.MARGIN_FEATURES, recipe.margin),
+        total=game_model.fit(games, "total", game_model.TOTAL_FEATURES, recipe.total),
         recipe=recipe,
     )
 
@@ -227,7 +226,7 @@ def _saved_or_trained(path: Path, past: Features, recipe: Recipe) -> Models:
             getattr(saved, "recipe", None) == recipe
             and saved.players.features == players.feature_names(past.players)
             and len(saved.halves) == HALVES
-            and hasattr(saved.players, "defender_effect")
+            and isinstance(getattr(saved.players, "simple_share", None), dict)
             and set(ALL_STATS) <= {*saved.players.spreads, *DOUBLES}
         ):
             return saved

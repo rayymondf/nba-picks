@@ -357,14 +357,36 @@ Taking half a minute off everyone who was questionable cuts the gap from 1.3 to 
 chances themselves got better by only 0.04% ± 0.04, so this is a small repair. The app uses its own
 injury feed for it, not these files.
 
+### Settings for team totals, winners and spreads
+
+2,484 games of 2024-25 and 2025-26, forecast from earlier games. Plus means fewer mistakes on both
+teams' points.
+
+| Change | Result |
+| --- | --- |
+| Total: without pace | -2.89% ± 0.36 |
+| Total: without the playoffs | -0.36% ± 0.13 |
+| Margin: without plus-minus of the available players | -0.13% ± 0.06 |
+| Total: only the last months count | -0.18% ± 0.08 |
+| Total: without the talent of the available players | +0.05% ± 0.02 |
+| Everything else that was tried | Within luck, or worse |
+
+Then the search itself was tested. It was run eight times with different random changes, 100 versions
+each. All eight found a "winner" of about +0.10% at 3.3 to 3.5 margins, and all eight also looked
+good on the latest 45 days. On the 2023-24 season, which they had not seen, the gains mostly vanished:
+-0.07% to +0.08%. So **the usual rule would have accepted luck**. Game results now need three margins in
+the second test too, with 2023-24 added to it. None of the eight passes.
+
 ## Nightly training
 
 Every night the app tests changed settings from 2 to 7 AM. A version is used only if it wins on four
-past stretches by three times its margin of error, and then on the latest 45 days.
+past stretches by three times its margin of error, and then on the latest 45 days. Since version 2.4,
+steals, blocks, turnovers, team totals, winners and spreads are searched too, at the same time.
 
 | Night | Versions tested | Won | Best result | In use afterwards |
 | --- | --- | --- | --- | --- |
 | Trial, 2026-12-27, 25 minutes | 13 | 1 | -0.054% ± 0.009 | 3.1 |
+| 2026-12-27, 4:00 to 5:52 AM, app 2.0 | 39 | 0, stopped early for the update | +0.033% ± 0.008 | 3.1 |
 
 ## What other projects do
 

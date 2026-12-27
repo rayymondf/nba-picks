@@ -286,6 +286,7 @@ details[open] > :not(summary) { margin: .25rem 0 .75rem; }
 .source { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .75rem; align-items: start; }
 .source b { font-weight: 650; text-align: right; }
 .source .icon { color: var(--on-surface-variant); }
+.area { display: grid; gap: .75rem; margin-top: 1rem; }
 .tried { display: grid; gap: .75rem; }
 .tried li { display: grid; grid-template-columns: minmax(0, 18rem) minmax(6rem, 1fr) 4.5rem; gap: 1rem; align-items: center; }
 .tried b { text-align: right; font-weight: 600; }

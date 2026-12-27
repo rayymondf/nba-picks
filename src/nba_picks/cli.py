@@ -170,11 +170,12 @@ def train(
     """Try changed versions of the model and keep one that is proven better."""
     settings, day = Settings(), daily.today()
     cores = workers or min(4, max(1, (os.cpu_count() or 2) // 2))
-    result = improve.train_until(
+    results = improve.train_until(
         settings.data_dir, settings.first_season, current_season(day), day,
         datetime.now(UTC) + timedelta(hours=hours), cores,
     )  # fmt: skip
-    typer.echo(f"{result['tested']} versions tested, now using {result['name']}")
+    for result in results:
+        typer.echo(f"{result['title']}: {result['tested']} versions tested, {result['name']}")
 
 
 @app.command()

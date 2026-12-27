@@ -5,7 +5,7 @@ lines around each player's season average. That measures whether the chances are
 and better than simple averages. It does not show that they beat a sportsbook.
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -94,9 +94,9 @@ def months(rows: pl.DataFrame, season: int) -> list[tuple[date, date]]:
     return list(zip(starts, ends, strict=True))
 
 
-def lines(rows: pl.DataFrame) -> Iterator[tuple[str, Floats, Bools]]:
+def lines(rows: pl.DataFrame, stats: Iterable[str]) -> Iterator[tuple[str, Floats, Bools]]:
     """Made-up lines near each player's average: stat, line, and whether it is a real one."""
-    for stat in STATS:
+    for stat in stats:
         for shift in (-1, 0, 1):
             line = np.floor(rows[f"b_{stat}_season"].to_numpy()) + 0.5 + shift * STEPS[stat]
             yield stat, line, line > 0
@@ -156,8 +156,8 @@ def game_bets(train: pl.DataFrame, test: pl.DataFrame) -> list[pl.DataFrame]:
     frames = []
 
     def fit(margin: list[str], total: list[str]) -> dict[str, game_model.Line | TeamPoints]:
-        a = game_model.fit(train, "margin", margin, game_model.HALF_LIFE_DAYS)
-        b = game_model.fit(train, "total", total, game_model.HALF_LIFE_DAYS)
+        a = game_model.fit(train, "margin", margin)
+        b = game_model.fit(train, "total", total)
         return {
             "margin": a, "total": b,
             "score": TeamPoints(a, b, True), "allowed": TeamPoints(a, b, False),

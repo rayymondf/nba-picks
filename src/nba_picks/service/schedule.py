@@ -1,6 +1,7 @@
 """The daily timetable."""
 
 import logging
+import re
 from collections.abc import Callable
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -13,6 +14,7 @@ from nba_picks.config import Settings
 from nba_picks.daily import days_behind, refresh_and_grade
 from nba_picks.odds.propline import PropLine
 from nba_picks.odds.the_odds_api import TheOddsApi
+from nba_picks.service import control
 from nba_picks.service.live import Live
 from nba_picks.service.trainer import Trainer
 from nba_picks.storage import database
@@ -20,6 +22,13 @@ from nba_picks.storage import database
 log = logging.getLogger(__name__)
 EASTERN = "America/New_York"
 TRAIN_UNTIL = 7  # AM
+
+
+def training_hours(now: datetime, instructions: str) -> float:
+    """What is left of the night. "train 2026-12-27 until 11" in control.txt makes one longer."""
+    longer = re.search(rf"train {now.date()} until (\d\d?)\b", instructions)
+    end = min(23, int(longer[1])) if longer else TRAIN_UNTIL
+    return (now.replace(hour=end, minute=0) - now).total_seconds() / 3600
 
 
 def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundScheduler:
@@ -87,8 +96,7 @@ def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundSchedul
     # Late games are over and nobody is likely to need the computer. It ends before the
     # new results arrive, because the model is then trained on them.
     def train() -> None:
-        left = datetime.now(ZoneInfo(EASTERN)).replace(hour=TRAIN_UNTIL, minute=0)
-        hours = (left - datetime.now(ZoneInfo(EASTERN))).total_seconds() / 3600
+        hours = training_hours(datetime.now(ZoneInfo(EASTERN)), control.read())
         if hours > 0.5:
             trainer.start(hours)
 

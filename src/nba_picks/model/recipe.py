@@ -1,4 +1,4 @@
-"""The settings a player model is built from. Nightly training may replace them."""
+"""The settings the models are built from. Nightly training may replace them."""
 
 import json
 from dataclasses import asdict, dataclass
@@ -30,26 +30,64 @@ class Trees:
 
 
 @dataclass(frozen=True)
-class Recipe:
+class Blend:
     """The average of several sets of trees, mixed with a straight-line model."""
 
-    trees: tuple[Trees, ...] = (
-        Trees(leaves=31, rounds=162),
-        Trees(rounds=200, extra=True),
-        Trees(leaves=31, rounds=90),
-    )
-    simple_share: float = 0.3
+    trees: tuple[Trees, ...]
+    simple_share: float
     half_life_days: float = 730.0  # a game this old counts half as much in training
+
+
+@dataclass(frozen=True)
+class Straight:
+    """A straight-line model of a game's margin or total points."""
+
+    half_life_days: float = 730.0
+    caution: float = 30.0  # how strongly each factor is held back
+    without: tuple[str, ...] = ()  # factors left out
+
+
+@dataclass(frozen=True)
+class Recipe:
+    main: Blend = Blend(
+        trees=(
+            Trees(leaves=31, rounds=162),
+            Trees(rounds=200, extra=True),
+            Trees(leaves=31, rounds=90),
+        ),
+        simple_share=0.3,
+    )
+    # Steals, blocks and turnovers. Three times the trees did only 0.04% better on past games.
+    small: Blend = Blend(trees=(Trees(rounds=80),), simple_share=0.5)
+    margin: Straight = Straight()
+    total: Straight = Straight()
     version: str = "3.1"
+
+    def next(self) -> str:
+        major, minor = self.version.split(".")
+        return f"{major}.{int(minor) + 1}"
 
 
 def path(data_dir: Path) -> Path:
     return data_dir / "training" / "recipe.json"
 
 
+def _blend(saved: dict[str, Any]) -> Blend:
+    return Blend(**{**saved, "trees": tuple(Trees(**each) for each in saved["trees"])})
+
+
+def _straight(saved: dict[str, Any]) -> Straight:
+    return Straight(**{**saved, "without": tuple(saved["without"])})
+
+
 def from_dict(saved: dict[str, Any]) -> Recipe:
-    trees = tuple(Trees(**each) for each in saved["trees"])
-    return Recipe(**{**saved, "trees": trees})
+    if "trees" in saved:  # saved before version 2.4, which had settings for the main stats only
+        main = {name: value for name, value in saved.items() if name != "version"}
+        return Recipe(main=_blend(main), version=saved["version"])
+    return Recipe(
+        _blend(saved["main"]), _blend(saved["small"]),
+        _straight(saved["margin"]), _straight(saved["total"]), saved["version"],
+    )  # fmt: skip
 
 
 def load(data_dir: Path) -> Recipe:

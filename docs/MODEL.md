@@ -59,10 +59,14 @@ touching any code.
 - **Every day:** the model learns again as soon as last night's box scores are published. It
   takes about two minutes.
 - **Every night, 2 to 7 AM:** the app changes the recipe at random and tests each version on
-  games that version never saw. A version replaces the one in use only if it wins twice:
+  games that version never saw. Three searches run side by side, and none can change what
+  another one tests: points, rebounds, assists and threes; steals, blocks and turnovers; and
+  team totals, winners and spreads. A version replaces the one in use only if it wins twice:
   - on four stretches of the last two full seasons, by at least three times the margin that
     luck could explain;
   - then on the latest 45 days of this season, which played no part in choosing it.
+- **Team totals have a stricter second test.** There are few games, so luck wins more often.
+  They must also hold up on the 2023-24 season, by three times the margin again.
 - **If the app is restarted during the night,** training goes on where it stopped.
 - **What this cannot do:** most nights nothing will win, and that is correct. Accepting small
   lucky wins would make the model worse. More games help more than more hours do.

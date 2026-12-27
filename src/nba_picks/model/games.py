@@ -9,11 +9,10 @@ from scipy.stats import norm
 from nba_picks.model.features import CARRY, TEAM_HALF_LIFE, Features
 from nba_picks.model.history import Floats, past_sums, shrink
 from nba_picks.model.players import recency_weights
+from nba_picks.model.recipe import Straight
 
 EDGES = ["net", "talent", "talent_change", "plus_minus", "rest", "busy", "travel", "altitude"]
 LEVELS = ["points", "power", "pace", "talent", "talent_change", "rest", "busy"]
-RIDGE = 30.0
-HALF_LIFE_DAYS = 730.0  # a game this old counts half as much in training
 # How far one game moves a team's power rating, and how much of it lasts to next season.
 POWER_STEP = 0.03
 POWER_CARRY = 0.75
@@ -191,16 +190,20 @@ class TeamPoints:
         return result
 
 
-def fit(games: pl.DataFrame, target: str, features: list[str], half_life_days: float) -> Line:
+def fit(
+    games: pl.DataFrame, target: str, features: list[str], settings: Straight | None = None
+) -> Line:
+    settings = settings or Straight()
+    features = [name for name in features if name not in settings.without]
     x = games.select(features).to_numpy()
     y = games[target].to_numpy().astype(float)
-    weights = recency_weights(games, half_life_days)
+    weights = recency_weights(games, settings.half_life_days)
     center = np.average(x, axis=0, weights=weights)
     scale = np.maximum(x.std(axis=0), 1e-6)
     z = (x - center) / scale
     intercept = float(np.average(y, weights=weights))
     slopes = np.linalg.solve(
-        (z * weights[:, None]).T @ z + RIDGE * np.eye(z.shape[1]),
+        (z * weights[:, None]).T @ z + settings.caution * np.eye(z.shape[1]),
         (z * weights[:, None]).T @ (y - intercept),
     )
     residual = y - intercept - z @ slopes
