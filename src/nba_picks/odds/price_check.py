@@ -8,12 +8,12 @@ import csv
 import random
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from nba_picks.odds.models import PLAYER_MARKETS
 from nba_picks.odds.pricing import read_price
-from nba_picks.storage.database import Connection
+from nba_picks.storage.database import Connection, stamp
 
 FIELDS = ["book", "game", "tip_off", "market", "player", "side", "line", "feed_price", "checked_at"]
 BLANK = ["app_line", "app_price"]
@@ -45,9 +45,9 @@ def write_sheet(
     rows = connection.execute(
         "SELECT book, away_team || ' at ' || home_team, commence_time, market, player, side, "
         "line, american, last_polled FROM odds_quotes WHERE is_current AND NOT suspended "
-        "AND source = 'propline' AND commence_time > %(now)s "
-        "AND least(last_polled, seen_at) > %(now)s - interval '15 min' ORDER BY id",
-        {"now": now},
+        "AND source = 'propline' AND commence_time > ? "
+        "AND min(last_polled, seen_at) > ? ORDER BY id",
+        [stamp(now), stamp(now - timedelta(minutes=15))],
     ).fetchall()
     by_book = defaultdict(list)
     for row in rows:

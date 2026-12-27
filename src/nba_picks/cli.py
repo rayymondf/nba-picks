@@ -105,7 +105,7 @@ def picks(
     settings = Settings()
     chosen = date.fromisoformat(day) if day else daily.today()
     forecast = daily.make_forecast(settings, chosen)
-    with database.connect(settings.database_url.get_secret_value()) as connection:
+    with database.opened(settings.database) as connection:
         board = read_board(connection, forecast, datetime.now(UTC))
     for name, rated in rate_board(forecast, board).items():
         if book and name not in book:
@@ -142,7 +142,7 @@ def rate_bet(
         bet = Bet(
             row.item(0, "game_id"), Market(f"player_{stat}"), side, line, row.item(0, "player_id")
         )
-        with database.connect(settings.database_url.get_secret_value()) as connection:
+        with database.opened(settings.database) as connection:
             board = read_board(connection, forecast, datetime.now(UTC))
         _show(rate_own(forecast, board, bet, book, read_price(price) if price else None))
     except ValueError as error:
@@ -161,14 +161,6 @@ def test_model(seasons: list[int]) -> None:
 
 
 @app.command()
-def init_db() -> None:
-    """Create the database tables. Safe to run again."""
-    with database.connect(Settings().database_url.get_secret_value()) as connection:
-        database.create_schema(connection)
-    typer.echo("Database ready.")
-
-
-@app.command()
 def poll() -> None:
     """Collect odds, injuries and lineups once."""
     settings = Settings()
@@ -176,7 +168,7 @@ def poll() -> None:
         typer.echo("Add your PropLine key to .env as PROPLINE_API_KEY first.", err=True)
         raise typer.Exit(1)
     feed = PropLine(settings.propline_api_key.get_secret_value())
-    with database.connect(settings.database_url.get_secret_value()) as connection:
+    with database.opened(settings.database) as connection:
         odds = collect.collect_odds(connection, feed, settings.data_dir)
         injuries = collect.collect_injuries(connection, feed)
         lineups = collect.collect_lineups(connection, feed)
@@ -207,7 +199,7 @@ def price_sheet(folder: Path = Path("price-checks")) -> None:
     """Write a list of bets to look up in your betting apps."""
     now = datetime.now(UTC)
     path = folder / f"{now.astimezone():%Y-%m-%d-%H%M}.csv"
-    with database.connect(Settings().database_url.get_secret_value()) as connection:
+    with database.opened(Settings().database) as connection:
         count = price_check.write_sheet(connection, path, now)
     if not count:
         typer.echo("No fresh prices. Run `nba-picks poll` on a day with games first.", err=True)

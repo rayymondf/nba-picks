@@ -28,7 +28,7 @@ def build(settings: Settings) -> BackgroundScheduler:
 
     def every(job: Callable[[database.Connection], object], name: str, **when: str) -> None:
         def run() -> None:
-            with database.connect(settings.database_url.get_secret_value()) as connection:
+            with database.opened(settings.database) as connection:
                 job(connection)
 
         scheduler.add_job(run, CronTrigger(timezone=EASTERN, **when), id=name, name=name)

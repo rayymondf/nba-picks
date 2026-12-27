@@ -1,10 +1,9 @@
 """The daily cycle: new stats, a retrained model, and a forecast for today's games."""
 
 import logging
+import sqlite3
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
-
-import psycopg
 
 from nba_picks.config import Settings
 from nba_picks.model.tonight import Forecast, News, forecast, plain_name
@@ -23,9 +22,9 @@ def today() -> date:
 
 def read_news(settings: Settings, day: date) -> News:
     try:
-        with database.connect(settings.database_url.get_secret_value()) as connection:
+        with database.opened(settings.database) as connection:
             latest = database.load_news(connection, day, datetime.now(UTC))
-    except psycopg.Error as error:
+    except sqlite3.Error as error:
         log.warning("no injury news, the database gave %s", type(error).__name__)
         return News()
     return News(

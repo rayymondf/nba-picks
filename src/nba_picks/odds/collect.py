@@ -3,12 +3,11 @@
 import gzip
 import json
 import logging
+import sqlite3
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-
-import psycopg
 
 from nba_picks.odds.feed import FeedError, OddsFeed
 from nba_picks.odds.propline import PropLine
@@ -31,13 +30,12 @@ def _run(
     """Run one job. A failure undoes that job only, is recorded, and does not raise."""
     polled_at = datetime.now(UTC)
     try:
-        with connection.transaction():
+        with database.transaction(connection):
             received, changed = work(polled_at)
-    except (FeedError, KeyError, TypeError, ValueError, psycopg.Error) as error:
+    except (FeedError, KeyError, TypeError, ValueError, sqlite3.Error) as error:
         # KeyError, TypeError and ValueError mean the feed changed its format.
         log.error("%s failed: %s: %s", job, type(error).__name__, error)
-        if not connection.broken:
-            database.log_poll(connection, job, polled_at, 0, f"{type(error).__name__}: {error}")
+        database.log_poll(connection, job, polled_at, 0, f"{type(error).__name__}: {error}")
         return 0
     log.info("%s: %s rows received, %s new or changed", job, received, changed)
     database.log_poll(connection, job, polled_at, received)

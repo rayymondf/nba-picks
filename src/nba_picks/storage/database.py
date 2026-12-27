@@ -1,18 +1,19 @@
-"""PostgreSQL storage for everything that changes through the day."""
+"""SQLite storage for everything that changes through the day."""
 
-from collections.abc import Iterable, Sequence
+import sqlite3
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from enum import StrEnum
 from importlib.resources import files
+from pathlib import Path
 from typing import Any
-
-import psycopg
-from psycopg import sql
 
 from nba_picks.odds.feed import Poll
 from nba_picks.odds.models import InjuryStatus, LineupSpot
 
-Connection = psycopg.Connection[tuple[Any, ...]]
+Connection = sqlite3.Connection
 
 
 @dataclass(frozen=True)
@@ -45,18 +46,52 @@ LINEUPS = History(
 )
 
 
-def connect(url: str) -> Connection:
-    """Autocommit, so each job's transaction is saved on its own as soon as it ends."""
-    return psycopg.connect(url, autocommit=True)
+def connect(path: Path) -> Connection:
+    """Opens the database file, creating it if needed. Safe to use from several threads."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(path, isolation_level=None, timeout=30)
+    connection.execute("PRAGMA journal_mode = WAL")  # readers never wait for a writer
+    connection.execute("PRAGMA synchronous = NORMAL")
+    connection.executescript(files("nba_picks.storage").joinpath("schema.sql").read_text())
+    return connection
 
 
-def create_schema(connection: Connection) -> None:
-    script = files("nba_picks.storage").joinpath("schema.sql").read_text()
-    connection.execute(script.encode())
+@contextmanager
+def opened(path: Path) -> Iterator[Connection]:
+    connection = connect(path)
+    try:
+        yield connection
+    finally:
+        connection.close()
 
 
-def _columns(names: Iterable[str], prefix: str = "") -> sql.Composed:
-    return sql.SQL(", ").join(sql.SQL(prefix) + sql.Identifier(name) for name in names)
+@contextmanager
+def transaction(connection: Connection) -> Iterator[None]:
+    """Everything inside is saved together or not at all. May be nested."""
+    inner = connection.in_transaction
+    connection.execute("SAVEPOINT step" if inner else "BEGIN IMMEDIATE")
+    try:
+        yield
+    except BaseException:
+        if inner:
+            connection.execute("ROLLBACK TO step")
+            connection.execute("RELEASE step")
+        else:
+            connection.execute("ROLLBACK")
+        raise
+    connection.execute("RELEASE step" if inner else "COMMIT")
+
+
+def stamp(value: datetime) -> str:
+    return value.astimezone(UTC).isoformat(timespec="microseconds")
+
+
+def _plain(value: Any) -> Any:
+    if isinstance(value, datetime):
+        return stamp(value)
+    if isinstance(value, date):
+        return value.isoformat()
+    return str(value) if isinstance(value, StrEnum) else value
 
 
 def save(
@@ -67,52 +102,36 @@ def save(
     If a poll repeats a key, the last row wins.
     """
     columns = [*history.key, *history.values, *history.carried]
-    latest = {tuple(row[k] for k in history.key): row for row in rows}
-    names = {
-        "table": sql.Identifier(history.table),
-        "columns": _columns(columns),
-        "same_key": sql.SQL(" AND ").join(
-            sql.SQL("t.{0} = p.{0}").format(sql.Identifier(k)) for k in history.key
-        ),
-        "old": _columns(history.values, "t."),
-        "new": _columns(history.values, "p."),
-        "refresh": sql.SQL(", ").join(
-            sql.SQL("{0} = p.{0}").format(sql.Identifier(c)) for c in history.carried
-        ),
+    latest = {
+        tuple(row[k] for k in history.key): row
+        for row in ({c: _plain(row[c]) for c in columns} for row in rows)
     }
-    with connection.transaction(), connection.cursor() as cursor:
-        cursor.execute(
-            sql.SQL(
-                "CREATE TEMP TABLE polled ON COMMIT DROP AS SELECT {columns} FROM {table} LIMIT 0"
-            ).format(**names)
-        )
-        with cursor.copy(sql.SQL("COPY polled ({columns}) FROM STDIN").format(**names)) as copy:
-            for row in latest.values():
-                copy.write_row([row[column] for column in columns])
-        cursor.execute(
-            sql.SQL(
-                "UPDATE {table} t SET last_polled = %s, {refresh} FROM polled p "
-                "WHERE t.is_current AND {same_key} AND ({old}) IS NOT DISTINCT FROM ({new})"
-            ).format(**names),
-            [polled_at],
-        )
-        cursor.execute(
-            sql.SQL(
-                "UPDATE {table} t SET is_current = false FROM polled p "
-                "WHERE t.is_current AND {same_key} AND ({old}) IS DISTINCT FROM ({new})"
-            ).format(**names)
-        )
-        cursor.execute(
-            sql.SQL(
-                "INSERT INTO {table} ({columns}, first_polled, last_polled) "
-                "SELECT {columns}, %s, %s FROM polled p WHERE NOT EXISTS "
-                "(SELECT 1 FROM {table} t WHERE t.is_current AND {same_key})"
-            ).format(**names),
-            [polled_at, polled_at],
-        )
-        changed = cursor.rowcount
-        cursor.execute("DROP TABLE polled")
-        return changed
+    where = " AND ".join(f"{k} = ?" for k in history.key)
+    find = (
+        f"SELECT id, {', '.join(history.values)} FROM {history.table} WHERE is_current AND {where}"
+    )
+    refresh = ", ".join(f"{c} = ?" for c in history.carried)
+    now, changed = stamp(polled_at), 0
+    with transaction(connection):
+        for key, row in latest.items():
+            current = connection.execute(find, key).fetchone()
+            if current and list(current[1:]) == [row[v] for v in history.values]:
+                connection.execute(
+                    f"UPDATE {history.table} SET last_polled = ?, {refresh} WHERE id = ?",
+                    [now, *(row[c] for c in history.carried), current[0]],
+                )
+                continue
+            if current:
+                connection.execute(
+                    f"UPDATE {history.table} SET is_current = 0 WHERE id = ?", [current[0]]
+                )
+            connection.execute(
+                f"INSERT INTO {history.table} ({', '.join(columns)}, first_polled, last_polled) "
+                f"VALUES ({', '.join('?' * (len(columns) + 2))})",
+                [*(row[c] for c in columns), now, now],
+            )
+            changed += 1
+    return changed
 
 
 def save_poll(connection: Connection, poll: Poll, polled_at: datetime) -> int:
@@ -122,17 +141,15 @@ def save_poll(connection: Connection, poll: Poll, polled_at: datetime) -> int:
     a lineup change. Only books present in this poll are judged, so an outage at
     one book is not mistaken for withdrawn bets.
     """
-    rows = [quote.model_dump(mode="json") for quote in poll.quotes]
+    rows = [quote.model_dump() for quote in poll.quotes]
     offered = {tuple(row[k] for k in QUOTES.key) for row in rows}
     boards = {(row["source"], row["region"], row["event_id"], row["book"]) for row in rows}
     columns = [*QUOTES.key, *QUOTES.values, *QUOTES.carried]
-    with connection.transaction():
+    with transaction(connection):
         for source, region, event_id, book in sorted(boards):
             current = connection.execute(
-                sql.SQL(
-                    "SELECT {} FROM odds_quotes WHERE is_current AND NOT suspended AND source = %s "
-                    "AND region = %s AND event_id = %s AND book = %s"
-                ).format(_columns(columns)),
+                f"SELECT {', '.join(columns)} FROM odds_quotes WHERE is_current AND NOT suspended "
+                "AND source = ? AND region = ? AND event_id = ? AND book = ?",
                 [source, region, event_id, book],
             ).fetchall()
             for values in current:
@@ -147,7 +164,7 @@ def save_injuries(connection: Connection, injuries: list[InjuryStatus], polled_a
     """Save the full injury report; players no longer on it are marked cleared."""
     rows = [injury.model_dump() for injury in injuries]
     listed = {(row["player"], row["team"]) for row in rows}
-    with connection.transaction():
+    with transaction(connection):
         current = connection.execute(
             "SELECT player, team, player_id FROM injury_history "
             "WHERE is_current AND status <> 'cleared'"
@@ -173,11 +190,11 @@ def save_lineups(connection: Connection, spots: list[LineupSpot], polled_at: dat
     rows = [spot.model_dump() for spot in spots]
     listed = {(row["game_date"], row["team"], row["player"]) for row in rows}
     published = {(row["game_date"], row["team"]) for row in rows}
-    with connection.transaction():
+    with transaction(connection):
         for game_date, team in sorted(published):
             current = connection.execute(
                 "SELECT player, player_id, event_id, status FROM lineup_history WHERE is_current "
-                "AND role <> 'dropped' AND game_date = %s AND team = %s",
+                "AND role <> 'dropped' AND game_date = ? AND team = ?",
                 [game_date, team],
             ).fetchall()
             rows += [
@@ -200,8 +217,8 @@ def log_poll(
     connection: Connection, job: str, polled_at: datetime, rows: int, error: str | None = None
 ) -> None:
     connection.execute(
-        "INSERT INTO poll_log (job, polled_at, rows, error) VALUES (%s, %s, %s, %s)",
-        [job, polled_at, rows, error],
+        "INSERT INTO poll_log (job, polled_at, rows, error) VALUES (?, ?, ?, ?)",
+        [job, stamp(polled_at), rows, error],
     )
 
 
@@ -216,17 +233,17 @@ class LatestNews:
 def load_news(connection: Connection, day: date, now: datetime) -> LatestNews:
     fresh = connection.execute(
         "SELECT count(*) FROM poll_log WHERE job = 'injuries' AND error IS NULL AND rows > 0 "
-        "AND polled_at > %s",
-        [now - timedelta(hours=3)],
+        "AND polled_at > ?",
+        [stamp(now - timedelta(hours=3))],
     ).fetchone()
     out = connection.execute(
         "SELECT player FROM injury_history WHERE is_current "
         "AND lower(coalesce(official_status, status)) IN ('out', 'doubtful', 'suspension')"
     ).fetchall()
     out += connection.execute(
-        "SELECT player FROM lineup_history WHERE is_current AND game_date = %s "
+        "SELECT player FROM lineup_history WHERE is_current AND game_date = ? "
         "AND role = 'inactive'",
-        [day],
+        [day.isoformat()],
     ).fetchall()
     uncertain = connection.execute(
         "SELECT player FROM injury_history WHERE is_current "
@@ -234,9 +251,8 @@ def load_news(connection: Connection, day: date, now: datetime) -> LatestNews:
         "('questionable', 'day_to_day', 'day-to-day', 'game_time_decision')"
     ).fetchall()
     starters = connection.execute(
-        "SELECT player FROM lineup_history WHERE is_current AND game_date = %s "
-        "AND role = 'starter'",
-        [day],
+        "SELECT player FROM lineup_history WHERE is_current AND game_date = ? AND role = 'starter'",
+        [day.isoformat()],
     ).fetchall()
     return LatestNews(
         fresh=bool(fresh and fresh[0]),

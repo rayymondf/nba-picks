@@ -10,7 +10,6 @@ dependencies = [
   "lightgbm>=4.5",
   "numpy>=2",
   "polars>=1.20",
-  "psycopg[binary]>=3.2",
   "pydantic>=2.9",
   "pydantic-settings>=2.6",
   "scipy>=1.14",
@@ -33,7 +32,6 @@ packages = ["src/nba_picks"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["postgres: needs a PostgreSQL server (set TEST_DATABASE_URL)"]
 
 [tool.ruff]
 line-length = 100

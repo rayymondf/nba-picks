@@ -8,7 +8,6 @@ from nba_picks.odds.feed import FeedError, Poll
 from nba_picks.odds.models import InjuryStatus, LineupSpot, Market, Quote, Side
 from nba_picks.storage import database
 
-pytestmark = pytest.mark.postgres
 START = datetime(2026, 12, 26, 20, tzinfo=UTC)
 
 
@@ -37,7 +36,9 @@ def history(connection, columns="american, suspended, is_current"):
 def test_same_price_extends_one_row(connection):
     assert save(connection, [quote()], 0) == 1
     assert save(connection, [quote(seen_at=at(10))], 10) == 0
-    assert history(connection, "first_polled, last_polled, seen_at") == [(at(0), at(10), at(10))]
+    assert history(connection, "first_polled, last_polled, seen_at") == [
+        tuple(database.stamp(at(n)) for n in (0, 10, 10))
+    ]
 
 
 def test_new_price_keeps_the_old_one(connection):

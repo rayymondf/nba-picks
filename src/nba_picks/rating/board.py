@@ -2,14 +2,15 @@
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from nba_picks.model.tonight import Forecast, plain_name
 from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import american_to_decimal, fair_chances
 from nba_picks.rating.judge import Bet
 from nba_picks.rating.score import Offer
-from nba_picks.storage.database import Connection
+from nba_picks.storage.database import Connection, stamp
 
 OPPOSITE = {
     Side.HOME: Side.AWAY, Side.AWAY: Side.HOME, Side.OVER: Side.UNDER, Side.UNDER: Side.OVER,
@@ -28,14 +29,14 @@ def nickname(team: str) -> str:
 
 
 def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Board:
+    midnight = datetime.combine(forecast.day, time(), ZoneInfo("America/New_York"))
     rows = connection.execute(
         "SELECT home_team, away_team, book, market, side, player, line, american, "
-        "least(last_polled, seen_at) FROM odds_quotes "
-        "WHERE is_current AND NOT suspended AND commence_time > %s "
-        "AND (commence_time AT TIME ZONE 'America/New_York')::date = %s "
+        "min(last_polled, seen_at) FROM odds_quotes "
+        "WHERE is_current AND NOT suspended AND commence_time > ? AND commence_time < ? "
         # If two feeds have the same book, the price stated to be Ontario's comes last and wins.
         "ORDER BY region = 'ON', seen_at",
-        [now, forecast.day],
+        [stamp(now), stamp(midnight + timedelta(days=1))],
     ).fetchall()
     games = {
         (nickname(home), nickname(away)): game
@@ -61,7 +62,7 @@ def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Boa
             unmatched.add(player)
             continue
         bet = Bet(game, Market(market), Side(side), line, player_id)
-        prices[bet][book] = (american_to_decimal(american), seen)
+        prices[bet][book] = (american_to_decimal(american), datetime.fromisoformat(seen))
     return Board({bet: _offers(prices, bet, now) for bet in list(prices)}, unmatched)
 
 
