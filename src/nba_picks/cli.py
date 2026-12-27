@@ -184,13 +184,16 @@ def start(
     phone: bool = typer.Option(False, help="Let your phone open it over home Wi-Fi."),
 ) -> None:
     """Run the app: collect all day, rate bets, and serve the screens. Ctrl+C stops it."""
+    from nba_picks.service.control import CHANGED
     from nba_picks.service.run import serve
 
     try:
-        serve(Settings(), port, browser, phone)
+        changed = serve(Settings(), port, browser, phone)
     except ValueError as error:
         typer.echo(str(error), err=True)
         raise typer.Exit(1) from None
+    if changed:
+        raise typer.Exit(CHANGED)
 
 
 @app.command()

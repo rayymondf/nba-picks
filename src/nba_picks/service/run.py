@@ -1,5 +1,6 @@
 """Start everything in one process."""
 
+import socket
 import threading
 import webbrowser
 from collections.abc import AsyncIterator
@@ -10,12 +11,29 @@ from fastapi import FastAPI
 
 from nba_picks.config import Settings
 from nba_picks.schedule import build
+from nba_picks.service import control
 from nba_picks.service.api import create_app
 from nba_picks.service.live import Live
 from nba_picks.service.phone import Phone
 
 
-def serve(settings: Settings, port: int, browser: bool, phone: bool) -> None:
+def _already_running(port: int) -> bool:
+    with socket.socket() as probe:
+        probe.settimeout(1)
+        return probe.connect_ex(("127.0.0.1", port)) == 0
+
+
+def serve(settings: Settings, port: int, browser: bool, phone: bool) -> bool:
+    """Run until closed. True if it closed because control.txt changed."""
+    address = f"http://127.0.0.1:{port}"
+    if _already_running(port):
+        # A second copy would use up the odds feed's daily allowance twice as fast.
+        print(f"NBA Picks is already running at {address}")
+        if browser:
+            webbrowser.open(address)
+        return False
+    control.log_to_file(settings.data_dir)
+    control.keep_awake()
     live = Live(settings)
     scheduler = build(settings, live)
 
@@ -25,9 +43,29 @@ def serve(settings: Settings, port: int, browser: bool, phone: bool) -> None:
         yield
         scheduler.shutdown(wait=False)
 
-    if browser:
-        threading.Timer(1.5, webbrowser.open, [f"http://127.0.0.1:{port}"]).start()
     # Without `phone`, only this computer can connect. Opening it to others is phase 6.
     app = create_app(live, lifespan, Phone.load(settings.data_dir, port) if phone else None)
-    host = "0.0.0.0" if phone else "127.0.0.1"
-    uvicorn.run(app, host=host, port=port, log_level="warning")
+    server = uvicorn.Server(
+        uvicorn.Config(
+            app,
+            host="0.0.0.0" if phone else "127.0.0.1",
+            port=port,
+            log_level="warning",
+            log_config=None,  # use the app's own log
+            timeout_graceful_shutdown=5,
+        )
+    )
+    finished, changed = threading.Event(), threading.Event()
+
+    def close() -> None:
+        changed.set()
+        server.should_exit = True
+
+    threading.Thread(target=control.watch, args=(close, finished), daemon=True).start()
+    if browser:
+        threading.Timer(1.5, webbrowser.open, [address]).start()
+    try:
+        server.run()
+    finally:
+        finished.set()
+    return changed.is_set()

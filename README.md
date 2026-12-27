@@ -17,7 +17,12 @@ record of how its picks do. It never places bets.
 
 The first start downloads the app's parts and five seasons of stats, so it takes a few
 minutes. Keep the black window open while you want prices collected; close it to stop.
-Picks are saved and graded only while it is running.
+Picks are saved and graded only while it is running. It keeps the computer awake while open,
+starts again by itself after a crash, and writes what it does to `data/app.log`.
+
+Changing the text in `control.txt` restarts the app without touching the window: `run 2` starts
+it again, for example after an update, and `stop 3` pauses it. Any new text works, as long as it
+begins with `run` or `stop`.
 
 To use it on your phone, open Settings in the app and scan the code there with your phone's
 camera. Both must be on the same Wi-Fi. If Windows asks whether to allow access, allow it on
