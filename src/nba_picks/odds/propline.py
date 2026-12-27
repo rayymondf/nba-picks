@@ -1,0 +1,166 @@
+"""PropLine feed: odds, injuries and lineups. Field names follow its official client."""
+
+import logging
+from datetime import datetime
+from typing import Any
+
+import httpx
+from pydantic import ValidationError
+
+from nba_picks.odds.feed import get_json
+from nba_picks.odds.models import (
+    GAME_MARKETS,
+    PLAYER_MARKETS,
+    InjuryStatus,
+    LineupSpot,
+    Market,
+    Quote,
+    Side,
+)
+
+log = logging.getLogger(__name__)
+
+SPORT = "basketball_nba"
+# Where each book's price applies, according to PropLine's documentation.
+# FanDuel: "Ontario has the same selection ids and prices as the US site".
+BOOK_REGIONS = {
+    "fanduel": "ON",
+    "draftkings": "unknown",
+    "betmgm": "NJ",
+    "thescorebet": "ON",
+    "betrivers": "unknown",
+    "pinnacle": "unknown",
+}
+
+
+class PropLine:
+    name = "propline"
+
+    def __init__(self, api_key: str, transport: httpx.BaseTransport | None = None) -> None:
+        self._client = httpx.Client(
+            base_url="https://api.prop-line.com/v1",
+            headers={"X-API-Key": api_key},
+            timeout=30,
+            transport=transport,
+        )
+        self.last_payload: Any = None
+
+    def _get(self, path: str, params: dict[str, str] | None = None) -> Any:
+        payload, headers = get_json(self._client, f"/sports/{SPORT}/{path}", params or {})
+        log.info("propline %s: %s requests left today", path, headers.get("x-daily-remaining"))
+        return payload
+
+    def quotes(self) -> list[Quote]:
+        """Main lines for every upcoming game, in one request."""
+        payload = self._get(
+            "odds",
+            {
+                "markets": ",".join([*GAME_MARKETS, *PLAYER_MARKETS]),
+                "bookmakers": ",".join(BOOK_REGIONS),
+            },
+        )
+        self.last_payload = payload
+        return parse_odds(payload)
+
+    def injuries(self) -> list[InjuryStatus]:
+        return [
+            InjuryStatus(
+                player=row["player_name"],
+                player_id=row.get("player_id"),
+                team=row.get("team") or "",
+                status=row["status_code"],
+                official_status=row.get("official_status"),
+                detail=row.get("official_reason") or row.get("detail"),
+                status_since=row.get("status_since"),
+            )
+            for row in self._get("injuries")["players"]
+        ]
+
+    def lineups(self) -> list[LineupSpot]:
+        return [
+            LineupSpot(
+                event_id=str(game["event_id"]) if game.get("event_id") is not None else None,
+                game_date=game["game_date"],
+                team=team["team_abbr"],
+                player=player["player_name"],
+                player_id=player.get("player_id"),
+                role=player["role"],
+                status=player["status"],
+            )
+            for game in self._get("lineups")["games"]
+            for team in game["teams"]
+            for player in team["players"]
+        ]
+
+
+def _side(market: Market, outcome: dict[str, Any], home: str, away: str) -> Side | None:
+    name = str(outcome["name"]).strip()
+    if market in (Market.MONEYLINE, Market.SPREAD):
+        if outcome.get("side") in ("home", "away"):
+            return Side(outcome["side"])
+        return {home: Side.HOME, away: Side.AWAY}.get(name)
+    return {"over": Side.OVER, "under": Side.UNDER}.get(name.lower())
+
+
+def parse_odds(events: list[dict[str, Any]]) -> list[Quote]:
+    """Convert a response, skipping (and counting) rows that do not make sense."""
+    quotes, skipped = [], 0
+    for event in events:
+        home, away = event["home_team"], event["away_team"]
+        for book in event["bookmakers"]:
+            if book["key"] not in BOOK_REGIONS or book.get("pregame_only"):
+                continue
+            for market_row in book["markets"]:
+                if (
+                    market_row["key"] not in set(Market)
+                    or market_row.get("period")
+                    or market_row.get("team")
+                    or market_row.get("line_type", "main") != "main"
+                ):
+                    continue
+                market = Market(market_row["key"])
+                for outcome in market_row["outcomes"]:
+                    side = _side(market, outcome, home, away)
+                    player = (outcome.get("description") or "") if market in PLAYER_MARKETS else ""
+                    line = outcome.get("point")
+                    needs_line = market is not Market.MONEYLINE
+                    seen = outcome.get("last_seen_at") or market_row.get("last_update")
+                    if (
+                        side is None
+                        or (needs_line and line is None)
+                        or (market in PLAYER_MARKETS and not player)
+                        or seen is None
+                    ):
+                        skipped += 1
+                        continue
+                    try:
+                        quote = Quote(
+                            source=PropLine.name,
+                            event_id=str(event["id"]),
+                            commence_time=_utc(event["commence_time"]),
+                            home_team=home,
+                            away_team=away,
+                            book=book["key"],
+                            region=BOOK_REGIONS[book["key"]],
+                            market=market,
+                            side=side,
+                            player=player,
+                            player_id=outcome.get("player_id"),
+                            line=line if needs_line else None,
+                            american=outcome["price"],
+                            suspended=market_row.get("suspended_at") is not None,
+                            seen_at=_utc(seen),
+                        )
+                    except ValidationError:
+                        skipped += 1
+                        continue
+                    quotes.append(quote)
+    if skipped:
+        log.warning("propline: skipped %s rows that could not be read", skipped)
+    return quotes
+
+
+def _utc(value: str) -> datetime:
+    """PropLine times are UTC; some leave the zone off."""
+    parsed = datetime.fromisoformat(value)
+    return parsed if parsed.tzinfo else datetime.fromisoformat(value + "+00:00")

@@ -1,0 +1,125 @@
+import httpx
+import pytest
+
+from nba_picks.odds import propline
+from nba_picks.odds.feed import FeedError
+from nba_picks.odds.models import Market, Side
+from nba_picks.odds.propline import PropLine
+from nba_picks.odds.the_odds_api import TheOddsApi
+
+SEEN = "2026-12-26T20:00:00Z"
+
+
+def event(markets, book="fanduel", **book_fields):
+    return {
+        "id": 7, "home_team": "Boston Celtics", "away_team": "Chicago Bulls",
+        "commence_time": "2026-12-27T00:00:00Z",
+        "bookmakers": [{"key": book, "title": book, "markets": markets, **book_fields}],
+    }  # fmt: skip
+
+
+def prop(**fields):
+    outcome = {"name": "Over", "description": "Jayson Tatum", "point": 27.5, "price": -115,
+               "player_id": "nba:1628369", "last_seen_at": SEEN}  # fmt: skip
+    return {"key": "player_points", "line_type": "main", "outcomes": [outcome], **fields}
+
+
+def test_player_prop():
+    (quote,) = propline.parse_odds([event([prop()])])
+    assert (quote.market, quote.side, quote.line, quote.american) == (
+        Market.POINTS, Side.OVER, 27.5, -115,
+    )  # fmt: skip
+    assert (quote.player, quote.region, quote.suspended) == ("Jayson Tatum", "ON", False)
+
+
+def test_moneyline_sides():
+    outcomes = [
+        {"name": "Boston Celtics", "price": -200, "side": "home", "last_seen_at": SEEN},
+        {"name": "Chicago Bulls", "price": 170, "last_seen_at": SEEN},
+    ]
+    quotes = propline.parse_odds([event([{"key": "h2h", "outcomes": outcomes}])])
+    assert [q.side for q in quotes] == [Side.HOME, Side.AWAY]
+    assert all(q.line is None for q in quotes)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"line_type": "alternate"},
+        {"period": "q1"},
+        {"key": "player_steals"},
+        {"key": "totals", "team": "Boston Celtics"},
+    ],
+    ids=["alternate line", "quarter", "unsupported market", "team total"],
+)
+def test_other_bets_are_ignored(fields):
+    assert propline.parse_odds([event([prop(**fields)])]) == []
+
+
+def test_unknown_books_and_frozen_prices_are_ignored():
+    assert propline.parse_odds([event([prop()], book="prizepicks")]) == []
+    assert propline.parse_odds([event([prop()], pregame_only=True)]) == []
+
+
+def test_withdrawn_market_is_marked():
+    (quote,) = propline.parse_odds([event([prop(suspended_at=SEEN)])])
+    assert quote.suspended
+
+
+def test_one_bad_row_does_not_lose_the_rest():
+    market = prop()
+    market["outcomes"].append({**market["outcomes"][0], "price": 0})
+    market["outcomes"].append({**market["outcomes"][0], "description": None})
+    assert len(propline.parse_odds([event([market])])) == 1
+
+
+def test_request_sends_the_key_in_a_header_only():
+    seen = []
+
+    def reply(request):
+        seen.append(request)
+        return httpx.Response(200, json=[event([prop()])])
+
+    assert len(PropLine("secret", httpx.MockTransport(reply)).quotes()) == 1
+    assert seen[0].headers["x-api-key"] == "secret"
+    assert "secret" not in str(seen[0].url)
+    assert "player_points" in seen[0].url.params["markets"]
+
+
+def test_errors_never_show_the_key(monkeypatch):
+    monkeypatch.setattr("nba_picks.odds.feed.time.sleep", lambda _: None)
+    feed = TheOddsApi("secret", httpx.MockTransport(lambda _: httpx.Response(500)))
+    with pytest.raises(FeedError) as error:
+        feed.quotes()
+    assert "secret" not in str(error.value)
+
+
+def test_retries_then_succeeds(monkeypatch):
+    monkeypatch.setattr("nba_picks.odds.feed.time.sleep", lambda _: None)
+    replies = iter([httpx.Response(503), httpx.Response(200, json=[])])
+    assert PropLine("k", httpx.MockTransport(lambda _: next(replies))).quotes() == []
+
+
+def test_used_up_daily_limit_is_not_retried():
+    calls = []
+
+    def reply(request):
+        calls.append(request)
+        return httpx.Response(429, headers={"retry-after": "40000"})
+
+    with pytest.raises(FeedError):
+        PropLine("k", httpx.MockTransport(reply)).quotes()
+    assert len(calls) == 1
+
+
+def test_ontario_lines():
+    game = event([{"key": "spreads", "last_update": SEEN, "outcomes": [
+        {"name": "Boston Celtics", "price": -110, "point": -5.5},
+        {"name": "Chicago Bulls", "price": -110, "point": 5.5},
+    ]}], book="betmgm_ca_on")  # fmt: skip
+    feed = TheOddsApi(
+        "k", httpx.MockTransport(lambda _: httpx.Response(200, json=[{**game, "id": "abc"}]))
+    )
+    home, away = feed.quotes()
+    assert (home.book, home.region, home.side, home.line) == ("betmgm", "ON", Side.HOME, -5.5)
+    assert (away.side, away.line) == (Side.AWAY, 5.5)

@@ -1,0 +1,145 @@
+from datetime import date
+
+import polars as pl
+import pytest
+
+from nba_picks.stats import quality, tables
+from nba_picks.stats.hoopr import current_season
+
+TODAY = date(2026, 12, 26)
+
+
+def raw_box(home_points=(60, 40), home_minutes=(120, 120)):
+    rows = []
+    for team, opponent, side, score, points, minutes in [
+        (1, 2, "home", 100, home_points, home_minutes),
+        (2, 1, "away", 90, (45, 45), (120, 120)),
+    ]:
+        for index, (pts, mins) in enumerate(zip(points, minutes, strict=True)):
+            rows.append(
+                {
+                    "game_id": 10,
+                    "season": 2027,
+                    "season_type": 2,
+                    "game_date": date(2026, 12, 1),
+                    "athlete_id": team * 10 + index,
+                    "athlete_display_name": f"P{team}{index}",
+                    "athlete_position_abbreviation": "G",
+                    "team_id": team,
+                    "team_abbreviation": f"T{team}",
+                    "opponent_team_id": opponent,
+                    "opponent_team_abbreviation": f"T{opponent}",
+                    "home_away": side,
+                    "starter": True,
+                    "did_not_play": False,
+                    "reason": None,
+                    "minutes": mins,
+                    "team_score": score,
+                    "opponent_team_score": 190 - score,
+                    "points": pts,
+                    **{
+                        name: 1
+                        for name in [
+                            "field_goals_made",
+                            "field_goals_attempted",
+                            "three_point_field_goals_made",
+                            "three_point_field_goals_attempted",
+                            "free_throws_made",
+                            "free_throws_attempted",
+                            "offensive_rebounds",
+                            "defensive_rebounds",
+                            "rebounds",
+                            "assists",
+                            "steals",
+                            "blocks",
+                            "turnovers",
+                            "fouls",
+                        ]
+                    },
+                }
+            )
+    return pl.LazyFrame(rows)
+
+
+def raw_plays(**changes):
+    play = {
+        "game_id": 10,
+        "season": 2027,
+        "season_type": 2,
+        "game_date": date(2026, 12, 1),
+        "shooter_player_id": 10.0,
+        "team_id": 1.0,
+        "home_team_id": 1,
+        "away_team_id": 2,
+        "period": 1,
+        "shot_distance": 2.0,
+        "points_attempted": 2,
+        "is_field_goal": True,
+        "is_made_shot": True,
+        "is_assisted": True,
+        "assist_player_id": 11.0,
+        "shot_family": "layup",
+        "is_driving": True,
+        "is_pullup": False,
+        "is_transition": False,
+        "is_garbage_time": False,
+        "is_end_period_heave": False,
+    }
+    return pl.LazyFrame([{**play, **changes}])
+
+
+def test_seasons_are_named_after_the_year_they_end():
+    assert current_season(date(2026, 12, 26)) == 2027
+    assert current_season(date(2027, 4, 1)) == 2027
+    assert current_season(date(2026, 8, 1)) == 2026
+
+
+def test_teams_that_add_up_are_complete():
+    assert tables.build_player_games(raw_box()).get_column("complete").all()
+
+
+@pytest.mark.parametrize(
+    "gap", [{"home_points": (60, 30)}, {"home_minutes": (120, 105)}], ids=["points", "minutes"]
+)
+def test_only_the_team_with_a_missing_player_is_flagged(gap):
+    games = tables.build_player_games(raw_box(**gap))
+    flagged = games.filter(~pl.col("complete")).get_column("team_id").unique().to_list()
+    assert flagged == [1]
+
+
+def test_overtime_minutes_are_complete():
+    games = tables.build_player_games(raw_box(home_minutes=(133, 132)))
+    assert games.get_column("complete").all()
+
+
+def test_all_star_teams_are_left_out():
+    raw = raw_box().with_columns(team_id=pl.lit(132374))
+    assert tables.build_player_games(raw).is_empty()
+
+
+@pytest.mark.parametrize(
+    ("distance", "points", "zone"),
+    [(2.0, 2, "rim"), (10.0, 2, "paint_short"), (18.0, 2, "mid"), (24.0, 3, "three")],
+)
+def test_shot_zones(distance, points, zone):
+    shots = tables.build_shots(raw_plays(shot_distance=distance, points_attempted=points))
+    assert shots.item(0, "zone") == zone
+
+
+def test_the_defence_is_the_other_team():
+    assert tables.build_shots(raw_plays()).item(0, "defense_id") == 2
+    assert tables.build_shots(raw_plays(team_id=2.0)).item(0, "defense_id") == 1
+
+
+def test_a_missing_game_fails_the_checks():
+    schedule = pl.DataFrame(
+        {"game_id": [10, 11], "game_date": [date(2026, 12, 1)] * 2, "completed": [True, True]}
+    )
+    season = {
+        "player_games": tables.build_player_games(raw_box()),
+        "shots": tables.build_shots(raw_plays()),
+        "schedule": schedule,
+    }
+    failed = {c.name for c in quality.check_season(season, TODAY) if not c.passed}
+    assert "box scores for finished games" in failed
+    assert "shots for finished games" in failed
