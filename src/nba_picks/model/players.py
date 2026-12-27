@@ -15,6 +15,7 @@ from nba_picks.model.chances import (
     fit_playing_time,
     fit_spread,
 )
+from nba_picks.model.deflections import steals_factor
 from nba_picks.model.features import COMBOS, DOUBLES, SMALL_STATS, STATS
 from nba_picks.model.history import Floats
 from nba_picks.model.network import Network, fit_network
@@ -95,6 +96,8 @@ class PlayerModel:
             expected[stat] = starting_point(rows, stat, expected["minutes"]) * correction
         if "fg3m" in expected:
             expected["fg3m"] = expected["fg3m"] * self._guarded(rows)
+        if "stl" in expected and "shown_steals" in rows.columns:
+            expected["stl"] *= steals_factor(rows, expected["stl"], expected["minutes"])
         if "doubted" in rows.columns:
             minutes = expected["minutes"]
             kept = 1 - rows["doubted"].to_numpy() * DOUBTED_MINUTES / np.maximum(minutes, 5)

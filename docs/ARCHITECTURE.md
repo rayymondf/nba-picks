@@ -26,7 +26,7 @@ PropLine ────> odds ──> database ───────────�
 | Service | FastAPI, uvicorn, APScheduler | Small, checked inputs, timetable in the same process |
 | Database | SQLite | One file, no server, safe against crashes |
 | Screens | Plain HTML, CSS and JavaScript, Material Design 3 | Nothing to build or update, about 110 KB |
-| Checks | pytest, ruff, mypy | 190 tests in about 30 seconds |
+| Checks | pytest, ruff, mypy | 244 tests in about 30 seconds |
 
 ## The parts
 
@@ -49,12 +49,13 @@ Each part may only use the ones above it. A test fails if somebody breaks that.
 | --- | --- | --- |
 | hoopR files on GitHub | Box scores, every shot, schedule | Published once a day, about 7:30 AM. From 6 AM we ask every 2 minutes whether they changed, and download them only then. Again at 3 PM for corrections |
 | PropLine | Prices, injuries, lineups, final scores | Every 3 minutes until midnight: prices from 10 AM and injuries from 9 AM. Lineups every 20. A game's result every 10 minutes from two hours after tip-off until it is final. About 660 of 1,000 free requests a day |
+| PropLine, player details | Deflections, passes, touches and more for each player and game | Once a day at 6:45 PM (23:45 UTC), with the requests that would expire 15 minutes later. Newest games first, one request per game. The app works without them |
 | Matchup files on GitHub | Who guarded whom in each past game | With the stats. The app works without them |
 
 We do not scrape NBA.com, Basketball-Reference or any sportsbook, because their terms forbid it.
 The matchup files come from the same project as the box scores, but NBA.com published them first and
 its terms forbid use for gambling. Raymond chose to use them for himself only. `MATCHUPS=false` in
-`.env` turns them off, and they must go before anyone else uses the app.
+`.env` turns them off, removes the saved files and trains again without them. They must go before anyone else uses the app.
 
 **Is updating stats once a day enough?** Yes. A player's stats change only when he plays, and
 everything is in before the next day's first game. What changes during the day is injuries,

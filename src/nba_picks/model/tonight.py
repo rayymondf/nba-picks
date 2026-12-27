@@ -16,10 +16,11 @@ from nba_picks import VERSION
 from nba_picks.model import factors, players
 from nba_picks.model import games as game_model
 from nba_picks.model import recipe as recipes
+from nba_picks.model.deflections import recent_deflections
 from nba_picks.model.features import ALL_STATS, Features, build
 from nba_picks.model.history import Floats
 from nba_picks.model.recipe import Recipe
-from nba_picks.stats import matchups, tables
+from nba_picks.stats import details, matchups, tables
 from nba_picks.stats.names import plain_name
 
 log = logging.getLogger(__name__)
@@ -203,6 +204,13 @@ def forecast(
         features.players.filter(pl.col("game_date") == day)
         .with_columns(plain=pl.col("player_name").map_elements(plain_name, return_dtype=pl.String))
         .with_columns(doubted=pl.col("plain").is_in(list(news.doubted)))
+        .join(
+            recent_deflections(box, details.read(data_dir, seasons[-1]), day),
+            on="player_id",
+            how="left",
+            maintain_order="left",
+        )
+        .with_columns(pl.col("shown_minutes", "shown_steals").fill_null(0.0))
     )
     expected = models.players.predict(rows)
     return Forecast(

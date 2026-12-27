@@ -44,6 +44,9 @@ def swaps(rows: pl.DataFrame, typical: dict[str, float]) -> dict[str, pl.DataFra
             ],
         )
     }
+    if "shown_steals" in rows.columns:
+        nothing = [pl.lit(0.0).alias(name) for name in ("shown_minutes", "shown_steals")]
+        result["Recent deflections"] = rows.with_columns(nothing)
     for name, pattern in GROUPS.items():
         members = sorted(feature for feature in left if re.match(pattern, feature))
         left -= set(members)

@@ -15,7 +15,7 @@ ALLOWED = {
     "storage": {"odds"},
     "rating": {"model", "odds", "stats", "storage"},
     "tracking": {"model", "odds", "rating", "stats", "storage"},
-    "collect": {"odds", "storage"},
+    "collect": {"odds", "stats", "storage"},
     "daily": {"config", "model", "stats", "storage", "tracking"},
     "service": {
         "collect", "config", "daily", "model", "odds", "rating", "stats", "storage", "tracking",

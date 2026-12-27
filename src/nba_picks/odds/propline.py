@@ -2,7 +2,7 @@
 
 import logging
 import re
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -54,10 +54,12 @@ class PropLine:
             timeout=30,
             transport=transport,
         )
+        self.left = 0  # requests left today, as of the latest reply
 
     def _get(self, path: str, params: dict[str, str] | None = None) -> Any:
         payload, headers = get_json(self._client, f"/sports/{SPORT}/{path}", params or {})
-        log.info("propline %s: %s requests left today", path, headers.get("x-daily-remaining"))
+        self.left = int(headers.get("x-daily-remaining", 0))
+        log.info("propline %s: %s requests left today", path, self.left)
         return payload
 
     def fetch(self) -> Any:
@@ -76,6 +78,10 @@ class PropLine:
     def result(self, event_id: str) -> Any:
         """The score, and every player's numbers once the game is over."""
         return self._get(f"events/{event_id}/stats")
+
+    def finished(self, first: date, last: date) -> Any:
+        """The games of up to 31 days."""
+        return self._get("scores", {"date_from": str(first), "date_to": str(last)})
 
     def injuries(self) -> list[InjuryStatus]:
         return [

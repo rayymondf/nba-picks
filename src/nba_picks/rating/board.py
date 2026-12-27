@@ -13,7 +13,7 @@ from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import american_to_decimal, fair_chances
 from nba_picks.rating.judge import Bet
 from nba_picks.rating.score import TRUST, Offer
-from nba_picks.stats.names import plain_name
+from nba_picks.stats.names import nickname, plain_name
 from nba_picks.storage.database import Connection, stamp
 
 OPPOSITE = {
@@ -44,11 +44,6 @@ class Board:
     offers: dict[Bet, dict[str, Offer]]  # by bet, then by sportsbook
     origins: dict[tuple[Bet, str], Origin]
     unmatched: set[str]  # names in the feed that the forecast does not know
-
-
-def nickname(team: str) -> str:
-    """The last word: feeds disagree on "LA Clippers" and "Los Angeles Clippers"."""
-    return team.split()[-1].lower()
 
 
 def read_board(

@@ -13,11 +13,12 @@ from test_model import DAYS, START, league, save
 from nba_picks.model import tonight
 from nba_picks.odds.models import YES_OR_NO, Market, Side
 from nba_picks.rating import judge as judging
-from nba_picks.rating.board import OPPOSITE, Board, nickname, read_board
+from nba_picks.rating.board import OPPOSITE, Board, read_board
 from nba_picks.rating.judge import STAT_OF, Bet, Factor, Judgment, judge
 from nba_picks.rating.picks import rate_board, rate_own, top_parlays, top_picks
 from nba_picks.rating.score import Leg, Offer, rate, rate_parlay
 from nba_picks.rating.together import chance_together, link
+from nba_picks.stats.names import nickname
 from nba_picks.storage import database
 
 DAY = START + timedelta(days=2 * DAYS)

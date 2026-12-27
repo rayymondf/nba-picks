@@ -11,12 +11,13 @@ from apscheduler.triggers.cron import CronTrigger
 
 from nba_picks import collect
 from nba_picks.config import Settings
-from nba_picks.daily import days_behind, news_published, refresh_and_grade
+from nba_picks.daily import days_behind, news_published, refresh_and_grade, today
 from nba_picks.odds.propline import PropLine
 from nba_picks.odds.the_odds_api import TheOddsApi
 from nba_picks.service import control
 from nba_picks.service.live import Live
 from nba_picks.service.trainer import Trainer
+from nba_picks.stats.hoopr import current_season
 from nba_picks.storage import database
 from nba_picks.tracking.tonight import Finals
 
@@ -77,6 +78,19 @@ def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundSchedul
         "final scores",
         hour="0-3,13-23",
         minute="5/10",
+    )
+
+    # The day's requests expire at midnight UTC, so what is left just before then fetches the
+    # player details of past games. They hardly change from one day to the next.
+    def player_details() -> None:
+        season = current_season(today())
+        collect.collect_details(propline, settings.data_dir, season, propline.left - 40)
+
+    scheduler.add_job(
+        player_details,
+        CronTrigger(hour=23, minute=45, timezone="UTC"),
+        id="player details",
+        name="player details",
     )
 
     # The source publishes last night's games once a day, around 7:30. Asking every other

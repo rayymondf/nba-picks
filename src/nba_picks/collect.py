@@ -6,12 +6,14 @@ import logging
 import shutil
 import sqlite3
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from nba_picks.odds.feed import FeedError, OddsFeed
 from nba_picks.odds.propline import PropLine
+from nba_picks.stats import details, tables
+from nba_picks.stats.names import nickname
 from nba_picks.storage import database
 
 log = logging.getLogger(__name__)
@@ -74,3 +76,32 @@ def collect_lineups(connection: database.Connection, feed: PropLine) -> int:
         return len(spots), database.save_lineups(connection, spots, polled_at)
 
     return _run(connection, "lineups", work)
+
+
+def collect_details(feed: PropLine, data_dir: Path, season: int, most: int) -> int:
+    """Add the player details of up to `most` finished games, newest first."""
+    box = tables.load(data_dir, "player_games", [season])
+    events: dict[tuple[date, str], str] = {}
+    reached = date.max
+    added = 0
+    try:
+        for game, day, home in (
+            details.missing(data_dir, season)
+            .head(max(most, 0))
+            .select("game_id", "game_date", "home_name")
+            .iter_rows()
+        ):
+            if day < reached:
+                reached = day - timedelta(days=29)
+                events |= details.event_ids(feed.finished(reached, day + timedelta(days=1)))
+            event = events.get((day, nickname(home)))
+            if event is None:
+                continue
+            rows = details.build(feed.result(event), game, box)
+            if not rows.is_empty():
+                details.add(data_dir, season, game, rows)
+                added += 1
+    except (FeedError, KeyError, TypeError, ValueError) as error:
+        log.warning("player details stopped early: %s: %s", type(error).__name__, error)
+    log.info("player details: added %s games", added)
+    return added

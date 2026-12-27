@@ -531,6 +531,41 @@ That is expected, as 39% came from the same prices. It is meant for what those p
 threes, combined stats, steals, blocks and turnovers. At closing prices the share was 50% ± 11 for
 rebounds, 40% ± 10 for points and 28% ± 11 for assists.
 
+## What the box score leaves out (2026-12-27)
+
+PropLine also counts what players do besides scoring: deflections, passes, touches, chances for a rebound
+and more, for each game since October 2025. The history for these tests was 714 player seasons.
+
+Question: after our own forecast, does a player's recent record in one of these still say something about
+tonight? The first column is how much of the difference shows up in the next game: 0 is nothing, 1 is all.
+The second is how much better the forecasts get when the correction is set on the other stretches.
+
+| Detail, for which stat | Share that shows up | Better forecasts |
+| --- | --- | --- |
+| **Deflections, for steals** | **0.34 ± 0.06** | **+0.20% ± 0.07** |
+| Contested twos, for blocks | 0.12 ± 0.05 | +0.05% ± 0.05 |
+| Potential assists, for assists | 0.23 ± 0.06 | 0.00% ± 0.07 |
+| Passes, for assists | 0.10 ± 0.03 | +0.04% ± 0.05 |
+| Rebound chances, for rebounds | 0.08 ± 0.05 | -0.01% ± 0.02 |
+| Catch-and-shoot threes, for threes | 0.04 ± 0.03 | not tested further |
+| Touches or drives, for points and turnovers | 0.03 or less | not tested further |
+
+Deflections also held on two older stretches, from January and April 2025. PropLine has nothing that old, so
+that test used each player's totals of the season before: 0.28 ± 0.04 over all five stretches.
+
+**Added** in the simplest form: the steals forecast moves 30% of the way toward what the last dozen or so
+games of deflections usually bring. The finished code gives +0.22% ± 0.07: +0.30% in winter 2026, +0.11% in
+spring 2026 and +0.16% on the latest 45 days. Feeding deflections to the trees did about the same (+0.28% ±
+0.08) but would need two seasons of history first. The app collects the details by itself from now on.
+
+### Also tested that day
+
+| Idea | Result |
+| --- | --- |
+| Some arenas hand out more assists and other counted stats | Real, but too small: 0.43 ± 0.23 of the past difference comes back. Left out |
+| Unders pay when a big blowout is expected | Lost 7.9% ± 2.3 on 33 days of real prices. Left out |
+| The numbers right after the final whistle | 1,195 of 1,197 equal the next morning's files, so picks are settled the same night |
+
 ## Nightly training
 
 Every night the app tests changed settings from 2 to 7 AM. A version is used only if it wins on four

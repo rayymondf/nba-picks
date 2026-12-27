@@ -36,4 +36,6 @@ def refresh_stats(settings: Settings, all_seasons: bool = False) -> dict[int, li
             log.warning("the newest finished game on file is %s days behind schedule", days)
     if settings.matchups:
         matchups.refresh(settings.data_dir, seasons, current)
+    else:
+        matchups.remove(settings.data_dir)
     return results

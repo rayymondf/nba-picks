@@ -31,6 +31,7 @@ what a bet pays.
 | Teammates out | Minutes, shots and rebounds that are free tonight, and who shares the floor |
 | Opponents out | The same for the other team |
 | Who will guard him | Whether tonight's likely defenders allow fewer threes than usual. Used for threes only |
+| Recent deflections | How many passes he got a hand on lately. Used for steals only |
 | Opponent's defence | What it allows by shot type and by position, and its shot blockers |
 | Past games against this opponent | Pulled towards average, because there are few of them |
 | Pace and shooting | Possessions, and missed shots that can be rebounded |
@@ -49,7 +50,8 @@ what a bet pays.
   follows league-wide surprises: whether recent games had more points than those teams should score.
 - **Small stats.** Steals, blocks and turnovers have their own four sets of trees, and the
   straight-line model has a 50% say. They are mostly luck in one game, so older seasons count more.
-- **Two corrections.** Threes are moved by who will probably guard the player. Players who were
+- **Three corrections.** Threes are moved by who will probably guard the player. Steals move 30% of
+  the way toward what the player's recent deflections usually bring. Players who were
   listed as questionable since the evening before get half a minute less, even if cleared.
 - **Links between bets.** Measured links, such as a player's points and threes, are used for
   parlays within one game. Without them a same-game parlay is judged far too low or too high.

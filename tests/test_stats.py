@@ -1,10 +1,11 @@
-from datetime import date
+from datetime import date, timedelta
 
 import httpx
 import polars as pl
 import pytest
 
-from nba_picks.stats import quality, tables
+from nba_picks.collect import collect_details
+from nba_picks.stats import details, quality, tables
 from nba_picks.stats.hoopr import current_season, has_news, raw_path
 
 TODAY = date(2026, 12, 26)
@@ -180,3 +181,46 @@ def test_new_box_scores_are_noticed_by_their_label(tmp_path):
     assert has_news(server, tmp_path, 2026)
     saved.write_text('{"etag": "b"}')
     assert not has_news(server, tmp_path, 2026)
+
+
+def test_player_details_are_added_once_for_the_newest_games(tmp_path):
+    days = {1: date(2026, 12, 1), 2: date(2026, 12, 20), 3: date(2026, 12, 21)}
+    schedule = pl.DataFrame(
+        {"game_id": list(days), "home_name": "LA Clippers", "away_name": "Denver Nuggets"}
+    )
+    box = pl.DataFrame({"game_id": list(days), "game_date": list(days.values())}).with_columns(
+        player_id=pl.lit(7), player_name=pl.lit("Luka Dončić")
+    )
+    tables.save_season(tmp_path, 2027, {"schedule": schedule, "player_games": box})
+
+    class Feed:
+        asked = []
+
+        def finished(self, first, last):
+            self.asked.append((first, last))
+            return [
+                # 10:30 PM in Los Angeles is already the next day in UTC.
+                {"id": game, "status": "final", "home_team": "Los Angeles Clippers",
+                 "commence_time": f"{day + timedelta(days=1)}T03:30:00Z"}
+                for game, day in days.items()
+            ]  # fmt: skip
+
+        def result(self, event):
+            self.asked.append(event)
+            rows = [("deflections", 4), ("points", 20), ("passes", 31)]
+            if event == "2":
+                rows = rows[1:]  # not counted yet
+            return {
+                "stats": [
+                    {"player_name": "Luka Doncic", "stat_type": name, "stat_value": value}
+                    for name, value in rows
+                ]
+            }
+
+    feed = Feed()
+    assert collect_details(feed, tmp_path, 2027, most=2) == 1
+    assert feed.asked == [(date(2026, 11, 22), date(2026, 12, 22)), "3", "2"]
+    row = details.read(tmp_path, 2027).row(0, named=True)
+    assert (row["game_id"], row["player_id"], row["deflections"], row["passes"]) == (3, 7, 4, 31)
+    assert details.missing(tmp_path, 2027)["game_id"].to_list() == [2, 1]
+    assert collect_details(feed, tmp_path, 2027, most=-5) == 0

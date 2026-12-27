@@ -64,6 +64,16 @@ def test_a_failed_download_leaves_the_app_working(tmp_path, monkeypatch, caplog)
     assert matchups.load(tmp_path, [2027]).is_empty()
 
 
+def test_turning_them_off_forgets_what_was_learned(tmp_path):
+    for folder in ("tables/matchups", "tables/shots", "models"):
+        (tmp_path / folder).mkdir(parents=True)
+    matchups.remove(tmp_path)
+    assert [path.name for path in tmp_path.rglob("*")] == ["tables", "shots"]
+    (tmp_path / "models").mkdir()
+    matchups.remove(tmp_path)  # nothing left to remove, so the new model stays
+    assert (tmp_path / "models").exists()
+
+
 def slate(days=30):
     """Two teams of two. Player 21 lets nobody shoot threes and 22 lets everybody."""
     rows, pairs = [], []

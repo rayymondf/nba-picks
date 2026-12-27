@@ -13,6 +13,7 @@ from nba_picks.model.chances import (
     fit_playing_time,
     fit_spread,
 )
+from nba_picks.model.deflections import recent_deflections, steals_factor
 from nba_picks.model.evaluate import add_baselines
 from nba_picks.model.features import STATS, build, with_combos
 from nba_picks.model.history import past_sums, shrink
@@ -312,6 +313,24 @@ def test_chance_of_a_double_double_matches_a_simulation():
     tens = (random.negative_binomial(size, size / (size + played)) >= 10).sum(axis=1)
     assert chances[2][0] == pytest.approx((tens >= 2).mean(), abs=0.005)
     assert chances[3][0] == pytest.approx((tens == 3).mean(), abs=0.005)
+
+
+def test_many_deflections_raise_the_steals_forecast():
+    day = date(2026, 12, 27)
+    box = pl.DataFrame(
+        {
+            "game_id": [1, 1, 2, 2, 3, 3], "player_id": [7, 8] * 3, "minutes": [30] * 6,
+            "game_date": [d for back in (4, 2, 0) for d in [day - timedelta(days=back)] * 2],
+            "stl": [1, 1, 1, 1, 9, 9],
+        }
+    )  # fmt: skip
+    counted = box.select("game_id", "player_id", deflections=pl.Series([4.0, 0, 4, 0, 90, 90]))
+    known = recent_deflections(box, counted, day)
+    tonight = pl.DataFrame({"player_id": [7, 8, 9]}).join(known, on="player_id", how="left")
+    # Games of the day itself do not count, and two deflections stand for one steal.
+    assert tonight["shown_steals"][0] == pytest.approx(2 / 30 * tonight["shown_minutes"][0])
+    factor = steals_factor(tonight.fill_null(0.0), np.full(3, 1.0), np.full(3, 30.0))
+    assert factor[0] > 1.05 and factor[1] < 0.95 and factor[2] == 1
 
 
 def test_combined_columns_count_what_happened():

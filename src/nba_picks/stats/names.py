@@ -1,4 +1,4 @@
-"""Match a player's name between sources that spell it differently."""
+"""Match players and teams between sources that spell them differently."""
 
 import unicodedata
 
@@ -10,3 +10,8 @@ def plain_name(name: str) -> str:
     letters = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
     words = letters.replace(".", "").replace("'", "").replace("-", " ").split()
     return " ".join(word for word in words if word not in SUFFIXES)
+
+
+def nickname(team: str) -> str:
+    """The last word: feeds disagree on "LA Clippers" and "Los Angeles Clippers"."""
+    return team.split()[-1].lower()
