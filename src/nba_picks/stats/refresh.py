@@ -15,6 +15,8 @@ def refresh_stats(settings: Settings, all_seasons: bool = False) -> dict[int, li
     today = datetime.now(ZoneInfo("America/New_York")).date()
     current = hoopr.current_season(today)
     seasons = list(range(settings.first_season, current + 1))
+    if not settings.matchups:
+        matchups.remove(settings.data_dir)  # first, so that it works without internet too
     hoopr.update(settings.data_dir, seasons, current)
     results = {}
     for season in seasons:
@@ -36,6 +38,4 @@ def refresh_stats(settings: Settings, all_seasons: bool = False) -> dict[int, li
             log.warning("the newest finished game on file is %s days behind schedule", days)
     if settings.matchups:
         matchups.refresh(settings.data_dir, seasons, current)
-    else:
-        matchups.remove(settings.data_dir)
     return results

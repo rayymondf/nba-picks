@@ -1,15 +1,23 @@
 from datetime import date, timedelta
+from typing import NamedTuple
 
 import httpx
 import numpy as np
 import polars as pl
 import pytest
 
-from nba_picks.model import players
+from nba_picks.config import Settings
+from nba_picks.model import players, tonight
 from nba_picks.model.defenders import KINDS, defender_threes
+from nba_picks.model.features import Features
 from nba_picks.stats import hoopr, matchups
+from nba_picks.stats.refresh import refresh_stats
 
 DAY = date(2026, 12, 1)
+
+
+class Trained(NamedTuple):
+    defender_effect: float
 
 
 def box():
@@ -64,14 +72,41 @@ def test_a_failed_download_leaves_the_app_working(tmp_path, monkeypatch, caplog)
     assert matchups.load(tmp_path, [2027]).is_empty()
 
 
-def test_turning_them_off_forgets_what_was_learned(tmp_path):
-    for folder in ("tables/matchups", "tables/shots", "models"):
+def test_turning_them_off_removes_the_files_even_without_internet(tmp_path, monkeypatch):
+    def refuse(*_):
+        raise httpx.ConnectError("no network")
+
+    monkeypatch.setattr(hoopr, "update", refuse)
+    for folder in ("raw/matchups", "raw/matchup_games", "tables/matchups", "tables/shots"):
         (tmp_path / folder).mkdir(parents=True)
-    matchups.remove(tmp_path)
-    assert [path.name for path in tmp_path.rglob("*")] == ["tables", "shots"]
-    (tmp_path / "models").mkdir()
-    matchups.remove(tmp_path)  # nothing left to remove, so the new model stays
-    assert (tmp_path / "models").exists()
+    for on, left in ((True, 6), (False, 3)):
+        with pytest.raises(httpx.ConnectError):
+            refresh_stats(Settings(data_dir=tmp_path, matchups=on, _env_file=None))
+        assert len(list(tmp_path.rglob("*"))) == left
+
+
+@pytest.mark.parametrize("line", ["MATCHUPS=false", "MATCHUPS=true", ""])
+def test_the_setting_is_read_from_the_env_file(tmp_path, monkeypatch, line):
+    monkeypatch.delenv("MATCHUPS", raising=False)
+    (tmp_path / ".env").write_text(line)
+    assert Settings(_env_file=tmp_path / ".env").matchups is (line != "MATCHUPS=false")
+
+
+def test_the_model_trains_again_when_they_are_turned_on_or_off(tmp_path, monkeypatch):
+    trained = []
+
+    def train(past, recipe):
+        used = bool(past.players["defender_threes"].sum())
+        trained.append(used)
+        return tonight.Models(
+            DAY, Trained(0.5 if used else 0.0), None, None, recipe, halves=[None] * tonight.HALVES
+        )
+
+    monkeypatch.setattr(tonight, "train", train)
+    for allows in (0.1, 0.1, 0.0, 0.0, 0.1):
+        past = Features(pl.DataFrame({"defender_threes": [0.0, allows]}), None)
+        tonight._saved_or_trained(tmp_path / "models" / "day.pkl", past, "recipe")
+    assert trained == [True, False, True]
 
 
 def slate(days=30):

@@ -55,7 +55,8 @@ Each part may only use the ones above it. A test fails if somebody breaks that.
 We do not scrape NBA.com, Basketball-Reference or any sportsbook, because their terms forbid it.
 The matchup files come from the same project as the box scores, but NBA.com published them first and
 its terms forbid use for gambling. Raymond chose to use them for himself only. `MATCHUPS=false` in
-`.env` turns them off, removes the saved files and trains again without them. They must go before anyone else uses the app.
+`.env` turns them off at the next start: the files are removed and the model trains again without
+them, which takes about five minutes. `MATCHUPS=true` brings both back. Settings shows which it is. They must go before anyone else uses the app.
 
 **Is updating stats once a day enough?** Yes. A player's stats change only when he plays, and
 everything is in before the next day's first game. What changes during the day is injuries,

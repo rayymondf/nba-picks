@@ -172,6 +172,7 @@ def create_app(
         ]
         return {
             "version": VERSION,
+            "who_guarded_whom": live.settings.matchups,
             "books": books,
             "problem": live.problem,
             "updated_at": snapshot and snapshot.made_at,

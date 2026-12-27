@@ -233,12 +233,15 @@ def forecast(
 
 
 def _saved_or_trained(path: Path, past: Features, recipe: Recipe) -> Models:
-    """Train again only for new results, a new recipe or a new version of the app."""
+    """Train again for new results, a new recipe, a new version of the app, or when the files
+    on who guarded whom were turned on or off."""
+    guarded = bool((past.players["defender_threes"] != 0).any())
     if path.exists():
         saved: Models = pickle.loads(path.read_bytes())
         if (
             getattr(saved, "app", None) == VERSION
             and saved.recipe == recipe
+            and (saved.players.defender_effect != 0) == guarded
             and len(saved.halves) == HALVES
         ):
             return saved

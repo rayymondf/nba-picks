@@ -51,14 +51,12 @@ def refresh(data_dir: Path, seasons: list[int], current: int) -> None:
 
 
 def remove(data_dir: Path) -> None:
-    """Forget the files, and the saved model that learned from them."""
-    tables = table_path(data_dir, "matchups", 0).parent
-    if not tables.exists():
-        return
-    raw = [hoopr.raw_path(data_dir, name, 0).parent for name in hoopr.MATCHUPS]
-    for folder in (*raw, tables, data_dir / "models"):
-        shutil.rmtree(folder, ignore_errors=True)
-    log.info("matchup files are off: removed them, and the model learns again without them")
+    """Delete the files. The model then notices that they are gone, and trains without them."""
+    folders = [hoopr.raw_path(data_dir, name, 0).parent for name in hoopr.MATCHUPS]
+    for folder in (*folders, table_path(data_dir, "matchups", 0).parent):
+        if folder.exists():
+            shutil.rmtree(folder)
+            log.info("who guarded whom is off: removed %s", folder.name)
 
 
 def build(raw: pl.LazyFrame, schedule: pl.LazyFrame, box: pl.DataFrame) -> pl.DataFrame:
