@@ -13,6 +13,15 @@ A phase ends only when its exit test passes.
 
 If phase 2 or 4 fails, the app may compare prices but must not recommend bets.
 
+## What the app does for the user
+
+- Pick a sportsbook and see the day's top picks at that book's prices.
+- Build your own pick or parlay and have it rated by the same rules, at that book's
+  price. Where the book has no feed (bet365), type the price in.
+- A bet that breaks a rule still gets its rating, with the broken rules listed.
+- Picks rebuild through the day as injuries, lineups and prices change.
+- Stay light: one small service and one database, no paid servers needed for one user.
+
 ## Phase 1: data
 
 - [x] NBA stats since 2021-22, with automatic checks
@@ -28,42 +37,66 @@ must be confirmed by hand.
 
 ## Phase 2: prediction model
 
-1. Player profiles: minutes, role, shot mix, form, results with teammates out.
-2. Defence profiles: shots allowed by zone, three-point rate, assists, rebounds, pace.
-3. Minutes model, then points, rebounds, assists and threes.
-4. Game model for moneyline, spread and total.
-5. Simulation, giving a chance for any line and for legs in the same game.
-6. Walk-forward test: tune on 2023-24 and 2024-25, final test on 2025-26.
+Approved by the owner on 2026-12-26, with more weight on recent games.
+
+1. Profiles describe players and teams as they are now. Recent games count more and
+   earlier seasons fade; how fast was measured, not assumed (docs/EXPERIMENTS.md).
+   Older seasons only teach general patterns, such as what a rest day does.
+2. Player factors: minutes, role, shot mix, form, days off, results against this
+   opponent.
+3. Team factors: who is out, pace, shots allowed by zone and style, results allowed by
+   position, strength, rest, travel, altitude.
+4. Minutes model, then points, rebounds, assists and threes.
+5. Game model for moneyline, spread and total.
+6. Simulation, giving a chance for any line and for legs in the same game.
+7. Walk-forward test: choose settings on 2023-24 and 2024-25, then score 2025-26 once.
+   The season under way is a second unseen check.
+8. A group of factors stays only if removing it makes unseen predictions worse.
+9. Stats refresh twice a day, and the model retrains after the morning refresh. If the
+   stats are more than a day behind, no picks are shown.
 
 ## Phase 3: rating engine
 
-### Rating rules
+The order is fixed. The owner asked that odds never influence the judgment of a bet.
 
-Final chance = half basketball model, half market. Testing decides the final split.
+1. **Judge.** The model gives a chance and a cautious chance without seeing any price.
+   The cautious chance is the 10th percentile of models trained on resampled games.
+2. **Price.** The payout at the chosen book gives the expected value. A payout is needed
+   to know the return; it does not change the chance.
+3. **Compare.** The market's implied chance is shown next to ours for reference. It never
+   changes the chance or the score. A gap over 12 points holds the pick for a news check.
+
+### Rating rules
 
 | Rule | Requirement |
 | --- | --- |
-| Basketball case | The model alone gives the bet positive expected value |
 | Supporting factors | At least two in favour and no major one against |
-| Expected value | At least +3% (parlays +5%) |
+| Expected value | At least +3% (parlays +5%) at the chosen book |
 | Cautious expected value | Zero or better |
 | Chance of winning | At least 40%; lower goes to a long-shot list |
 | Price | Under 5 minutes old, quoted by two or more books |
 | Player | Not questionable, doubtful or out; 15+ games; 15+ projected minutes |
-| Too good to be true | Model and market within 8 percentage points |
+| Too good to be true | Within 12 percentage points of the market, or held for a news check |
+| Fresh stats | Last night's games are included |
 | Allowed bet | Not one the NBA told sportsbooks to drop in October 2026 |
+
+A factor is in favour or against when replacing it with a league-average value moves the
+chance by 1 point or more. Three points or more against is major.
 
 | Score part | Points | Full marks | Zero |
 | --- | --- | --- | --- |
-| Reward (expected value) | 35 | +10% | 0% |
+| Reward (expected value) | 35 | +15% | 0% |
 | Risk (chance of winning) | 25 | 70% | 35% |
-| Matchup | 15 | All relevant factors agree | They cancel out |
-| Confidence (final minus cautious chance) | 15 | 0 points | 5 points |
-| Price against other books | 10 | Best available | 2% worse payout |
+| Basketball factors | 15 | All agree | They cancel out |
+| Confidence (chance minus cautious chance) | 15 | 0 points | 10 points |
+| Payout against other books | 10 | Best available | 2% worse payout |
 
 Grades: A 70+, B 55-69, C 40-54, lower is not shown. Parlays have at most three legs,
 one per player, from different games by default. Stakes are a quarter of Kelly, at most
 1% of the bankroll.
+
+Limits and weights are starting values. They stay locked during paper trading and
+change only on its evidence, because no free source has past prices to test them on.
 
 ## Data sources
 

@@ -1,5 +1,5 @@
 import csv
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
@@ -230,3 +230,18 @@ def test_a_typing_mistake_names_the_row(connection, tmp_path):
 def test_old_prices_are_not_put_on_the_sheet(connection, tmp_path, seen, polled):
     save(connection, [quote(seen_at=at(seen))], polled)
     assert price_check.write_sheet(connection, tmp_path / "s.csv", at(60)) == 0
+
+
+def test_news_for_the_model(connection):
+    database.save_injuries(
+        connection,
+        [injury(status="out"), injury("Al Horford", "probable")],
+        at(0),
+    )
+    database.save_lineups(connection, [spot("Tatum")], at(0))
+    day = date(2026, 12, 26)
+    assert database.load_news(connection, day, at(5))[0] is False
+    database.log_poll(connection, "injuries", at(0), 2, None)
+    known, out, starters = database.load_news(connection, day, at(5))
+    assert (known, len(out), starters) == (True, 1, {"Tatum"})
+    assert "Al Horford" not in out

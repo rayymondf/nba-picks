@@ -2,12 +2,15 @@
 
 import logging
 import time
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
+import polars as pl
 import typer
 
+from nba_picks import daily
 from nba_picks.config import Settings
+from nba_picks.model import evaluate
 from nba_picks.odds import collect, price_check
 from nba_picks.odds.propline import PropLine
 from nba_picks.stats.refresh import refresh_stats
@@ -35,6 +38,46 @@ def stats(rebuild: bool = typer.Option(False, help="Rebuild every season's table
             typer.echo(f"  {'ok  ' if check.passed else 'FAIL'} {check.name}: {check.detail}")
     if failed:
         raise typer.Exit(1)
+
+
+@app.command()
+def predict(day: str = typer.Option("", help="A date such as 2026-12-27. Default: today.")) -> None:
+    """Show what the model expects from a day's games."""
+    chosen = date.fromisoformat(day) if day else daily.today()
+    try:
+        result = daily.make_forecast(Settings(), chosen)
+    except ValueError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from None
+    names = dict(result.players.select("team_id", "team").unique().iter_rows())
+    margins = result.models.margin.predict(result.games)
+    totals = result.models.total.predict(result.games)
+    for game, margin, total in zip(
+        result.games.iter_rows(named=True), margins, totals, strict=True
+    ):
+        home, away = names[game["team_id"]], names[game["opponent_id"]]
+        chance = result.home_wins_by_more_than(game["game_id"], 0)
+        typer.echo(f"\n{away} at {home}: {home} {chance:.0%}, by {margin:+.1f}, total {total:.0f}")
+        top = result.players.filter(pl.col("game_id") == game["game_id"]).sort(
+            "expected_pts", descending=True
+        )
+        for row in top.head(6).iter_rows(named=True):
+            typer.echo(
+                f"  {row['player_name']:<26}{row['team']:<5}"
+                f"{row['expected_minutes']:>5.1f} min {row['expected_pts']:>5.1f} pts "
+                f"{row['expected_reb']:>5.1f} reb {row['expected_ast']:>5.1f} ast "
+                f"{row['expected_fg3m']:>4.1f} threes"
+            )
+
+
+@app.command()
+def test_model(seasons: list[int]) -> None:
+    """Predict past seasons month by month from earlier games only, and score the result."""
+    settings = Settings()
+    result = evaluate.test_seasons(settings.data_dir, settings.first_season, seasons)
+    with pl.Config(tbl_rows=-1, tbl_hide_dataframe_shape=True, tbl_hide_column_data_types=True):
+        typer.echo(result.summary())
+        typer.echo(result.calibration())
 
 
 @app.command()

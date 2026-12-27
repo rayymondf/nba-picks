@@ -7,10 +7,13 @@ requires-python = ">=3.12"
 dependencies = [
   "apscheduler>=3.10,<4",
   "httpx>=0.27",
+  "lightgbm>=4.5",
+  "numpy>=2",
   "polars>=1.20",
   "psycopg[binary]>=3.2",
   "pydantic>=2.9",
   "pydantic-settings>=2.6",
+  "scipy>=1.14",
   "typer>=0.15",
   "tzdata>=2024.2",
 ]
@@ -42,5 +45,5 @@ ignore = ["B008"]
 strict = true
 packages = ["nba_picks"]
 [[tool.mypy.overrides]]
-module = ["apscheduler.*"]
+module = ["apscheduler.*", "scipy.*"]
 ignore_missing_imports = true

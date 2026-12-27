@@ -1,0 +1,247 @@
+from datetime import date, timedelta
+
+import numpy as np
+import polars as pl
+import pytest
+
+from nba_picks.model import games, players, tonight
+from nba_picks.model.chances import Spread, chance_over, fit_playing_time, fit_spread
+from nba_picks.model.evaluate import add_baselines
+from nba_picks.model.features import STATS, build
+from nba_picks.model.history import past_sums, shrink
+
+START = date(2025, 11, 1)
+DAYS = 50
+
+
+def league(seed=1):
+    """Six teams of eight players, playing every other day. Player 1 of each team is best."""
+    random = np.random.default_rng(seed)
+    box, shots, schedule = [], [], []
+    for number in range(DAYS):
+        day = START + timedelta(days=2 * number)
+        order = np.roll(np.arange(1, 7), number % 5)
+        for home, away in ((order[0], order[3]), (order[1], order[4]), (order[2], order[5])):
+            game = number * 10 + int(home)
+            season = 2026
+            schedule.append((game, season, 2, day, int(home), int(away), False, True))
+            sides = {int(home): [], int(away): []}
+            for team in sides:
+                for slot in range(1, 9):
+                    minutes = float(
+                        random.integers(28, 37) if slot <= 5 else random.integers(10, 25)
+                    )
+                    points = int(random.poisson(minutes * (0.9 if slot == 1 else 0.4)))
+                    sides[team].append((team * 10 + slot, slot, minutes, points))
+            for team, other in ((int(home), int(away)), (int(away), int(home))):
+                score = sum(p[3] for p in sides[team])
+                allowed = sum(p[3] for p in sides[other])
+                for player, slot, minutes, points in sides[team]:
+                    counts = random.poisson(3, 9)
+                    box.append(
+                        {
+                            "game_id": game, "season": season, "season_type": 2, "game_date": day,
+                            "player_id": player, "player_name": f"Player {player}",
+                            "position": "GFC"[slot % 3], "team_id": team, "team": f"T{team}",
+                            "opponent_id": other, "opponent": f"T{other}",
+                            "is_home": team == int(home), "starter": slot <= 5,
+                            "did_not_play": False, "reason": "COACH'S DECISION",
+                            "minutes": minutes, "fgm": points // 2, "fga": points,
+                            "fg3m": int(counts[0]), "fg3a": int(counts[0] + 4), "ftm": 2, "fta": 3,
+                            "oreb": 1, "dreb": int(counts[1]), "reb": int(counts[1]) + 1,
+                            "ast": int(counts[2]), "stl": 1, "blk": 1, "tov": 1, "pf": 2,
+                            "pts": points, "team_score": score, "opponent_score": allowed,
+                            "complete": True,
+                        }
+                    )  # fmt: skip
+                    for zone in ("rim", "paint_short", "mid", "three"):
+                        shots.append(
+                            {
+                                "game_id": game, "season": season, "game_date": day,
+                                "player_id": player, "team_id": team, "defense_id": other,
+                                "zone": zone, "made": bool(random.random() < 0.5),
+                                "assisted": False, "driving": False, "pullup": False,
+                                "transition": False, "heave": False,
+                            }
+                        )  # fmt: skip
+    names = ["game_id", "season", "season_type", "game_date", "home_id", "away_id",
+             "neutral_site", "completed"]  # fmt: skip
+    return pl.DataFrame(box), pl.DataFrame(shots), pl.DataFrame(schedule, names, orient="row")
+
+
+@pytest.fixture(scope="module")
+def data():
+    return league()
+
+
+@pytest.fixture(scope="module")
+def built(data):
+    return build(data[0], data[1])
+
+
+def test_past_sums_fade_and_never_include_the_same_day():
+    group = np.array([1, 1, 1, 1, 2])
+    day = np.array([1, 2, 2, 3, 3])
+    season = np.array([1, 1, 1, 2, 2])
+    values = np.array([[8.0], [2.0], [2.0], [5.0], [9.0]])
+    # Half-life of one game: 8 is worth 4 the next day. Then (4 + 2 + 2) / 2, times the carry.
+    result = past_sums(group, day, season, values, 1.0, 0.5)
+    assert result[:, 0].tolist() == [0, 4, 4, 2, 0]
+
+
+def test_shrink_moves_small_samples_toward_the_prior():
+    assert shrink(np.array([30.0]), np.array([10.0]), 1.0, 10.0).tolist() == [2.0]
+
+
+def test_later_results_never_reach_earlier_features(data, built):
+    box, shots, _ = data
+    cut = START + timedelta(days=60)
+    late = pl.col("game_date") >= cut
+    changed = box.with_columns(
+        [pl.when(late).then(pl.col(c) * 3 + 1).otherwise(pl.col(c)).alias(c)
+         for c in ("minutes", "pts", "reb", "ast", "fg3m", "fga", "tov", "team_score")]
+    )  # fmt: skip
+    changed_shots = shots.with_columns(made=pl.when(late).then(True).otherwise(pl.col("made")))
+    again = build(changed, changed_shots)
+    known = pl.col("game_date") <= cut  # the cut day itself must not see its own results
+    x = pl.col("^x_.*$")
+    assert again.players.filter(known).select(x).equals(built.players.filter(known).select(x))
+    t = pl.col("^(t|out)_.*$")
+    assert again.games.filter(known).select(t).equals(built.games.filter(known).select(t))
+    names = [*games.MARGIN_FEATURES, *games.TOTAL_FEATURES]
+    first = games.build(built).filter(known).select(names)
+    assert games.build(again).filter(known).select(names).equals(first)
+
+
+def test_a_missing_regular_is_counted(data):
+    box, shots, _ = data
+    last = box["game_date"].max()
+    without = box.filter(~((pl.col("player_id") == 11) & (pl.col("game_date") == last)))
+    team = build(without, shots).games.filter(
+        (pl.col("team_id") == 1) & (pl.col("game_date") == last)
+    )
+    usual = box.filter((pl.col("player_id") == 11) & (pl.col("game_date") < last)).tail(10)
+    assert team.item(0, "out_pts") == pytest.approx(usual["pts"].mean())
+
+
+def test_benched_by_the_coach_is_not_an_absence_and_is_not_dropped(data):
+    box, shots, _ = data
+    last = box["game_date"].max()
+    benched = (pl.col("player_id") == 11) & (pl.col("game_date") == last)
+    result = build(
+        box.with_columns(minutes=pl.when(benched).then(0.0).otherwise(pl.col("minutes"))), shots
+    )
+    assert result.games.filter(pl.col("game_date") == last)["out_minutes"].sum() == 0
+    row = result.players.filter(benched)
+    assert row["played"].to_list() == [False]
+
+
+def test_chances_match_a_simulation():
+    random = np.random.default_rng(3)
+    ratios = np.array([[0.5, 1.0, 1.5]])
+    spread = Spread(1.5, 0.02)
+    mean = 20 * random.choice(ratios[0], 400_000)
+    variance = 1.5 * mean + 0.02 * mean**2
+    size = mean**2 / (variance - mean)
+    simulated = random.negative_binomial(size, size / (size + mean))
+    for line in (9.5, 20.5, 31.5):
+        expected = chance_over(np.array([line]), np.array([20.0]), spread, ratios)[0]
+        assert expected == pytest.approx((simulated > line).mean(), abs=0.004)
+
+
+def test_a_push_is_not_a_win():
+    spread = Spread(1.5, 0.0)
+    whole = chance_over(np.array([20.0]), np.array([20.0]), spread)
+    assert whole == chance_over(np.array([20.5]), np.array([20.0]), spread)
+
+
+def test_spread_and_playing_time_are_recovered():
+    random = np.random.default_rng(4)
+    expected = random.uniform(15, 36, 60_000)
+    actual = expected * random.choice([0.8, 1.2], len(expected))
+    time = fit_playing_time(actual, expected)
+    assert time.ratios.std(axis=1) == pytest.approx(0.2, abs=0.01)
+    mean = random.uniform(5, 30, len(expected))
+    result = random.poisson(mean * actual / expected).astype(float)
+    spread = fit_spread(result, mean, np.ones(len(mean)), time.outcomes(expected))
+    assert spread.variance(np.array([15.0]))[0] == pytest.approx(15, rel=0.1)
+
+
+def test_baselines_use_earlier_games_only(built):
+    row = add_baselines(built.players).join(
+        built.players.select("game_id", "player_id", "game_date", "pts"),
+        on=["game_id", "player_id"],
+    )
+    mine = row.filter(pl.col("player_id") == 11).sort("game_date")
+    assert mine["b_pts_season"][12] == pytest.approx(mine["pts"][:12].mean())
+    assert mine["b_pts_ten"][12] == pytest.approx(mine["pts"][2:12].mean())
+
+
+def test_the_model_finds_the_best_player(built):
+    model = players.train(built.players)
+    rows = built.players.filter(pl.col("game_date") == built.players["game_date"].max())
+    expected = rows.with_columns(expected=pl.Series(model.predict(rows)["pts"]))
+    best = expected.sort("expected", descending=True).unique("team_id", keep="first")
+    assert set((best["player_id"] % 10).to_list()) == {1}
+
+
+def save(folder, data, extra_day):
+    box, shots, schedule = data
+    coming = schedule.tail(3).with_columns(
+        game_id=pl.col("game_id") + 1000, game_date=pl.lit(extra_day), completed=pl.lit(False)
+    )
+    for name, frame in {
+        "player_games": box, "shots": shots, "schedule": pl.concat([schedule, coming])
+    }.items():  # fmt: skip
+        path = folder / "tables" / name / "2026.parquet"
+        path.parent.mkdir(parents=True)
+        frame.write_parquet(path)
+
+
+def test_forecast_drops_players_who_are_out(tmp_path, data):
+    day = START + timedelta(days=2 * DAYS)
+    save(tmp_path, data, day)
+    normal = tonight.forecast(tmp_path, [2026], day, tonight.News(known=True))
+    out = tonight.News(known=True, out=frozenset({"player 11"}))
+    changed = tonight.forecast(tmp_path, [2026], day, out)
+    assert len(normal.players) == 48
+    assert set(normal.players["player_id"]) - set(changed.players["player_id"]) == {11}
+    game = changed.games.filter((pl.col("team_id") == 1) | (pl.col("opponent_id") == 1))
+    assert game.item(0, "edge_talent") != normal.games.filter(
+        pl.col("game_id") == game.item(0, "game_id")
+    ).item(0, "edge_talent")
+    low, high = (normal.player_chance(21, "pts", line) for line in (20.5, 40.5))
+    assert 0 < high < low < 1
+    assert len(list((tmp_path / "models").iterdir())) == 1
+
+
+def test_named_starters_replace_last_games(data):
+    box, _, schedule = data
+    day = START + timedelta(days=2 * DAYS)
+    slate = schedule.tail(3).with_columns(game_date=pl.lit(day))
+    five = frozenset(f"player 1{slot}" for slot in (4, 5, 6, 7, 8))
+    rows = tonight.expected_box(box, slate, day, tonight.News(known=True, starters=five))
+    team = rows.filter((pl.col("team_id") == 1) & pl.col("starter"))
+    assert sorted(team["player_id"]) == [14, 15, 16, 17, 18]
+    assert rows.filter(pl.col("starter")).group_by("team_id").len()["len"].to_list() == [5] * 6
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [("Luka Dončić", "Luka Doncic"), ("Tim Hardaway Jr.", "Tim Hardaway"),
+     ("De'Aaron Fox", "DeAaron Fox"), ("Shai Gilgeous-Alexander", "Shai Gilgeous Alexander"),
+     ("P.J. Washington", "PJ Washington")],
+)  # fmt: skip
+def test_names_match_across_sources(first, second):
+    assert tonight.plain_name(first) == tonight.plain_name(second)
+
+
+def test_features_contain_no_odds(built):
+    allowed = {"x_", "t_", "ou"}
+    names = [c for c in built.games.columns if c[:2] in allowed] + players.feature_names(
+        built.players
+    )
+    assert not [
+        n for n in names if any(w in n for w in ("odds", "price", "book", "line", "spread_"))
+    ]
+    assert set(STATS) == {"pts", "reb", "ast", "fg3m"}

@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from importlib.resources import files
 from typing import Any
 
@@ -203,3 +203,22 @@ def log_poll(
         "INSERT INTO poll_log (job, polled_at, rows, error) VALUES (%s, %s, %s, %s)",
         [job, polled_at, rows, error],
     )
+
+
+def load_news(connection: Connection, day: date, now: datetime) -> tuple[bool, set[str], set[str]]:
+    """Whether the injury feed is fresh, who is ruled out, and who is due to start."""
+    fresh = connection.execute(
+        "SELECT count(*) FROM poll_log WHERE job = 'injuries' AND error IS NULL AND rows > 0 "
+        "AND polled_at > %s",
+        [now - timedelta(hours=3)],
+    ).fetchone()
+    out = connection.execute(
+        "SELECT player FROM injury_history WHERE is_current "
+        "AND lower(coalesce(official_status, status)) IN ('out', 'doubtful', 'suspension')"
+    ).fetchall()
+    starters = connection.execute(
+        "SELECT player FROM lineup_history WHERE is_current AND game_date = %s "
+        "AND role = 'starter'",
+        [day],
+    ).fetchall()
+    return bool(fresh and fresh[0]), {row[0] for row in out}, {row[0] for row in starters}

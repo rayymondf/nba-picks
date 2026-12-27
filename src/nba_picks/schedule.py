@@ -7,10 +7,10 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from nba_picks.config import Settings
+from nba_picks.daily import refresh_and_train
 from nba_picks.odds import collect
 from nba_picks.odds.propline import PropLine
 from nba_picks.odds.the_odds_api import TheOddsApi
-from nba_picks.stats.refresh import refresh_stats
 from nba_picks.storage import database
 
 log = logging.getLogger(__name__)
@@ -53,9 +53,11 @@ def build(settings: Settings) -> BackgroundScheduler:
             minute="2",
         )
 
+    # The source publishes last night's games around 7:30. The afternoon run picks up
+    # late files and corrections before the evening's games.
     scheduler.add_job(
-        lambda: refresh_stats(settings),
-        CronTrigger(hour=8, minute=0, timezone=EASTERN),
+        lambda: refresh_and_train(settings),
+        CronTrigger(hour="8,15", minute=0, timezone=EASTERN),
         id="stats",
         name="stats",
         misfire_grace_time=6 * 3600,

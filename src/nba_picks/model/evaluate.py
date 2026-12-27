@@ -1,0 +1,205 @@
+"""Test the model the way it will be used: train on the past, predict the next month.
+
+There are no free records of old sportsbook lines, so player bets are tested on made-up
+lines around each player's season average. That measures whether the chances are honest
+and better than simple averages. It does not show that they beat a sportsbook.
+"""
+
+import multiprocessing
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+
+import numpy as np
+import polars as pl
+from scipy.stats import norm
+
+from nba_picks.model import games as game_model
+from nba_picks.model import players
+from nba_picks.model.chances import chance_over, fit_spread
+from nba_picks.model.features import STATS, Features, build
+from nba_picks.stats import tables
+
+STEPS = {"pts": 4, "reb": 2, "ast": 2, "fg3m": 1}
+RATED = (
+    pl.col("played")
+    & (pl.col("x_games") >= 15)
+    & (pl.col("x_minutes_recent") >= 15)
+    & pl.col("complete")
+)
+
+
+@dataclass(frozen=True)
+class Result:
+    """Bets scored against what happened. Lower log loss is better."""
+
+    bets: pl.DataFrame
+
+    def summary(self) -> pl.DataFrame:
+        def loss(column: str) -> pl.Expr:
+            chance = pl.col(column).clip(0.001, 0.999)
+            return -(pl.when(pl.col("won")).then(chance.log()).otherwise((1 - chance).log())).mean()
+
+        return (
+            self.bets.group_by("market", maintain_order=True)
+            .agg(
+                pl.len().alias("bets"),
+                loss("model").alias("model"),
+                loss("season_average").alias("season_average"),
+                loss("last_ten").alias("last_ten"),
+            )
+            .with_columns(
+                better_by=1 - pl.col("model") / pl.min_horizontal("season_average", "last_ten")
+            )
+        )
+
+    def calibration(self) -> pl.DataFrame:
+        """In each band of predicted chances, how often the bet won."""
+        return (
+            self.bets.with_columns(band=(pl.col("model") * 10).floor().clip(0, 9).cast(pl.Int32))
+            .group_by("kind", "band")
+            .agg(
+                pl.len().alias("bets"),
+                pl.col("model").mean().alias("predicted"),
+                pl.col("won").mean().alias("happened"),
+            )
+            .with_columns(gap=pl.col("happened") - pl.col("predicted"))
+            .sort("kind", "band")
+        )
+
+
+def months(rows: pl.DataFrame, season: int) -> list[tuple[date, date]]:
+    """The season cut into calendar months."""
+    days = rows.filter(pl.col("season") == season)["game_date"]
+    starts = sorted(set(days.dt.month_start().to_list()))
+    ends = [*starts[1:], date(starts[-1].year + 1, 1, 1)]
+    return list(zip(starts, ends, strict=True))
+
+
+def player_bets(
+    model: players.PlayerModel, train: pl.DataFrame, test: pl.DataFrame
+) -> list[pl.DataFrame]:
+    past = train.filter(RATED)
+    ones = np.ones(len(past))
+    expected = model.predict(test)
+    frames = []
+    for stat in STATS:
+        actual = test[stat].to_numpy()
+        spreads = {
+            name: fit_spread(
+                past[stat].to_numpy().astype(float), past[f"b_{stat}_{name}"].to_numpy(), ones
+            )
+            for name in ("season", "ten")
+        }  # fmt: skip
+        season = test[f"b_{stat}_season"].to_numpy()
+        ten = test[f"b_{stat}_ten"].to_numpy()
+        for shift in (-1, 0, 1):
+            line = np.floor(season) + 0.5 + shift * STEPS[stat]
+            possible = line > 0
+            frames.append(
+                pl.DataFrame(
+                    {
+                        "kind": "player", "market": stat, "season": test["season"],
+                        "game_id": test["game_id"], "player_id": test["player_id"], "line": line,
+                        "expected": expected[stat],
+                        "model": model.chance_over(stat, line, expected),
+                        "season_average": chance_over(line, season, spreads["season"]),
+                        "last_ten": chance_over(line, ten, spreads["ten"]),
+                        "won": actual > line,
+                    }
+                ).filter(pl.Series(possible))
+            )  # fmt: skip
+    return frames
+
+
+def game_bets(train: pl.DataFrame, test: pl.DataFrame) -> list[pl.DataFrame]:
+    """The baseline for games is each team's strength rating, without lineups or rest."""
+    frames = []
+    for market, features, simple, shifts in (
+        ("margin", game_model.MARGIN_FEATURES, ["edge_net"], (-9, -4, 0, 4, 9)),
+        ("total", game_model.TOTAL_FEATURES, ["level_points"], (-12, 0, 12)),
+    ):
+        model = game_model.fit(train, market, features, players.TRAINING_HALF_LIFE_DAYS)
+        rating = game_model.fit(train, market, simple, players.TRAINING_HALF_LIFE_DAYS)
+        flat = train[market].to_numpy().astype(float)
+        for shift in shifts:
+            center = 0 if market == "margin" else round(float(flat[-400:].mean()))
+            line = np.full(len(test), center + shift + (0.0 if shift == 0 and not center else 0.5))
+            frames.append(
+                pl.DataFrame(
+                    {
+                        "kind": "game", "market": market, "season": test["season"],
+                        "game_id": test["game_id"],
+                        "player_id": pl.Series([None] * len(test), dtype=pl.Int64), "line": line,
+                        "expected": model.predict(test),
+                        "model": model.chance_above(line, test),
+                        "season_average": rating.chance_above(line, test),
+                        "last_ten": norm.sf((line - flat.mean()) / flat.std()),
+                        "won": test[market].to_numpy() > line,
+                    }
+                )
+            )  # fmt: skip
+    return frames
+
+
+def add_baselines(rows: pl.DataFrame) -> pl.DataFrame:
+    """Each player's plain season average and last-ten average before the game."""
+    before = pl.col("played").cast(pl.Float64)
+    games = rows.filter(pl.col("played")).sort("game_date").with_columns(before.alias("one"))
+    columns = []
+    for stat in STATS:
+        value = pl.col(stat).cast(pl.Float64)
+        columns += [
+            (value.cum_sum() - value).over("player_id", "season").alias(f"sum_{stat}"),
+            value.shift(1).rolling_mean(10, min_samples=1).over("player_id").alias(f"b_{stat}_ten"),
+        ]
+    games = games.with_columns(
+        *columns, n=pl.int_range(pl.len()).over("player_id", "season")
+    ).with_columns(
+        *[
+            (pl.col(f"sum_{stat}") / pl.col("n")).clip(0.05).alias(f"b_{stat}_season")
+            for stat in STATS
+        ],
+        *[pl.col(f"b_{stat}_ten").clip(0.05) for stat in STATS],
+    )  # fmt: skip
+    keep = [f"b_{stat}_{name}" for stat in STATS for name in ("season", "ten")]
+    return games.select("game_id", "player_id", *keep)
+
+
+def test_seasons(data_dir: Path, first: int, seasons: list[int]) -> Result:
+    known = list(range(first, max(seasons) + 1))
+    box = tables.load(data_dir, "player_games", known).filter(pl.col("complete"))
+    return walk_forward(build(box, tables.load(data_dir, "shots", known)), seasons)
+
+
+def _month(
+    train: pl.DataFrame, test: pl.DataFrame, games: pl.DataFrame, tests: pl.DataFrame
+) -> list[pl.DataFrame]:
+    model = players.train(train)
+    return player_bets(model, train, test) + game_bets(games, tests)
+
+
+def walk_forward(features: Features, seasons: list[int], workers: int = 4) -> Result:
+    """Predict each month of `seasons` with a model trained only on earlier days."""
+    rows = features.players.join(
+        add_baselines(features.players), on=["game_id", "player_id"], how="left"
+    ).filter(pl.col("played"))
+    games = game_model.build(features).filter(pl.col("t_game_number") >= 5)
+    frames: list[pl.DataFrame] = []
+    context = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(workers, mp_context=context) as pool:
+        waiting = []
+        for season in seasons:
+            for start, end in months(rows, season):
+                past, month = pl.col("game_date") < start, pl.col("game_date").is_between(
+                    start, end, closed="left"
+                )  # fmt: skip
+                test, tests = rows.filter(month & RATED), games.filter(month)
+                if len(test) or len(tests):
+                    waiting.append(
+                        pool.submit(_month, rows.filter(past), test, games.filter(past), tests)
+                    )
+        for job in waiting:
+            frames += job.result()
+    return Result(pl.concat(frames))

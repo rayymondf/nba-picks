@@ -1,0 +1,172 @@
+"""Predict a day's games with the newest stats, injuries and lineups."""
+
+import logging
+import pickle
+import unicodedata
+from dataclasses import dataclass
+from datetime import date, timedelta
+from pathlib import Path
+
+import numpy as np
+import polars as pl
+
+from nba_picks.model import games as game_model
+from nba_picks.model import players
+from nba_picks.model.features import STATS, Features, build
+from nba_picks.stats import tables
+
+log = logging.getLogger(__name__)
+ROSTER_DAYS = 21
+SUFFIXES = {"jr", "sr", "ii", "iii", "iv"}
+
+
+def plain_name(name: str) -> str:
+    """Spelling that matches across sources: no accents, punctuation or Jr."""
+    letters = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    words = letters.replace(".", "").replace("'", "").replace("-", " ").split()
+    return " ".join(word for word in words if word not in SUFFIXES)
+
+
+@dataclass(frozen=True)
+class News:
+    """Who cannot play and who starts, by plain name. `known` is false without a feed."""
+
+    known: bool = False
+    out: frozenset[str] = frozenset()
+    starters: frozenset[str] = frozenset()
+
+
+@dataclass(frozen=True)
+class Models:
+    trained_through: date
+    players: players.PlayerModel
+    margin: game_model.Line
+    total: game_model.Line
+
+
+@dataclass(frozen=True)
+class Forecast:
+    """Everything needed to price any bet on the day's games."""
+
+    day: date
+    models: Models
+    players: pl.DataFrame
+    games: pl.DataFrame
+
+    def player_chance(self, player_id: int, stat: str, line: float) -> float:
+        """Chance of going over, if the player plays."""
+        row = self.players.filter(pl.col("player_id") == player_id)
+        expected = {name: row[f"expected_{name}"].to_numpy() for name in ("minutes", *STATS)}
+        return float(self.models.players.chance_over(stat, np.array([line]), expected)[0])
+
+    def home_wins_by_more_than(self, game_id: int, points: float) -> float:
+        row = self.games.filter(pl.col("game_id") == game_id)
+        return float(self.models.margin.chance_above(np.array([points]), row)[0])
+
+    def total_over(self, game_id: int, line: float) -> float:
+        row = self.games.filter(pl.col("game_id") == game_id)
+        return float(self.models.total.chance_above(np.array([line]), row)[0])
+
+
+def train(features: Features) -> Models:
+    games = game_model.build(features).filter(pl.col("t_game_number") >= 5)
+    half_life = players.TRAINING_HALF_LIFE_DAYS
+    return Models(
+        trained_through=features.players["game_date"].max(),  # type: ignore[arg-type]
+        players=players.train(features.players),
+        margin=game_model.fit(games, "margin", game_model.MARGIN_FEATURES, half_life),
+        total=game_model.fit(games, "total", game_model.TOTAL_FEATURES, half_life),
+    )
+
+
+def expected_box(box: pl.DataFrame, schedule: pl.DataFrame, day: date, news: News) -> pl.DataFrame:
+    """Empty box scores for the day's games, listing everyone who may play.
+
+    Without an injury feed, anyone who missed the team's last game is taken to be out.
+    """
+    slate = schedule.filter(pl.col("game_date") == day)
+    sides = pl.concat(
+        [
+            slate.select(
+                "game_id", "season", "season_type", "game_date",
+                team_id=pl.col(own), opponent_id=pl.col(other), is_home=pl.lit(own == "home_id"),
+            )
+            for own, other in (("home_id", "away_id"), ("away_id", "home_id"))
+        ]
+    )  # fmt: skip
+    season = slate["season"].max()
+    past = box.filter((pl.col("game_date") < day) & (pl.col("season") == season))
+    latest = past.group_by("team_id").agg(last_game=pl.col("game_date").max())
+    names = past.group_by("team_id").agg(pl.col("team").last())
+    roster = (
+        past.sort("game_date")
+        .unique("player_id", keep="last")
+        .filter(pl.col("game_date") >= day - timedelta(days=ROSTER_DAYS))
+        .join(latest, on="team_id")
+        .with_columns(plain=pl.col("player_name").map_elements(plain_name, return_dtype=pl.String))
+        .filter(pl.col("plain").is_in(list(news.out)).not_())
+        .filter(pl.lit(news.known) | (pl.col("game_date") == pl.col("last_game")))
+        .select("player_id", "player_name", "position", "team_id", "plain", "starter", "minutes")
+    )
+    listed = roster.filter(pl.col("plain").is_in(list(news.starters)))
+    teams_named = listed.group_by("team_id").len().filter(pl.col("len") == 5)["team_id"].to_list()
+    roster = roster.with_columns(
+        starter=pl.when(pl.col("team_id").is_in(teams_named))
+        .then(pl.col("plain").is_in(list(news.starters)))
+        .otherwise(pl.col("starter"))
+    ).drop("plain", "minutes")
+    rows = (
+        sides.join(roster, on="team_id")
+        .join(names, on="team_id")
+        .join(names.rename({"team_id": "opponent_id", "team": "opponent"}), on="opponent_id")
+        .with_columns(
+            did_not_play=pl.lit(False), reason=pl.lit("COACH'S DECISION"), complete=pl.lit(True)
+        )
+    )
+    empty = [name for name in box.columns if name not in rows.columns]
+    return rows.with_columns([pl.lit(0).cast(box.schema[c]).alias(c) for c in empty]).select(
+        [pl.col(c).cast(box.schema[c]) for c in box.columns]
+    )
+
+
+def forecast(data_dir: Path, seasons: list[int], day: date, news: News) -> Forecast:
+    box = tables.load(data_dir, "player_games", seasons).filter(
+        pl.col("complete") & (pl.col("game_date") < day)
+    )
+    shots = tables.load(data_dir, "shots", seasons).filter(pl.col("game_date") < day)
+    schedule = tables.load(data_dir, "schedule", seasons)
+    coming = expected_box(box, schedule, day, news)
+    if coming.is_empty():
+        raise ValueError(f"no NBA games on {day}")
+    features = build(pl.concat([box, coming]), shots)
+    past = Features(
+        features.players.filter(pl.col("game_date") < day),
+        features.games.filter(pl.col("game_date") < day),
+    )
+    newest: date = box["game_date"].max()  # type: ignore[assignment]
+    models = _saved_or_trained(data_dir / "models" / f"{newest}.pkl", past)
+    rows = features.players.filter(pl.col("game_date") == day)
+    expected = models.players.predict(rows)
+    return Forecast(
+        day=day,
+        models=models,
+        players=rows.with_columns(
+            [pl.Series(f"expected_{name}", values) for name, values in expected.items()]
+        ),
+        games=game_model.build(features).filter(pl.col("game_date") == day),
+    )
+
+
+def _saved_or_trained(path: Path, past: Features) -> Models:
+    """Training takes under a minute, so it is done once for each day of new results."""
+    if path.exists():
+        saved: Models = pickle.loads(path.read_bytes())
+        if saved.players.features == players.feature_names(past.players):
+            return saved
+    models = train(past)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    for old in path.parent.glob("*.pkl"):
+        old.unlink()
+    path.write_bytes(pickle.dumps(models))
+    log.info("trained on games through %s", models.trained_through)
+    return models

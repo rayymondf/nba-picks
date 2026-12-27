@@ -18,6 +18,8 @@ Rules:
 - Exclude rows where `complete` is false.
 - Compare every model with a simple baseline, such as a player's recent average.
   Keep added complexity only if it beats the baseline on unseen games.
+- Recent games count more. How much is measured on validation seasons, not guessed.
+- A group of factors stays only if removing it makes unseen predictions worse.
 - Pull small samples toward the league average.
 - Choose settings on validation seasons. The newest completed season is the final
   test and is scored once per model version; record each use in docs/EXPERIMENTS.md.
