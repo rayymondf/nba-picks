@@ -456,7 +456,7 @@ One small network for minutes and all four stats, 256 and 64 cells, written in N
 
 Alone it is no better than the trees, but it errs on other games. Nine versions of the network were
 compared and all nine helped at a share of 20 to 35%. The one above, at 25%, was then checked once on
-the latest 45 days, which had not been looked at: **+0.067% ± 0.026**. **Added** in version 2.6. The
+the latest 45 days, which had not been looked at: **+0.067% ± 0.026**. **Added** in version 2.7. The
 finished version was then trained again on all five stretches: **+0.062% ± 0.014**, better on every
 one of them and for every stat. The nightly training may now change its share.
 
@@ -465,6 +465,56 @@ one of them and for every stat. The nightly training may now change its share.
 Each player's forecast was corrected by how far our last forecasts for him were off, with 9 settings
 each for minutes and for the stats. Minutes: -0.08% to +0.02%. Stats: -1.4% to +0.02%. **Left out.** The
 model already follows his form.
+
+### More information about minutes
+
+Smaller squared misses in minutes, on the four past stretches. Each group was added to the factors and
+trained again. Retraining alone moves these numbers by about 0.1%.
+
+| Added | Result |
+| --- | --- |
+| Minutes of his last three games, middle and extremes of the last ten | -0.12% ± 0.11 |
+| How long he has had tonight's role, and his minutes in it | -0.06% ± 0.12 |
+| Foul trouble | +0.02% ± 0.12 |
+| Minutes in close games and in blowouts | +0.10% ± 0.12 |
+| How many players the coach uses | -0.01% ± 0.11 |
+| Days until the next game | -0.06% ± 0.11 |
+| His place among those available, six numbers | +0.45% ± 0.13, but none of the six by itself |
+| Pulling each team's forecast 30% of the way to 240 minutes | +0.36% ± 0.12 |
+
+The last one is real for minutes, but moved the stats by 0.00% ± 0.01. **All left out.**
+
+### Stats that start from tonight's minutes
+
+The better minutes above did nothing for the stats, which showed the real problem: the stats started from
+a player's usual minutes and never saw the minutes forecast. Now they start from it. In training, each
+past game's minutes come from a model that did not see that game, otherwise the stats trust them too much.
+
+| Change, with two sets of trees | Four past stretches |
+| --- | --- |
+| Start from the minutes forecast, 5 parts | **+0.127% ± 0.033** |
+| Keep the old start, minutes as one more factor | +0.093% ± 0.026 |
+
+Then the finished version 2.7, with the network, was compared with version 2.5. The last column was not
+looked at while choosing.
+
+| Stats | Together | Four stretches: winter 2025, winter 2026, spring 2026, latest 45 days |
+| --- | --- | --- |
+| Points, rebounds, assists, threes | **+0.188% ± 0.034** | +0.11%, +0.16%, +0.45%, +0.18% |
+| Combined stats | **+0.252% ± 0.049** | +0.20%, +0.16%, +0.66%, +0.23% |
+| Steals, blocks, turnovers | **+0.153% ± 0.028** | +0.19%, +0.03%, +0.53%, +0.06% |
+
+Every stat gained. The chances stay honest: over 254,907 of them, the largest gap in ten bands is 1.1
+points. All the hours of nightly training so far gave about 0.05%. **Added** in version 2.7.
+
+### Learning how far to trust ourselves
+
+The share of our disagreement with the sportsbooks that proves right was fixed at 39%. It is now learned
+from every graded player line, for each stat. On the 33 days of past prices, going day by day and using
+only earlier days, learning did as well as the fixed 39% (difference 0.0000 ± 0.0001 at closing prices).
+That is expected, as 39% came from the same prices. It is meant for what those prices did not cover:
+threes, combined stats, steals, blocks and turnovers. At closing prices the share was 50% ± 11 for
+rebounds, 40% ± 10 for points and 28% ± 11 for assists.
 
 ## Nightly training
 
@@ -479,6 +529,13 @@ steals, blocks, turnovers, team totals, winners and spreads are searched too, at
 | 2026-12-27, 6:05 to 11:11 AM, app 2.4, points to threes | 83 | 1 | +0.053%, then +0.025% ± 0.015 on the latest games | 3.3 |
 | The same night, steals, blocks, turnovers | 148 | 1 | +0.077%, then +0.044% ± 0.019 on the latest games | 3.2 |
 | The same night, team totals, winners, spreads | 100 | 0 | +0.114% ± 0.035, then +0.015% on other games | 3.1 |
+
+| 2026-12-27, 11:20 AM to 2:46 PM, app 2.5, points to threes | 54 | 0, stopped early | +0.019% ± 0.004, never got its second test | 3.3 |
+| The same day, steals, blocks, turnovers | 40 | 0, stopped at 12:55 PM | +0.022% ± 0.006, never got its second test | 3.3 |
+| The same day, team totals, winners, spreads | 100 | 0 | +0.065% ± 0.023 | 3.3 |
+
+The second training stopped because the computer ran out of memory while it was in use. Since version 2.7
+a test waits two minutes and tries again, and each test needs less memory.
 
 What the winners changed: a fourth set of trees and more detailed trees for points, rebounds, assists and
 threes. Steals, blocks and turnovers went from one set of trees to four, and look further back. Both are

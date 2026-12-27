@@ -1,6 +1,6 @@
 # Architecture
 
-Version 2.6, written 2026-12-27.
+Version 2.7, written 2026-12-27.
 
 ## In short
 

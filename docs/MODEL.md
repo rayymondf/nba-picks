@@ -1,6 +1,6 @@
 # The model and the rating rules
 
-Model 4 and rules 3, written 2026-12-27. Test results are in `EXPERIMENTS.md`.
+Model 6 and rules 4, written 2026-12-27. Test results are in `EXPERIMENTS.md`.
 
 ## In short
 
@@ -15,8 +15,8 @@ what a bet pays.
    Recent games count more. How quickly old games fade was measured, not guessed.
 2. **Factors.** 162 numbers for each player and game, using only what was known before it.
 3. **Expected minutes.** First, because everything else depends on them.
-4. **Expected stats.** The player's usual rate over his usual minutes, then corrected by the
-   model for tonight's circumstances.
+4. **Expected stats.** The player's usual rate over the minutes expected tonight, then corrected
+   by the model for tonight's circumstances.
 5. **Spread of results.** How far such players land from their average, including foul trouble
    and blowouts. This turns "24.1 points expected" into "58% to go over 21.5".
 6. **Combined stats.** Points + rebounds and the like add up the expected values and have
@@ -85,8 +85,12 @@ touching any code.
 
 It knows something the prices do not, but less than it believes. That is why the app shows two
 returns. **Our estimate** uses our own chance; the score and ranking come from it. **Realistic
-return** keeps only 39% of our disagreement with the sportsbooks; it holds weak bets back and sets
-the stake. Neither changes our chance.
+return** keeps only the share of our disagreement with the sportsbooks that has proved right; it
+holds weak bets back and sets the stake. Neither changes our chance.
+
+That share started at 39%, from past prices. Since version 2.7 the app keeps learning it, for each
+stat apart, from every graded player line of the night and not only from the picks. It moves slowly:
+lines of one game count as linked, and a stat with few results stays close to the others.
 
 There is one model for all sportsbooks. A player's chance of scoring 25 does not depend on the
 app you bet in, and settings for each sportsbook did no better on unseen weeks. What differs is
@@ -107,7 +111,7 @@ influence the judgment of a bet.
 | Supporting factors | At least two in favour and no major one against |
 | Expected value | At least +3% (parlays +5%) at the chosen book |
 | Cautious expected value | Zero or better |
-| Realistic value | Zero or better after keeping 39% of our disagreement with the sportsbooks |
+| Realistic value | Zero or better after keeping the learned share of our disagreement with the sportsbooks |
 | Chance of winning | At least 40% |
 | Price | Under 5 minutes old, quoted by two or more books, and priced on both sides somewhere |
 | Player | Not questionable, doubtful or out; 15+ games; 15+ projected minutes; not the first game after 17 or more days out |
@@ -134,7 +138,7 @@ of Kelly on the realistic chance, at most 1% of the bankroll.
 
 The rules stay locked while picks are tracked, so the record means something. The 39% was
 measured on 6,881 real lines with version 2 of the model. Version 3 gave 36% ± 10 at closing
-prices and 52% ± 9 at opening prices, so the cautious value was kept.
+prices and 52% ± 9 at opening prices, so the app starts from the cautious value.
 
 ## Known weak spots
 

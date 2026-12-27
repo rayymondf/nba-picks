@@ -331,9 +331,12 @@ def test_the_network_has_its_say(built):
     assert without.network is None and mixed.network is not None
     before, after = without.predict(rows), mixed.predict(rows)
     factor = mixed.network.corrections(rows.select(mixed.features).to_numpy())[1]["pts"]
-    network = players.starting_point(rows, "pts") * factor
-    assert after["pts"] == pytest.approx(0.75 * before["pts"] + 0.25 * network)
-    assert after["stl"] == pytest.approx(before["stl"])
+    # Both also start from their own minutes.
+    per_minute = 0.75 * before["pts"] / before["minutes"] + 0.25 * rows["x_pts_rate"] * factor
+    assert after["pts"] == pytest.approx((per_minute * after["minutes"]).to_numpy(), rel=1e-6)
+    # The network leaves steals alone, apart from the minutes they start from.
+    steals = before["stl"] / before["minutes"] * after["minutes"]
+    assert after["stl"] == pytest.approx(steals)
 
 
 def test_small_stats_can_be_left_out(built):

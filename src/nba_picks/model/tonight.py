@@ -12,10 +12,11 @@ from typing import Any
 import numpy as np
 import polars as pl
 
+from nba_picks import VERSION
 from nba_picks.model import factors, players
 from nba_picks.model import games as game_model
 from nba_picks.model import recipe as recipes
-from nba_picks.model.features import ALL_STATS, DOUBLES, Features, build
+from nba_picks.model.features import ALL_STATS, Features, build
 from nba_picks.model.history import Floats
 from nba_picks.model.recipe import Recipe
 from nba_picks.stats import matchups, tables
@@ -50,6 +51,7 @@ class Models:
     margin: game_model.Line
     total: game_model.Line
     recipe: Recipe
+    app: str = VERSION  # the version of the app that trained them
     halves: list["Models"] = field(default_factory=list)
 
 
@@ -223,16 +225,13 @@ def forecast(
 
 
 def _saved_or_trained(path: Path, past: Features, recipe: Recipe) -> Models:
-    """Train again only for new results or a new recipe. It takes about a minute."""
+    """Train again only for new results, a new recipe or a new version of the app."""
     if path.exists():
         saved: Models = pickle.loads(path.read_bytes())
         if (
-            getattr(saved, "recipe", None) == recipe
-            and saved.players.features == players.feature_names(past.players)
-            and {*saved.total.features, *recipe.total.without} == set(game_model.TOTAL_FEATURES)
+            getattr(saved, "app", None) == VERSION
+            and saved.recipe == recipe
             and len(saved.halves) == HALVES
-            and hasattr(saved.players, "network")
-            and set(ALL_STATS) <= {*saved.players.spreads, *DOUBLES}
         ):
             return saved
     models = train(past, recipe)

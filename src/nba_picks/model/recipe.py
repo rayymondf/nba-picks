@@ -104,7 +104,7 @@ def from_dict(saved: dict[str, Any]) -> Recipe:
     )  # fmt: skip
     if "network_share" in saved["main"]:
         return recipe
-    # Saved before version 2.6. What it learned about the trees still holds next to the network.
+    # Saved before version 2.7. What it learned about the trees still holds next to the network.
     mixed = replace(recipe.main, network_share=Recipe().main.network_share)
     return replace(recipe, main=mixed, version=recipe.next())
 

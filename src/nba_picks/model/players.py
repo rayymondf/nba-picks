@@ -18,7 +18,7 @@ from nba_picks.model.chances import (
 from nba_picks.model.features import COMBOS, DOUBLES, SMALL_STATS, STATS
 from nba_picks.model.history import Floats
 from nba_picks.model.network import Network, fit_network
-from nba_picks.model.recipe import Blend, Recipe
+from nba_picks.model.recipe import Blend, Recipe, Trees
 
 # What every set of trees shares. The rest comes from the recipe.
 SETTINGS = {
@@ -35,6 +35,7 @@ MIN_GAMES = 5
 SIMPLE_RIDGE = 300.0
 # Players who were questionable that day but played got this many minutes less than forecast.
 DOUBTED_MINUTES = 0.5
+PARTS = 5  # past games are split in this many parts to forecast each from the others
 
 
 @dataclass(frozen=True)
@@ -91,7 +92,7 @@ class PlayerModel:
             correction = _blend(boosters, self.simple[stat], self.simple_share[stat], x)
             if stat in factors:
                 correction = _mix(correction, factors[stat], self.network_share)
-            expected[stat] = starting_point(rows, stat) * correction
+            expected[stat] = starting_point(rows, stat, expected["minutes"]) * correction
         if "fg3m" in expected:
             expected["fg3m"] = expected["fg3m"] * self._guarded(rows)
         if "doubted" in rows.columns:
@@ -152,15 +153,40 @@ def _mix(ours: Floats, network: Floats, share: float) -> Floats:
     return (1 - share) * ours + share * network
 
 
-def starting_point(rows: pl.DataFrame, stat: str) -> Floats:
-    """The player's usual rate over his usual minutes. The model learns corrections to it."""
-    product = rows[f"x_{stat}_rate"] * rows["x_minutes_in_role"]
-    result: Floats = np.maximum(product.to_numpy(), 0.02)
+def starting_point(rows: pl.DataFrame, stat: str, minutes: Floats) -> Floats:
+    """The player's usual rate over tonight's minutes. The model learns corrections to it."""
+    result: Floats = np.maximum(rows[f"x_{stat}_rate"].to_numpy() * minutes, 0.02)
     return result
 
 
 def feature_names(rows: pl.DataFrame) -> list[str]:
     return [name for name in rows.columns if name.startswith("x_")]
+
+
+def _honest_minutes(
+    rows: pl.DataFrame, x: Floats, weights: Floats, sets: tuple[Trees, ...], threads: int
+) -> Floats:
+    """Expected minutes for past games, each from a model that did not see that game.
+
+    The stats start from these. A forecast for a game the model has seen is too good, and
+    the stats would learn to trust the minutes more than they can on a new night.
+    """
+    part = rows["game_id"].rank("dense").to_numpy() % PARTS
+    played, usual = rows["minutes"].to_numpy(), rows["x_minutes_in_role"].to_numpy()
+    shared = {**SETTINGS, "objective": "regression", "num_threads": threads}
+    result = np.zeros(len(rows))
+    for each in range(PARTS):
+        here = part == each
+        rest = lgb.Dataset(
+            x[~here], played[~here] - usual[~here], weight=weights[~here],
+            params={"max_bin": SETTINGS["max_bin"], "feature_pre_filter": False, "verbosity": -1},
+        )  # fmt: skip
+        boosters = [
+            lgb.train({**shared, **trees.settings(), "seed": seed}, rest, trees.rounds)
+            for seed, trees in enumerate(sets, start=FIRST_SEED)
+        ]
+        result[here] = usual[here] + _raw(boosters, x[here])
+    return np.clip(result, 1, 46)
 
 
 def recency_weights(rows: pl.DataFrame, half_life_days: float) -> Floats:
@@ -202,12 +228,14 @@ def train(
 
     played, usual = rows["minutes"].to_numpy(), rows["x_minutes_in_role"].to_numpy()
     minutes = fit(played, usual, "regression", recipe.main)
+    honest = _honest_minutes(rows, x, weights, recipe.main.trees[-2:], threads)
     share, network = recipe.main.network_share, None
     more, factors = np.zeros(len(x)), dict[str, Floats]()
     main = [stat for stat in blends if stat in STATS]
     if share and main:
         actual_and_start = {
-            stat: (rows[stat].to_numpy().astype(float), starting_point(rows, stat)) for stat in main
+            stat: (rows[stat].to_numpy().astype(float), starting_point(rows, stat, honest))
+            for stat in main
         }
         network = fit_network(x, played - usual, actual_and_start, weights)
         more, factors = network.corrections(x)
@@ -220,7 +248,7 @@ def train(
     stats, simple, spreads = {}, {}, {}
     results: dict[str, tuple[Floats, Floats]] = {}
     for stat, blend in blends.items():
-        actual, start = rows[stat].to_numpy().astype(float), starting_point(rows, stat)
+        actual, start = rows[stat].to_numpy().astype(float), starting_point(rows, stat, honest)
         stats[stat] = fit(actual, np.log(start), "poisson", blend)
         simple[stat] = fit_simple(x, actual, start, ages[blend])
         correction = _blend(stats[stat], simple[stat], blend.simple_share, x)
