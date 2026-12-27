@@ -16,11 +16,21 @@ from nba_picks.storage.database import Connection, stamp, transaction
 CLOSE_WINDOW = timedelta(minutes=30)
 
 
-def grade(connection: Connection, box: pl.DataFrame, now: datetime) -> int:
-    """Grade every pick whose game is in the box scores. Returns how many were settled."""
+# Results from the night itself, and the league's own corrections, are checked again this long.
+RECHECK = timedelta(days=3)
+
+
+def grade(connection: Connection, box: pl.DataFrame, now: datetime, early: bool = False) -> int:
+    """Grade every pick whose game is in the box scores. Returns how many were settled.
+
+    An `early` box may not name everyone, so a missing player waits for the full box scores.
+    Those also correct what was settled in the last few days.
+    """
     cursor = connection.execute(
         "SELECT id, game_id, market, side, line, player_id, commence_time, source, region, "
-        "event_id, feed_player, book FROM picks WHERE graded_at IS NULL"
+        "event_id, feed_player, book, graded_at, actual, result FROM picks "
+        "WHERE graded_at IS NULL OR (NOT ? AND commence_time > ?)",
+        [early, stamp(now - RECHECK)],
     )
     names = [column[0] for column in cursor.description]
     open_picks = [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]
@@ -38,6 +48,15 @@ def grade(connection: Connection, box: pl.DataFrame, now: datetime) -> int:
             if rows is None:
                 continue
             actual, result = settle(pick, rows)
+            if early and result == "void":
+                continue
+            if pick["graded_at"]:
+                if (actual, result) != (pick["actual"], pick["result"]):
+                    connection.execute(
+                        "UPDATE picks SET actual = ?, result = ? WHERE id = ?",
+                        [actual, result, pick["id"]],
+                    )
+                continue
             line, price, chance = closing(connection, pick)
             connection.execute(
                 "UPDATE picks SET graded_at = ?, actual = ?, result = ?, closing_line = ?, "

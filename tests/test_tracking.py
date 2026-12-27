@@ -22,6 +22,7 @@ from nba_picks.tracking.forecasts import grade_forecasts, log_forecasts, morning
 from nba_picks.tracking.grade import closing, grade, settle
 from nba_picks.tracking.log import log_picks
 from nba_picks.tracking.record import distinct, load, report, summarise
+from nba_picks.tracking.tonight import Finals, final_box
 
 
 def TestClient(app, **options):  # noqa: N802
@@ -179,6 +180,69 @@ def test_grading_waits_for_the_box_score(connection, forecast, monkeypatch):
     assert records["All recommended picks"].picks == 1  # two books, one bet
     assert records["fanduel"].picks == records["betmgm"].picks == 1
     assert "too early" in records["All recommended picks"].verdict
+
+
+def night(star, points=30, status="final", missing=()):
+    """What the price feed says about the star's game, which his team won 100 to 90."""
+    line = {"minutes": 35, "points": points, "rebounds": 5, "assists": 5, "threes": 2,
+            "steals": 1, "blocks": 0, "turnovers": 2}  # fmt: skip
+    people = {star["player_name"]: line, "Somebody Else": line | {"points": 190 - points}}
+    return {"status": status, "home_score": 100, "away_score": 90, "stats": [
+        {"player_name": name, "stat_type": stat, "stat_value": float(value)}
+        for name, stats in people.items() if name not in missing
+        for stat, value in stats.items()
+    ]}  # fmt: skip
+
+
+class Feed:
+    def __init__(self, *replies):
+        self.replies, self.asked = list(replies), 0
+
+    def result(self, event_id):
+        self.asked += 1
+        return self.replies.pop(0)
+
+
+def test_picks_are_settled_the_same_night_and_corrected_in_the_morning(
+    connection, forecast, monkeypatch
+):
+    monkeypatch.setattr("nba_picks.rating.score.MAX_MARKET_GAP", 1.0)
+    monkeypatch.setattr("nba_picks.rating.score.FACTOR", 0.0)
+    star = offer_star(connection, forecast)
+    log_day(connection, forecast)
+    feed = Feed(night(star, status="in_progress"), night(star))
+    finals = Finals(feed)
+    assert finals.check(connection, TIP + timedelta(hours=1)) == 0
+    assert feed.asked == 0  # it cannot be over yet
+    later = TIP + timedelta(hours=2, minutes=30)
+    assert finals.check(connection, later) == 0
+    assert finals.check(connection, later) == 1
+    assert finals.check(connection, later) == 0
+    assert feed.asked == 2
+    assert set(tracked(connection, "actual, result")) == {(30.0, "won")}
+    # The full box score says 24.
+    assert grade(connection, finished(star, forecast), later + timedelta(hours=9)) == 0
+    assert set(tracked(connection, "actual, result")) == {(24.0, "won")}
+
+
+def test_a_player_missing_tonight_waits_for_the_full_box_score(connection, forecast, monkeypatch):
+    monkeypatch.setattr("nba_picks.rating.score.MAX_MARKET_GAP", 1.0)
+    monkeypatch.setattr("nba_picks.rating.score.FACTOR", 0.0)
+    star = offer_star(connection, forecast)
+    log_day(connection, forecast)
+    box = BOX.with_columns(game_id=pl.lit(star["game_id"]))
+    assert grade(connection, box, NOW, early=True) == 0
+    assert set(tracked(connection, "result")) == {(None,)}
+    assert grade(connection, box, NOW) > 0
+    assert set(tracked(connection, "result")) == {("void",)}
+
+
+def test_a_result_must_add_up():
+    star = {"player_name": "Al Star"}
+    people = {"al star": 7}
+    assert final_box(night(star, missing=("Somebody Else",)), 1, people) is None
+    box = final_box(night(star), 1, people)
+    assert box.select("player_id", "pts", "team_score").rows() == [(7, 30.0, 100)]
 
 
 def table(rows):

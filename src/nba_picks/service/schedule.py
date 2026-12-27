@@ -3,7 +3,7 @@
 import logging
 import re
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -11,13 +11,14 @@ from apscheduler.triggers.cron import CronTrigger
 
 from nba_picks import collect
 from nba_picks.config import Settings
-from nba_picks.daily import days_behind, refresh_and_grade
+from nba_picks.daily import days_behind, news_published, refresh_and_grade
 from nba_picks.odds.propline import PropLine
 from nba_picks.odds.the_odds_api import TheOddsApi
 from nba_picks.service import control
 from nba_picks.service.live import Live
 from nba_picks.service.trainer import Trainer
 from nba_picks.storage import database
+from nba_picks.tracking.tonight import Finals
 
 log = logging.getLogger(__name__)
 EASTERN = "America/New_York"
@@ -48,7 +49,7 @@ def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundSchedul
 
         scheduler.add_job(run, CronTrigger(timezone=EASTERN, **when), id=name, name=name)
 
-    # PropLine allows 1,000 requests a day. These three jobs use about 620. A pick needs a
+    # PropLine allows 1,000 requests a day, and all jobs together use about 660. A pick needs a
     # price under five minutes old. Injuries come a minute before the prices, so that late
     # news is in the forecast when the bets are rated.
     def prices(connection: database.Connection) -> None:
@@ -69,22 +70,31 @@ def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundSchedul
             minute="2",
         )
 
-    # The source publishes last night's games once a day, around 7:30. Asking until they
-    # are there gets them within minutes. The afternoon run picks up late corrections.
+    # A game's bets are settled minutes after it ends. This takes about 50 requests a day.
+    finals = Finals(propline)
+    every(
+        lambda c: finals.check(c, datetime.now(UTC)),
+        "final scores",
+        hour="0-3,13-23",
+        minute="5/10",
+    )
+
+    # The source publishes last night's games once a day, around 7:30. Asking every other
+    # minute gets them right away. The afternoon run picks up late corrections.
     def stats() -> None:
         refresh_and_grade(settings)
         live.refresh()
 
     def wait_for_stats() -> None:
-        if days_behind(settings):
+        if days_behind(settings) and news_published(settings):
             stats()
 
     scheduler.add_job(
         wait_for_stats,
-        CronTrigger(hour="6-12", minute="*/20", timezone=EASTERN),
+        CronTrigger(hour="6-12", minute="*/2", timezone=EASTERN),
         id="new results",
         name="new results",
-        misfire_grace_time=1200,
+        misfire_grace_time=100,
     )
     scheduler.add_job(
         stats,

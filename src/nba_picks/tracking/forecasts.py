@@ -20,6 +20,7 @@ from nba_picks.rating.board import Board
 from nba_picks.rating.judge import STAT_OF
 from nba_picks.rating.picks import Pick
 from nba_picks.storage.database import Connection, stamp, transaction
+from nba_picks.tracking.grade import RECHECK
 from nba_picks.tracking.log import VERSION
 
 
@@ -61,10 +62,17 @@ def log_forecasts(
     return len(rows)
 
 
-def grade_forecasts(connection: Connection, box: pl.DataFrame, now: datetime) -> int:
-    """Fill in what happened, for every game that is now in the box scores."""
+def grade_forecasts(
+    connection: Connection, box: pl.DataFrame, now: datetime, early: bool = False
+) -> int:
+    """Fill in what happened, for every game that is now in the box scores.
+
+    Works like `grade`: an early box settles only who is in it, and the full one corrects it.
+    """
     waiting = connection.execute(
-        "SELECT day, game_id, player_id, market FROM forecasts WHERE graded_at IS NULL"
+        "SELECT day, game_id, player_id, market, graded_at, actual FROM forecasts "
+        "WHERE graded_at IS NULL OR (NOT ? AND commence_time > ?)",
+        [early, stamp(now - RECHECK)],
     ).fetchall()
     finished = set(box["game_id"].to_list())
     played = with_combos(box.filter(pl.col("minutes") > 0))
@@ -74,19 +82,22 @@ def grade_forecasts(connection: Connection, box: pl.DataFrame, now: datetime) ->
             "game_id", "player_id", *STAT_OF.values()
         ).iter_rows()
     }
-    rows = []
-    for day, game, player, market in waiting:
-        if game in finished:
-            result = results.get((game, player))
-            actual = None if result is None else float(result[STAT_OF[Market(market)]])
+    rows, new = [], 0
+    for day, game, player, market, graded, before in waiting:
+        result = results.get((game, player))
+        if game not in finished or (early and result is None):
+            continue
+        actual = None if result is None else float(result[STAT_OF[Market(market)]])
+        if graded is None or actual != before:
             rows.append([actual, stamp(now), day, game, player, market])
+            new += graded is None
     with transaction(connection):
         connection.executemany(
             "UPDATE forecasts SET actual = ?, graded_at = ? "
             "WHERE day = ? AND game_id = ? AND player_id = ? AND market = ?",
             rows,
         )
-    return len(rows)
+    return new
 
 
 @dataclass(frozen=True)

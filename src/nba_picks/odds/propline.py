@@ -73,6 +73,10 @@ class PropLine:
     def parse(self, payload: Any) -> Poll:
         return parse_odds(payload)
 
+    def result(self, event_id: str) -> Any:
+        """The score, and every player's numbers once the game is over."""
+        return self._get(f"events/{event_id}/stats")
+
     def injuries(self) -> list[InjuryStatus]:
         return [
             InjuryStatus(

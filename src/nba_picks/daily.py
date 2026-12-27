@@ -5,11 +5,12 @@ import sqlite3
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
+import httpx
 import polars as pl
 
 from nba_picks.config import Settings
 from nba_picks.model.tonight import Forecast, News, forecast
-from nba_picks.stats import quality, tables
+from nba_picks.stats import hoopr, quality, tables
 from nba_picks.stats.hoopr import current_season
 from nba_picks.stats.names import plain_name
 from nba_picks.stats.refresh import refresh_stats
@@ -73,6 +74,16 @@ def days_behind(settings: Settings) -> int:
         return 1
     schedule = tables.load(settings.data_dir, "schedule", [current_season(day)])
     return quality.stale_days(schedule, day)
+
+
+def news_published(settings: Settings) -> bool:
+    """Whether the box scores changed at the source. If it cannot say, try again later."""
+    try:
+        with hoopr.client() as client:
+            return hoopr.has_news(client, settings.data_dir, current_season(today()))
+    except httpx.HTTPError as error:
+        log.warning("could not ask for new box scores: %s", type(error).__name__)
+        return False
 
 
 def refresh_and_grade(settings: Settings) -> None:

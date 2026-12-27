@@ -1,10 +1,11 @@
 from datetime import date
 
+import httpx
 import polars as pl
 import pytest
 
 from nba_picks.stats import quality, tables
-from nba_picks.stats.hoopr import current_season
+from nba_picks.stats.hoopr import current_season, has_news, raw_path
 
 TODAY = date(2026, 12, 26)
 
@@ -166,3 +167,16 @@ def test_threes_in_files_that_do_not_label_them(shot, expected):
     miss = {"points_attempted": None, "is_made_shot": False, "score_value": 0}
     plays = raw_plays(**{**miss, **shot}).with_columns(pl.col("points_attempted").cast(pl.Int32))
     assert tables.build_shots(plays).item(0, "is_three") is expected
+
+
+def test_new_box_scores_are_noticed_by_their_label(tmp_path):
+    server = httpx.Client(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, headers={"etag": "b"}))
+    )
+    assert has_news(server, tmp_path, 2026)  # nothing fetched yet
+    saved = raw_path(tmp_path, "schedule", 2026).with_suffix(".json")
+    saved.parent.mkdir(parents=True)
+    saved.write_text('{"etag": "a"}')
+    assert has_news(server, tmp_path, 2026)
+    saved.write_text('{"etag": "b"}')
+    assert not has_news(server, tmp_path, 2026)

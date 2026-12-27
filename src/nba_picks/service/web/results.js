@@ -28,8 +28,8 @@ function night(day, accuracy) {
 function forecasts(results) {
   const { total } = results;
   if (!total) {
-    return h("section", { class: "card hero-card" }, h("h2", {}, "The first results arrive tomorrow morning"),
-      h("p", {}, `${results.waiting} forecasts are saved and waiting for their games to finish. Each morning they are compared with the box scores here.`));
+    return h("section", { class: "card hero-card" }, h("h2", {}, "No results yet"),
+      h("p", {}, `${results.waiting} forecasts are saved and waiting for their games to finish. They are checked here within minutes of the final whistle.`));
   }
   const days = Object.entries(results.days);
   const [lastDay, last] = days[days.length - 1];
@@ -76,5 +76,5 @@ export async function resultsScreen(status) {
           fact("Return at equal stakes", range(each.roi, each.roi_error)), fact("Return at the closing price", range(each.closing_value, each.closing_value_error)),
           fact("Took a better price than the close", each.beat_close === null ? "Not yet" : percent(each.beat_close)), fact("Ties and cancelled", each.ties_and_voids))))),
     notice("plain", "info", "Forecasts and picks are saved only while the app is running. Keep it open on game days until the last tip-off."));
-  return { title: "Results", subtitle: "Saved before tip-off, checked against the box scores each morning", content };
+  return { title: "Results", subtitle: "Saved before tip-off, checked when the game ends", content };
 }

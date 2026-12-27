@@ -51,6 +51,7 @@ def download(client: httpx.Client, data_dir: Path, dataset: str, season: int) ->
     digest = hashlib.sha256()
     with client.stream("GET", url) as response:
         response.raise_for_status()
+        edition = response.headers.get("etag")
         with temporary.open("wb") as out:
             for chunk in response.iter_bytes():
                 out.write(chunk)
@@ -64,6 +65,7 @@ def download(client: httpx.Client, data_dir: Path, dataset: str, season: int) ->
         json.dumps(
             {
                 "url": url,
+                "etag": edition,
                 "fetched_at": datetime.now(UTC).isoformat(),
                 "sha256": digest.hexdigest(),
                 "rows": rows,
@@ -73,6 +75,21 @@ def download(client: httpx.Client, data_dir: Path, dataset: str, season: int) ->
     )
     log.info("downloaded %s %s (%s rows)", dataset, season, rows)
     return path
+
+
+def has_news(client: httpx.Client, data_dir: Path, season: int) -> bool:
+    """Whether the season's files were published again since we last fetched them.
+
+    The schedule is the last of the three to appear. This asks for its label only, which is
+    light enough to do every other minute.
+    """
+    saved = raw_path(data_dir, "schedule", season).with_suffix(".json")
+    if not saved.exists():
+        return True
+    response = client.head(f"{BASE_URL}/{DATASETS['schedule'].format(season=season)}")
+    response.raise_for_status()
+    label = response.headers.get("etag")
+    return label is None or label != json.loads(saved.read_text()).get("etag")
 
 
 def update(data_dir: Path, seasons: list[int], current: int) -> None:

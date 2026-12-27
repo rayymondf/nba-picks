@@ -52,7 +52,7 @@ export async function modelScreen() {
         button("filled", model.running ? "Training now" : "Train now", () => start("train", "Training started. It runs quietly in the background."), "model_training"),
         button("tonal", "Check for new results", () => start("stats", "Checking for new results."), "refresh"))),
     h("section", { class: "card" }, h("h2", {}, "How up to date it is"), h("ul", { class: "sources" },
-      source("sports_basketball", "Game results", stats.newest_game ? `Through ${shortDay(stats.newest_game)}` : "Not yet", "Published once a day, early in the morning. Checked every 20 minutes until they arrive, then again at 3 PM."),
+      source("sports_basketball", "Game results", stats.newest_game ? `Through ${shortDay(stats.newest_game)}` : "Not yet", "Your picks are checked minutes after each game. The full box scores come once a day, around 7:30 AM, and are fetched within 2 minutes."),
       source("payments", "Prices", poll("odds"), "Every 3 minutes, 10 AM to midnight"),
       source("medical_services", "Injuries", poll("injuries"), "Every 3 minutes, 9 AM to midnight"),
       source("receipt_long", "Starting lineups", poll("lineups"), "Every 20 minutes, 10 AM to midnight"),

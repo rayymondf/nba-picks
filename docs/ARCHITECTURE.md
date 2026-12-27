@@ -38,7 +38,7 @@ Each part may only use the ones above it. A test fails if somebody breaks that.
 | `model` | Factors, training, chances. **Cannot reach any price** |
 | `odds`, `storage` | Reads the price feeds; keeps everything in the database |
 | `rating` | Matches prices to players, judges, applies the rules, builds parlays |
-| `tracking` | Saves forecasts and picks before tip-off, grades them afterwards |
+| `tracking` | Saves forecasts and picks before tip-off, grades them minutes after each game, and again from the full box scores |
 | `collect`, `daily` | The jobs: get prices, get results, train, grade |
 | `workers` | Extra processes for training, which end when the app ends |
 | `service` | The timetable, the web service and the screens |
@@ -47,8 +47,8 @@ Each part may only use the ones above it. A test fails if somebody breaks that.
 
 | Source | Gives | How often |
 | --- | --- | --- |
-| hoopR files on GitHub | Box scores, every shot, schedule | Published once a day, about 7:30 AM. We ask every 20 minutes from 6 AM until they are there, and again at 3 PM |
-| PropLine | Prices, injuries, lineups | Every 3 minutes until midnight: prices from 10 AM and injuries from 9 AM. Lineups every 20. About 620 of 1,000 free requests a day |
+| hoopR files on GitHub | Box scores, every shot, schedule | Published once a day, about 7:30 AM. From 6 AM we ask every 2 minutes whether they changed, and download them only then. Again at 3 PM for corrections |
+| PropLine | Prices, injuries, lineups, final scores | Every 3 minutes until midnight: prices from 10 AM and injuries from 9 AM. Lineups every 20. A game's result every 10 minutes from two hours after tip-off until it is final. About 660 of 1,000 free requests a day |
 | Matchup files on GitHub | Who guarded whom in each past game | With the stats. The app works without them |
 
 We do not scrape NBA.com, Basketball-Reference or any sportsbook, because their terms forbid it.
