@@ -207,3 +207,7 @@ dialog header { position: sticky; top: 0; z-index: 1; display: flex; align-items
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.phone { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: .75rem; }
+.phone img { border-radius: .75rem; }
+.phone p { flex: 1 1 14rem; }

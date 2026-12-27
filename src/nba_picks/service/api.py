@@ -1,4 +1,4 @@
-"""The web service behind the app's screens. It listens on this computer only."""
+"""The web service behind the app's screens."""
 
 import mimetypes
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -20,6 +20,7 @@ from nba_picks.rating.judge import Bet, judge
 from nba_picks.rating.picks import Pick, label, rate_own, top_parlays, top_picks
 from nba_picks.rating.score import Rating, rate_parlay
 from nba_picks.service.live import Live, Snapshot
+from nba_picks.service.phone import Phone
 from nba_picks.storage import database
 from nba_picks.tracking.record import report
 
@@ -91,7 +92,9 @@ def show(pick: Pick, now: datetime, made_at: datetime) -> dict[str, Any]:
 
 
 def create_app(
-    live: Live, lifespan: Callable[[FastAPI], AbstractAsyncContextManager[None]] | None = None
+    live: Live,
+    lifespan: Callable[[FastAPI], AbstractAsyncContextManager[None]] | None = None,
+    phone: Phone | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def nothing(app: FastAPI) -> AsyncIterator[None]:
@@ -247,6 +250,10 @@ def create_app(
                 for name, entry in report(connection).items()
             }
 
+    @app.get("/api/phone")
+    def invite() -> dict[str, str] | None:
+        return phone.invite() if phone else None
+
     @app.middleware("http")
     async def always_fresh(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
@@ -254,6 +261,9 @@ def create_app(
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-cache"
         return response
+
+    if phone:
+        app.middleware("http")(phone.guard)  # added last, so it runs first
 
     # Last, so that it does not hide the requests above.
     app.mount("/", StaticFiles(directory=WEB, html=True))

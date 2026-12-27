@@ -16,5 +16,5 @@ if not exist .env (
   echo Paste your PropLine key after PROPLINE_API_KEY= then save and close Notepad.
   notepad .env
 )
-uv run --no-dev nba-picks start
+uv run --no-dev nba-picks start --phone
 pause

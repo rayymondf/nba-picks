@@ -67,7 +67,19 @@ async function draw(keepPlace = false) {
   scrollTo(0, keepPlace ? place : 0);
 }
 
+async function phoneCode(section) {
+  const invite = await api("phone").catch(() => null);
+  if (!invite) return;
+  section.append(
+    h("h3", {}, "Open on my phone"),
+    h("div", { class: "phone" },
+      h("img", { src: invite.code, alt: "Code to scan with your phone", width: 180, height: 180 }),
+      h("p", { class: "quiet" }, "Connect your phone to the same Wi-Fi as this computer, then point its camera at the code. It works while the app is running here. Don't share the code, since it lets a phone in.")));
+}
+
 function openSettings() {
+  const phone = h("section", {});
+  phoneCode(phone);
   const change = (changes) => { saveSettings(changes); applyTheme(); draw(true); openSettings(); };
   openDialog("Settings", [
     h("h3", {}, "My betting apps"),
@@ -82,6 +94,7 @@ function openSettings() {
     h("label", { class: "field" }, h("span", {}, "Money set aside for betting, in dollars (optional)"),
       h("input", { type: "number", min: "0", inputmode: "decimal", value: settings.bankroll, onchange: (event) => { saveSettings({ bankroll: event.target.value }); draw(true); } })),
     h("p", { class: "quiet" }, "Used only to turn stake limits into dollars. It stays in this browser."),
+    phone,
   ]);
 }
 

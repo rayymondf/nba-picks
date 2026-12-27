@@ -14,6 +14,7 @@ from nba_picks.rating.board import read_board
 from nba_picks.rating.picks import rate_board
 from nba_picks.service.api import create_app
 from nba_picks.service.live import Live, Snapshot
+from nba_picks.service.phone import Phone
 from nba_picks.storage import database
 from nba_picks.tracking.grade import closing, grade, settle
 from nba_picks.tracking.log import log_picks
@@ -286,6 +287,35 @@ def test_service_says_when_it_is_not_ready(tmp_path):
     web = TestClient(create_app(Live(Settings(data_dir=tmp_path, _env_file=None))))
     assert web.get("/api/picks/fanduel").status_code == 503
     assert web.get("/api/status").json()["problem"] == "getting ready"
+
+
+def test_only_a_phone_with_the_private_link_gets_in(tmp_path):
+    live = Live(Settings(data_dir=tmp_path, _env_file=None))
+    phone = Phone.load(tmp_path, 8321)
+    assert Phone.load(tmp_path, 8321) == phone  # the same after a restart
+    app = create_app(live, phone=phone)
+    computer = TestClient(app, client=("127.0.0.1", 5000))
+    assert computer.get("/api/status").status_code == 200
+
+    stranger = TestClient(app, client=("192.168.1.9", 5000))
+    for path in ("/", "/api/status", "/api/phone", "/docs", "/?key=wrong", "/?key=\u00e9"):
+        reply = stranger.get(path)
+        assert reply.status_code == 403
+        assert phone.key not in reply.text
+
+    mine = TestClient(app, client=("192.168.1.8", 5000))
+    assert "<title>NBA picks</title>" in mine.get(f"/?key={phone.key}").text
+    assert mine.get("/api/status").status_code == 200
+    assert mine.get("/api/phone").status_code == 403
+
+
+def test_the_code_to_scan_holds_the_private_link(monkeypatch):
+    monkeypatch.setattr("nba_picks.service.phone._wifi_address", lambda: "192.168.1.7")
+    invite = Phone("secret", 8321).invite()
+    assert invite["link"] == "http://192.168.1.7:8321/?key=secret"
+    assert invite["code"].startswith("data:image/svg+xml")
+    monkeypatch.setattr("nba_picks.service.phone._wifi_address", lambda: None)
+    assert Phone("secret", 8321).invite() is None
 
 
 def test_markets_cover_everything_logged():

@@ -19,6 +19,10 @@ The first start downloads the app's parts and five seasons of stats, so it takes
 minutes. Keep the black window open while you want prices collected; close it to stop.
 Picks are saved and graded only while it is running.
 
+To use it on your phone, open Settings in the app and scan the code there with your phone's
+camera. Both must be on the same Wi-Fi. If Windows asks whether to allow access, allow it on
+private networks only.
+
 | Screen | What it does |
 | --- | --- |
 | Picks | The day's top picks and parlays at the sportsbook you choose |

@@ -179,13 +179,15 @@ def poll() -> None:
 
 @app.command()
 def start(
-    port: int = 8321, browser: bool = typer.Option(True, help="Open the app in your browser.")
+    port: int = 8321,
+    browser: bool = typer.Option(True, help="Open the app in your browser."),
+    phone: bool = typer.Option(False, help="Let your phone open it over home Wi-Fi."),
 ) -> None:
     """Run the app: collect all day, rate bets, and serve the screens. Ctrl+C stops it."""
     from nba_picks.service.run import serve
 
     try:
-        serve(Settings(), port, browser)
+        serve(Settings(), port, browser, phone)
     except ValueError as error:
         typer.echo(str(error), err=True)
         raise typer.Exit(1) from None

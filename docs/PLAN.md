@@ -124,7 +124,8 @@ Design 3 colors, type, shapes and layouts. There is nothing to compile and it is
 - [x] Picks, My bet and Record screens, for phone and computer sizes, light and dark
 - [x] Each pick shows its reasons, score, broken rules and price age
 - [ ] The owner has used it for a week and can find and understand every pick
-- [ ] Reaching it from a phone. For now only the computer it runs on can open it.
+- [x] Reaching it from a phone on the same Wi-Fi, through a private link shown as a code in
+      Settings. Other devices on that Wi-Fi are refused.
 
 ## Data sources
 
