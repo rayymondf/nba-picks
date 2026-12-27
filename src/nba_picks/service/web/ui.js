@@ -42,9 +42,19 @@ export async function api(path, body) {
   } catch {
     throw new Error("The app has stopped. Start it again with Start NBA Picks.bat.");
   }
-  const data = await reply.json();
+  const data = await reply.json().catch(() => ({}));
   if (reply.ok) return data;
-  throw new Error(typeof data.detail === "string" ? data.detail : "That bet could not be read.");
+  if (typeof data.detail === "string") throw new Error(data.detail);
+  report(`${path} answered ${reply.status}: ${JSON.stringify(data.detail)}`);
+  throw new Error(reply.status === 422 ? "That bet could not be read." : "Something went wrong. The app wrote it down in data/app.log.");
+}
+
+// Failures on a screen go to data/app.log on this computer, so that they can be fixed.
+let reports = 0;
+export function report(text) {
+  if (++reports > 20) return;
+  const body = JSON.stringify({ text: `${location.hash || "#picks"} ${text}`.slice(0, 500) });
+  fetch("/api/problem", { method: "POST", headers: { "Content-Type": "application/json", "X-App": "1" }, body }).catch(() => {});
 }
 
 const defaults = {

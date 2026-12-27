@@ -1,0 +1,53 @@
+// What tests/crawl.py checks on the page after every step. Each returns a list of problems.
+
+// Things no screen should ever show.
+window.look = () => {
+  const found = [];
+  const seen = (node) => node.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+  const say = (node) => (node.getAttribute("aria-label") || node.textContent || node.className || node.tagName).trim().slice(0, 50);
+  const odd = document.body.innerText.match(/.{0,30}(undefined|NaN|\bnull\b|\[object|Infinity).{0,30}/);
+  if (odd) found.push(`strange text: ${odd[0]}`);
+  const wide = document.documentElement.scrollWidth - innerWidth;
+  if (wide > 1) found.push(`the page is ${wide} pixels too wide`);
+  const modal = document.querySelector("dialog[open]");
+  for (const node of (modal || document).querySelectorAll("button, a, input, select, summary")) {
+    if (!seen(node)) continue;
+    const box = node.getBoundingClientRect();
+    const label = node.closest("label")?.textContent || "";
+    if (!(node.getAttribute("aria-label") || node.textContent || label).trim()) found.push(`no name: ${node.outerHTML.slice(0, 80)}`);
+    if (!node.matches(".column, .point, input[type=checkbox]") && (box.width < 24 || box.height < 24)) found.push(`hard to press, ${Math.round(box.width)} by ${Math.round(box.height)}: ${say(node)}`);
+  }
+  for (const node of (modal || document).querySelectorAll("h1, h2, h3, h4, p, span, strong, b, button, a, dd, dt, li, label, summary")) {
+    if (!seen(node) || !node.textContent.trim() || node.children.length) continue;
+    const box = node.getBoundingClientRect();
+    const scrolls = node.closest(".segments, .chips, .columns, .axis, .chart");
+    if (!scrolls && box.width && (box.right > innerWidth + 1 || box.left < -1)) found.push(`off screen: ${say(node)}`);
+    if (getComputedStyle(node).overflow === "hidden" && node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).textOverflow !== "ellipsis") found.push(`cut off: ${say(node)}`);
+  }
+  const ids = [...document.querySelectorAll("[id]")].map((node) => node.id);
+  for (const id of new Set(ids.filter((id, at) => ids.indexOf(id) !== at))) found.push(`two things are called #${id}`);
+  return found;
+};
+
+// Whether the numbers and lists on Today agree with each other.
+window.agree = () => {
+  const found = [];
+  const settings = JSON.parse(localStorage.getItem("settings") || "{}");
+  const cards = [...document.querySelectorAll(".card.pick")];
+  if (!cards.length) return found;
+  const number = (text) => Number(text.replace("−", "-").replace(/[^-+.\d]/g, ""));
+  const chance = (node) => number(node.querySelector(".ring b").textContent) / 100;
+  const least = settings.minChance ?? 0.4;
+  for (const card of cards) if (chance(card) < least - 0.006) found.push(`a ${chance(card)} bet is shown with the slider at ${least}`);
+  const total = number(document.querySelector(".two-pane h2").textContent.split(" ")[0]);
+  if (Math.min(total, 60) !== cards.length) found.push(`${total} bets announced, ${cards.length} shown`);
+  if (settings.sort === "chance" && cards.some((card, at) => at && chance(card) > chance(cards[at - 1]) + 0.011)) found.push("Safest is not in order");
+  const names = new Set(cards.map((card) => `${card.querySelector(".who").textContent} ${card.querySelector(".bet").textContent}`.toLowerCase()));
+  for (const leg of document.querySelectorAll(".parlay .legs li")) if (!names.has(leg.textContent.toLowerCase())) found.push(`a parlay uses a bet that is not shown: ${leg.textContent}`);
+  const open = document.querySelector('.card.pick[aria-current="true"]');
+  const pane = document.querySelector(".pane .details");
+  if (open && pane && chance(open) !== chance(pane)) found.push("the card and its details show different chances");
+  const big = pane?.querySelector(".explorer .big strong");
+  if (open && big && !window.moved && Math.abs(number(big.textContent) / 100 - chance(open)) > 0.006) found.push(`the chart says ${big.textContent}, the bet says ${chance(open)}`);
+  return found;
+};

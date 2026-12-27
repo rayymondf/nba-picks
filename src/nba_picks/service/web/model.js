@@ -1,6 +1,6 @@
 // How fresh the data is, what runs next, and what the nightly training found.
 import { columns } from "./charts.js";
-import { ago, api, button, capital, dot, h, icon, notice, percent, say, shortDay, signed } from "./ui.js";
+import { ago, api, button, capital, h, icon, notice, percent, say, shortDay, signed } from "./ui.js";
 
 const STAT_NAMES = { minutes: ["Minutes", "var(--on-surface-variant)"], pts: ["Points", "var(--points)"], reb: ["Rebounds", "var(--rebounds)"], ast: ["Assists", "var(--assists)"], fg3m: ["Threes", "var(--threes)"], stl: ["Steals", "var(--primary)"], blk: ["Blocks", "var(--primary)"], tov: ["Turnovers", "var(--primary)"] };
 const when = (stamp) => new Date(stamp).toLocaleString("en-CA", { weekday: "short", hour: "numeric", minute: "2-digit" });
@@ -46,7 +46,7 @@ export async function modelScreen() {
   const next = [...model.jobs].sort((a, b) => new Date(a.at) - new Date(b.at));
   const season = training.season;
   const content = h("div", { class: "dashboard" },
-    h("section", { class: "card hero-card" }, h("h2", {}, training.name ? capital(training.name) : "Model 3"),
+    h("section", { class: "card hero-card" }, h("h2", {}, training.name ? capital(training.name) : "The model"),
       h("p", {}, training.summary || "It is trained again on every new day of results. At night it also tests changed versions of itself, and switches only when one is clearly better on games it has not seen."),
       h("div", { class: "row start wrap" },
         button("filled", model.running ? "Training now" : "Train now", () => start("train", "Training started. It runs quietly in the background."), "model_training"),

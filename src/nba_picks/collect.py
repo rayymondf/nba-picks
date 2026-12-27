@@ -17,18 +17,20 @@ from nba_picks.stats.names import nickname
 from nba_picks.storage import database
 
 log = logging.getLogger(__name__)
-ARCHIVE_DAYS = 3
+ARCHIVED = 20  # an hour of prices
 
 
 def archive(data_dir: Path, name: str, polled_at: datetime, payload: Any) -> None:
-    """Keep the replies of the last few days, so parsing mistakes can be fixed."""
-    folder = data_dir / "raw" / "odds" / name / f"{polled_at:%Y-%m-%d}"
+    """Keep the last few replies, so parsing mistakes can be fixed."""
+    folder = data_dir / "raw" / "odds" / name
     folder.mkdir(parents=True, exist_ok=True)
-    with gzip.open(folder / f"{polled_at:%H%M%S}.json.gz", "wt", encoding="utf-8") as out:
-        json.dump(payload, out)
-    days = sorted(folder.parent.iterdir())
-    for old in days[:-ARCHIVE_DAYS]:
-        shutil.rmtree(old, ignore_errors=True)
+    # The lightest compression: the usual one took longer than all other work on a reply.
+    with gzip.open(folder / f"{polled_at:%Y-%m-%d-%H%M%S}.json.gz", "wb", compresslevel=1) as out:
+        out.write(json.dumps(payload).encode())
+    for old in sorted(folder.glob("*.json.gz"))[:-ARCHIVED]:
+        old.unlink(missing_ok=True)
+    for day in filter(Path.is_dir, folder.iterdir()):  # version 2.7 kept whole days
+        shutil.rmtree(day, ignore_errors=True)
 
 
 def _run(
@@ -37,8 +39,7 @@ def _run(
     """Run one job. A failure undoes that job only, is recorded, and does not raise."""
     polled_at = datetime.now(UTC)
     try:
-        with database.transaction(connection):
-            received, changed = work(polled_at)
+        received, changed = work(polled_at)
     except (FeedError, KeyError, TypeError, ValueError, sqlite3.Error) as error:
         # KeyError, TypeError and ValueError mean the feed changed its format.
         log.error("%s failed: %s: %s", job, type(error).__name__, error)

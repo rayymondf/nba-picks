@@ -142,11 +142,12 @@ export async function buildScreen(status, games) {
   }
 
   function together({ judged, chance }) {
+    const share = (each) => percent(each, each < 0.1 ? 1 : 0);
     const apart = judged.reduce((total, leg) => total * leg.chance, 1);
     return h("div", { class: "together" },
-      h("p", {}, h("strong", {}, percent(chance)), " chance that all of them win. ",
+      h("p", {}, h("strong", {}, share(chance)), " chance that all of them win. ",
         `The price has to pay more than ${odds(1 / chance)} to be worth it.`),
-      h("p", { class: "quiet" }, `Results in one game affect each other. If they didn't, the chance would be ${percent(apart)}.`));
+      h("p", { class: "quiet" }, `Results in one game affect each other. If they didn't, the chance would be ${share(apart)}.`));
   }
 
   let asked = 0;

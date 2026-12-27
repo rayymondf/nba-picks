@@ -215,6 +215,7 @@ main > .notice { margin-bottom: 1rem; }
 .scatter { position: relative; aspect-ratio: 1.5; margin: .5rem 1rem 1.5rem 2.5rem; border: solid var(--outline-variant); border-width: 0 0 1px 1px;
   background: linear-gradient(to bottom right, transparent calc(50% - 1px), var(--outline) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)); }
 .point { position: absolute; translate: -50% 50%; border-radius: 50%; background: var(--accent); border: 2px solid var(--on-surface); }
+.point::after { content: ""; position: absolute; inset: -8px; }
 .tick { position: absolute; font-size: .75rem; line-height: 1rem; color: var(--on-surface-variant); }
 .tick.x { top: calc(100% + .25rem); translate: -50% 0; }
 .tick.y { right: calc(100% + .375rem); translate: 0 50%; }
@@ -240,7 +241,7 @@ main > .notice { margin-bottom: 1rem; }
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .75rem 1rem; }
 .facts dt { font-size: .8125rem; line-height: 1.125rem; color: var(--on-surface-variant); }
 .facts dd { font-size: 1.125rem; font-weight: 600; }
-.hero { grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); padding: 1rem 1.25rem; border-radius: 1.25rem; background: var(--surface-container-high); }
+.hero { grid-template-columns: repeat(2, 1fr); padding: 1rem 1.25rem; border-radius: 1.25rem; background: var(--surface-container-high); }
 .stakes { display: grid; gap: .75rem; }
 details { display: block; }
 summary { cursor: pointer; padding: .625rem 0; font-size: .9375rem; font-weight: 600; color: var(--link); }

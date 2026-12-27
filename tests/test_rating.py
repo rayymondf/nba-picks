@@ -74,7 +74,7 @@ def test_judging_many_bets_at_once_changes_nothing(forecast):
         for side in (Side.OVER, Side.UNDER)
         for line in (6.5, 9.0)
     ]
-    alone = [judge(replace(forecast, known={}), bet) for bet in bets[:12]]
+    alone = [judge(replace(forecast, known={}, judged={}), bet) for bet in bets[:12]]
     judging.prepare(forecast, bets)
     assert [judge(forecast, bet) for bet in bets[:12]] == alone
 
@@ -242,12 +242,12 @@ def test_two_bets_on_one_result_are_refused():
 def test_both_sides_of_a_bet_add_up(forecast):
     game = forecast.games.item(0, "game_id")
     player = forecast.players.filter(forecast.players["game_id"] == game).item(0, "player_id")
-    for market, sides, line in (
-        (Market.POINTS, (Side.OVER, Side.UNDER), 14.0),
-        (Market.TOTAL, (Side.OVER, Side.UNDER), 210.0),
-        (Market.MONEYLINE, (Side.HOME, Side.AWAY), None),
+    for market, sides, line, who in (
+        (Market.POINTS, (Side.OVER, Side.UNDER), 14.0, player),
+        (Market.TOTAL, (Side.OVER, Side.UNDER), 210.0, None),
+        (Market.MONEYLINE, (Side.HOME, Side.AWAY), None, None),
     ):
-        first, second = (judge(forecast, Bet(game, market, side, line, player)) for side in sides)
+        first, second = (judge(forecast, Bet(game, market, side, line, who)) for side in sides)
         assert first.chance + second.chance + first.push == pytest.approx(1)
         assert 0 <= first.cautious <= first.chance
         assert first.factors and first.factors[0].effect == pytest.approx(
@@ -315,7 +315,7 @@ def test_own_bet_uses_the_typed_price_or_the_feed(connection, forecast):
     assert typed.judgment == rate_own(forecast, board, bet, "fanduel").judgment
     with pytest.raises(ValueError, match="no current price"):
         rate_own(forecast, board, bet, "bet365")
-    with pytest.raises(ValueError, match="ruled out"):
+    with pytest.raises(ValueError, match="not expected to play"):
         rate_own(forecast, Board({}, {}, set()), Bet(bet.game_id, bet.market, bet.side, 9.5, 999),
                  "bet365", price=2.0)  # fmt: skip
 
@@ -374,4 +374,4 @@ def test_the_first_game_back_is_held_back(forecast):
     bet = Bet(row["game_id"], Market.POINTS, Side.OVER, 10.5, row["player_id"])
     words = "first game back after a long absence"
     assert words not in judge(forecast, bet).problems
-    assert words in judge(replace(forecast, players=away, known={}), bet).problems
+    assert words in judge(replace(forecast, players=away, known={}, judged={}), bet).problems

@@ -1,5 +1,6 @@
 """The web service behind the app's screens."""
 
+import logging
 import mimetypes
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
@@ -49,6 +50,7 @@ BOOKS = {
     "ballybet": "Bally Bet",
     "tonybet": "TonyBet",
 }
+log = logging.getLogger(__name__)
 NAMES = {**BOOKS, **TYPED_ONLY}
 WEB = Path(__file__).parent / "web"
 # Prices known to be Ontario's. The feed says so for FanDuel and theScore Bet. DraftKings was
@@ -76,7 +78,11 @@ class TypedPrices(BaseModel):
 
 class RateRequest(BaseModel):
     legs: list[BetRequest] = Field(min_length=1, max_length=6)
-    books: dict[str, TypedPrices] = Field(min_length=1, max_length=8)
+    books: dict[str, TypedPrices] = Field(min_length=1, max_length=len(NAMES))
+
+
+class ScreenProblem(BaseModel):
+    text: str = Field(max_length=500)
 
 
 class ParlayRequest(BaseModel):
@@ -264,6 +270,11 @@ def create_app(
             raise HTTPException(409, "that is already running or cannot run right now")
         return {"started": True}
 
+    @app.post("/api/problem", dependencies=[Depends(_asked_here)])
+    def problem(report: ScreenProblem) -> None:
+        """A screen failed in the browser. Keep it in the log, on this computer only."""
+        log.warning("screen problem: %s", " ".join(report.text.split()))
+
     @app.get("/api/games")
     def games() -> list[dict[str, Any]]:
         """The day's games and everyone expected to play, for building a bet."""
@@ -298,8 +309,8 @@ def create_app(
         judged = []
         for number, bet in enumerate(bets, start=1):
             try:
-                name = label(snapshot.forecast, bet)
                 judgment = judge(snapshot.forecast, bet)
+                name = label(snapshot.forecast, bet)
             except ValueError as error:
                 raise HTTPException(422, f"bet {number}: {error}") from None
             judged.append({**asdict(bet), "label": name, **asdict(judgment)})

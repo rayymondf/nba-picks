@@ -16,12 +16,24 @@ def decimal_to_american(price: float) -> int:
     return round((price - 1) * 100) if price >= 2 else round(-100 / (price - 1))
 
 
+HIGHEST = 10_000  # the best price any parlay could pay
+
+
 def read_price(text: str) -> float:
     """Accepts American (-110, +120, even) or decimal (1.91) prices, as the apps offer both."""
-    if text.strip().lower() in ("even", "ev", "evs"):
+    text = text.strip().lower().replace(",", ".")
+    if text in ("even", "ev", "evs"):
         return 2.0
-    value = float(text)
-    return value if 1 < value < 100 else american_to_decimal(value)
+    try:
+        value = float(text)
+    except ValueError:
+        value = 0.0
+    # American prices are whole numbers from 100 up, so 120.5 is a decimal price.
+    if 1 < value < 100 or ("." in text and 1 < value <= HIGHEST):
+        return value
+    if "." not in text and 100 <= abs(value) <= 100 * HIGHEST:
+        return american_to_decimal(value)
+    raise ValueError(f'"{text[:20]}" is not a price, type one such as 1.91 or -110')
 
 
 def margin(prices: Sequence[float]) -> float:

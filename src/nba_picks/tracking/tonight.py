@@ -54,8 +54,9 @@ class Finals:
                 continue
             try:
                 box = final_box(self._feed.result(event), game, _players(connection, game))
-            except FeedError as error:
-                log.warning("no result yet for game %s: %s", game, error)
+            except (FeedError, KeyError, TypeError, ValueError) as error:
+                # One odd reply must not keep the other games from being settled.
+                log.warning("no result yet for game %s: %s: %s", game, type(error).__name__, error)
                 continue
             if box is None:
                 continue

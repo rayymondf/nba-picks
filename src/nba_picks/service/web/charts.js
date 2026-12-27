@@ -71,7 +71,7 @@ export function calibration(bands) {
       bands.map((band) => {
         const text = `Forecast ${percent(band.predicted)}, happened ${percent(band.happened)}, ${band.lines} lines`;
         const tell = () => { readout.textContent = text; };
-        const size = `${10 + 16 * Math.sqrt(band.lines / largest)}px`;
+        const size = `${10 + 16 * Math.sqrt(band.lines / largest)}px`; // see .point for the room to press it
         return h("button", { type: "button", class: "point", "aria-label": text, onpointerenter: tell, onfocus: tell, onclick: tell,
           style: { left: at(band.predicted), bottom: at(Math.max(0.45, band.happened)), width: size, height: size } });
       })),

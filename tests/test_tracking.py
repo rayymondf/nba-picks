@@ -319,6 +319,38 @@ def test_service_shows_picks_and_games(client):
     assert "All recommended picks" in web.get("/api/record").json()
 
 
+def test_every_sportsbook_can_be_chosen_at_once(client):
+    web, star = client
+    books = {book["key"]: {} for book in web.get("/api/status").json()["books"]}
+    reply = web.post("/api/rate", json={"legs": [leg_of(star)], "books": books})
+    assert reply.status_code == 200 and set(reply.json()["books"]) == set(books)
+
+
+@pytest.mark.parametrize(
+    ("change", "words"),
+    [
+        ({"line": None}, "needs a line"),
+        ({"line": -5.5}, "whole or half number"),
+        ({"line": 20.3}, "whole or half number"),
+        ({"side": "home"}, "not a side"),
+        ({"market": "totals", "line": None, "player_id": None}, "needs a line"),
+        ({"market": "totals", "line": 220.5}, "has no player"),
+    ],
+)
+def test_bets_that_cannot_exist_get_a_clear_answer(client, change, words):
+    web, star = client
+    reply = web.post("/api/rate", json={"legs": [leg_of(star, **change)], "books": {"fanduel": {}}})
+    assert reply.status_code == 422 and words in reply.json()["detail"]
+
+
+def test_a_failure_on_a_screen_is_kept_in_the_log(client, caplog):
+    web, _ = client
+    report = {"text": "#games x is\nnot defined"}
+    assert web.post("/api/problem", json=report).status_code == 403
+    assert web.post("/api/problem", json=report, headers={"X-App": "1"}).status_code == 200
+    assert "screen problem: #games x is not defined" in caplog.text
+
+
 def test_parlays_use_only_the_bets_asked_for(connection, forecast, folder):
     # The surest bets of the day at a generous price, one from each game.
     good = Judgment(0.7, 0.0, 0.68, 20.0, [Factor("One", 0.05), Factor("Two", 0.05)], [])

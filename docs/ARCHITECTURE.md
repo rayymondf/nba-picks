@@ -26,7 +26,7 @@ PropLine ────> odds ──> database ───────────�
 | Service | FastAPI, uvicorn, APScheduler | Small, checked inputs, timetable in the same process |
 | Database | SQLite | One file, no server, safe against crashes |
 | Screens | Plain HTML, CSS and JavaScript, Material Design 3 | Nothing to build or update, about 110 KB |
-| Checks | pytest, ruff, mypy | 244 tests in about 30 seconds |
+| Checks | pytest, ruff, mypy | 275 tests in about 40 seconds, and a crawler that uses every screen, see the README |
 
 ## The parts
 
@@ -70,7 +70,9 @@ lineups and prices, and those are checked all day.
    step, and the answers are kept until stats, injuries or lineups change.
 4. Each bet is then rated at each sportsbook's own price, checked against the rules and ranked.
 
-This takes 3.8 seconds the first time and 1.9 seconds after that, every three minutes.
+With 58,000 rated bets this takes about 9 seconds after new stats or news, and 3 seconds
+otherwise, because a bet is judged again only when the forecast changes. Reading and saving the
+prices takes about 2 seconds more, every three minutes.
 
 This is the right way for two reasons. The chance cannot depend on the sportsbook, so nothing is
 worked out nine times. And because step 3 has no access to prices, a price can never influence a
@@ -127,9 +129,13 @@ database saved together or not at all, and strict type checks.
 | An unexpected error left old ratings on screen without a warning | The app now says so |
 | Another website could have posed as the app in your browser | Refused, and pages may only load their own files |
 | Bets were judged one by one | Judged in bulk, so 16 times as many take seconds |
-| Raw price downloads grew by about 350 MB a week | Only the last three days are kept |
+| Raw price downloads grew by about 350 MB a week | Only the last 20 are kept, about 60 MB |
 | The price history would have reached several GB a season | After three days, only the opening and closing price of each main line are kept |
 | Tests took 2.5 minutes | 22 seconds |
+| My bet stopped working with more than eight sportsbooks chosen | All ten work |
+| Prices such as 1e99 were accepted, and bets that cannot exist gave an unexplained error | Both get a clear answer |
+| An error on a screen was seen by nobody | It is written to `data/app.log`, on this computer only |
+| Packing the price replies took longer than all other work on them | Light packing, 7 times as fast |
 
 Left as it is, on purpose: no Docker, no separate database server, no JavaScript framework and no
 message queue. They solve problems that one person on one computer does not have. If the app is

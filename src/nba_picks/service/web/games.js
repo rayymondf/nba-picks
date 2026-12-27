@@ -1,7 +1,7 @@
 // Every game tonight, and everyone expected to play in it.
 import { add } from "./build.js";
 import { explorer, loadPlayer } from "./explorer.js";
-import { STATS, button, chips, clock, dayName, dot, fill, h, notice, openDialog, percent, short, statBet } from "./ui.js";
+import { STATS, button, chips, clock, dayName, fill, h, notice, openDialog, percent, short, statBet } from "./ui.js";
 
 let stat = "player_points";
 

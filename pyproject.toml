@@ -24,7 +24,14 @@ dependencies = [
 nba-picks = "nba_picks.cli:app"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13"]
+crawl = [
+    "playwright>=1.66.1",
+]
+dev = [
+    "pytest>=8",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
 
 [build-system]
 requires = ["hatchling"]

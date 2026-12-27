@@ -29,7 +29,7 @@ export function stakes(price, rating) {
 export function factorList(factors) {
   const largest = Math.max(0.03, ...factors.map((factor) => Math.abs(factor.effect)));
   return h("ul", { class: "factors" },
-    [...factors].sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect)).map((factor) =>
+    factors.filter((factor) => Math.abs(factor.effect) >= 0.0005).sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect)).map((factor) =>
       h("li", {}, h("span", {}, factor.name),
         h("span", { class: "effect" }, h("i", { class: factor.effect >= 0 ? "for" : "against", style: { width: percent(Math.abs(factor.effect) / largest / 2, 1) } })),
         h("b", {}, signed(factor.effect)))));

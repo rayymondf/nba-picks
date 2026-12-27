@@ -133,6 +133,10 @@ one each day for a week; `price-score` reads them all. For each bet, type the li
 price your app shows into `app_line` and `app_price`. American (-110) and decimal (1.91) prices
 both work. Leave a row blank if you cannot find the bet.
 
+To check the whole app after a change, `uv run --group crawl python tests/crawl.py` presses
+everything on every screen at three sizes, in the Chrome or Edge you already have. It uses made-up
+games, so your picks are not touched. Add `--pictures crawl` to also save a picture of each screen.
+
 ## What it will not do
 
 It never places a bet, never logs in to a sportsbook and never sends your data anywhere. It does

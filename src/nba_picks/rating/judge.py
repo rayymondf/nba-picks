@@ -79,8 +79,20 @@ class Judgment:
 
 
 def judge(forecast: Forecast, bet: Bet) -> Judgment:
+    """The answer cannot change until the forecast does, so each bet is judged only once."""
+    judgment: Judgment | None = forecast.judged.get(bet)
+    if judgment is None:
+        judgment = forecast.judged[bet] = _judge(forecast, bet)
+    return judgment
+
+
+def _judge(forecast: Forecast, bet: Bet) -> Judgment:
+    if (bet.side in (Side.HOME, Side.AWAY)) != (bet.market in (Market.MONEYLINE, Market.SPREAD)):
+        raise ValueError(f"{bet.side.value} is not a side of this bet")
     if bet.market in STAT_OF:
         return _judge_player(forecast, bet)
+    if bet.player_id is not None:
+        raise ValueError("a bet on a game has no player")
     return _judge_game(forecast, bet)
 
 
@@ -155,11 +167,13 @@ def _numbers(line: float) -> list[int]:
 def _judge_player(forecast: Forecast, bet: Bet) -> Judgment:
     if bet.line is None:
         raise ValueError("a player bet needs a line")
+    if bet.line < 0 or bet.line * 2 % 1:
+        raise ValueError("a player's line is a whole or half number, such as 20.5")
     if bet.market in YES_OR_NO and bet.line != 0.5:
         raise ValueError("a double-double or triple-double happens or not, so it has no line")
     found = forecast.people.get((bet.game_id, bet.player_id or 0))
     if found is None:
-        raise ValueError("this player is ruled out or not on a roster in this game")
+        raise ValueError("that player is out or not expected to play")
     prepare(forecast, [bet])
     number, row = found
     stat = STAT_OF[bet.market]

@@ -75,6 +75,8 @@ class Forecast:
     # Chances already worked out, by row of `players`, stat and whole number to go over.
     # Prices change every few minutes but these do not, so each is worked out only once.
     known: dict[tuple[int, str, int], Floats] = field(default_factory=dict, compare=False)
+    # Whole judgments, by bet. See `rating/judge.py`.
+    judged: dict[Any, Any] = field(default_factory=dict, compare=False)
 
     @cached_property
     def people(self) -> dict[tuple[int, int], tuple[int, dict[str, Any]]]:
@@ -99,10 +101,6 @@ class Forecast:
     def home_wins_by_more_than(self, game_id: int, points: float) -> float:
         row = self.games.filter(pl.col("game_id") == game_id)
         return float(self.models.margin.chance_above(np.array([points]), row)[0])
-
-    def total_over(self, game_id: int, line: float) -> float:
-        row = self.games.filter(pl.col("game_id") == game_id)
-        return float(self.models.total.chance_above(np.array([line]), row)[0])
 
 
 def train(features: Features, recipe: Recipe) -> Models:

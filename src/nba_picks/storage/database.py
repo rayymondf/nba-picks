@@ -143,12 +143,12 @@ def save_poll(connection: Connection, poll: Poll, polled_at: datetime) -> int:
     a lineup change. Only books present in this poll are judged, so an outage at
     one book is not mistaken for withdrawn bets.
     """
-    save_extras(connection, poll, polled_at)
     rows = [quote.model_dump() for quote in poll.quotes if not quote.extra]
     offered = {tuple(row[k] for k in QUOTES.key) for row in rows}
     boards = {(row["source"], row["region"], row["event_id"], row["book"]) for row in rows}
     columns = [*QUOTES.key, *QUOTES.values, *QUOTES.carried]
     with transaction(connection):
+        save_extras(connection, poll, polled_at)
         for source, region, event_id, book in sorted(boards):
             current = connection.execute(
                 f"SELECT {', '.join(columns)} FROM odds_quotes WHERE is_current AND NOT suspended "

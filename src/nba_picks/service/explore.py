@@ -95,7 +95,7 @@ def player(
         lines: Floats = np.arange(top, dtype=np.float64) + 0.5
         same = {name: np.full(top, values[0]) for name, values in expected.items()}
         over = forecast.models.players.chance_over(stat, lines, same)
-        chances[stat] = [round(float(chance), 4) for chance in over]
+        chances[stat] = [round(float(chance), 5) for chance in over]
     games = _games(data_dir, forecast).filter(pl.col("player_id") == player_id)
     return {
         "name": row["player_name"], "team": row["team"], "opponent": row["opponent"],

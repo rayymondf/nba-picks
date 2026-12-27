@@ -1,6 +1,6 @@
 // The day's bets at one sportsbook. Sliders filter them, and each opens its full reasoning.
 import { add } from "./build.js";
-import { columns, ring } from "./charts.js";
+import { ring } from "./charts.js";
 import { pickDetails } from "./details.js";
 import { KINDS, STATS, api, button, capital, chips, dayName, dot, fill, grade, h, icon, kindOf, marketName, matchup, notice, odds, openDialog, percent, saveSettings, segments, settings, signed, slider, statBet, toggle } from "./ui.js";
 

@@ -4,7 +4,7 @@ import { gamesScreen } from "./games.js";
 import { modelScreen } from "./model.js";
 import { picksScreen } from "./picks.js";
 import { resultsScreen } from "./results.js";
-import { ago, api, chips, h, icon, notice, openDialog, saveSettings, segments, settings } from "./ui.js";
+import { ago, api, chips, h, icon, notice, openDialog, report, saveSettings, segments, settings } from "./ui.js";
 
 const SCREENS = {
   picks: { name: "Today", icon: "local_fire_department", draw: picksScreen, live: true },
@@ -35,6 +35,9 @@ function warnings() {
   return found.length > 0 && notice("plain", "info", found.map((text) => h("p", {}, text)));
 }
 
+addEventListener("error", (event) => report(`${event.message} at ${event.filename}:${event.lineno}`));
+addEventListener("unhandledrejection", (event) => report(event.reason?.stack || String(event.reason)));
+
 let drawing = 0;
 async function draw(keepPlace = false) {
   const turn = ++drawing;
@@ -51,6 +54,7 @@ async function draw(keepPlace = false) {
     try {
       page = await screen.draw(status, games);
     } catch (error) {
+      if (error.name !== "Error") report(error.stack); // a fault of the screen, not of the service
       page = { title: screen.name, subtitle: "", content: notice("bad", "warning", error.message) };
     }
   }

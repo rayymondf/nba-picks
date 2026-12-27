@@ -8,6 +8,7 @@ from nba_picks.odds.pricing import (
     kelly_stake,
     margin,
     parlay,
+    read_price,
 )
 
 
@@ -61,3 +62,18 @@ def test_stakes():
 def test_parlay_loses_margin_on_every_leg():
     chance, price = parlay([0.5] * 3, [1.9091] * 3)
     assert expected_value(chance, price) == pytest.approx(-0.13, abs=0.001)
+
+
+@pytest.mark.parametrize(
+    ("text", "price"),
+    [("1.91", 1.91), ("1,91", 1.91), ("-110", 1.909), ("+250", 3.5), ("even", 2.0), ("150", 2.5),
+     ("120.50", 120.5), ("7", 7.0)],
+)  # fmt: skip
+def test_typed_prices(text, price):
+    assert read_price(text) == pytest.approx(price, abs=1e-3)
+
+
+@pytest.mark.parametrize("text", ["abc", "0", "1", "-5", "50000.0", "1e99", "nan", "inf", "-inf"])
+def test_nonsense_is_not_a_price(text):
+    with pytest.raises(ValueError, match="is not a price"):
+        read_price(text)
