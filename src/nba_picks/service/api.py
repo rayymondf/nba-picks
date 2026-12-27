@@ -12,6 +12,7 @@ from typing import Annotated, Any
 
 import polars as pl
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -101,6 +102,15 @@ def _asked_here(x_app: Annotated[str | None, Header()] = None) -> None:
         raise HTTPException(403, "only the app's own buttons can do this")
 
 
+def _short(value: Any) -> Any:
+    """Five decimals are plenty for a screen, and make the reply a third smaller."""
+    if isinstance(value, float):
+        return round(value, 5)
+    if isinstance(value, dict):
+        return {key: _short(each) for key, each in value.items()}
+    return [_short(each) for each in value] if isinstance(value, list) else value
+
+
 def _rating(rating: Rating) -> dict[str, Any]:
     return {**asdict(rating), "recommended": rating.recommended}
 
@@ -184,13 +194,15 @@ def create_app(
             "updated_at": snapshot.made_at,
             "day": snapshot.forecast.day,
             "rated": len(rated),
-            "bets": [
-                {
-                    **show(pick, now, snapshot.made_at),
-                    "recent": lately.get(pick.bet.player_id, {}).get(pick.bet.market),
-                }
-                for pick in best.values()
-            ],
+            "bets": _short(
+                [
+                    {
+                        **show(pick, now, snapshot.made_at),
+                        "recent": lately.get(pick.bet.player_id, {}).get(pick.bet.market),
+                    }
+                    for pick in best.values()
+                ]
+            ),
             "parlays": [
                 {
                     "legs": [show(leg, now, snapshot.made_at) for leg in parlay.legs],
@@ -342,6 +354,7 @@ def create_app(
         response.headers.update(HEADERS)
         return response
 
+    app.add_middleware(GZipMiddleware, minimum_size=2000, compresslevel=5)
     if phone:
         app.middleware("http")(phone.guard)  # added last, so it runs first
 

@@ -16,23 +16,30 @@ def past_sums(
     new season starts, everything before it is multiplied by `carry`. Rows of the same day
     never see each other. `values` has one column per quantity.
     """
+    if len(values) == 0:
+        return np.zeros_like(values)
     decay = 0.5 ** (1 / half_life)
     order = np.lexsort((day, group))
-    result = np.zeros_like(values)
-    total = np.zeros(values.shape[1])
-    today = np.zeros(values.shape[1])
-    last_group, last_day, last_season = -1, -1, -1
-    for row in order:
-        if group[row] != last_group:
-            total, today = np.zeros_like(total), np.zeros_like(total)
-        elif day[row] != last_day:
-            total = (total + today) * decay
-            today = np.zeros_like(total)
-            if season[row] != last_season:
-                total = total * carry
-        result[row] = total
-        today = today + values[row]
-        last_group, last_day, last_season = group[row], day[row], season[row]
+    groups, days, seasons = group[order], day[order], season[order]
+    # A visit is one group on one day. All rows of a visit get the same answer.
+    new_group = np.concatenate([[True], groups[1:] != groups[:-1]])
+    starts = np.flatnonzero(new_group | np.concatenate([[True], days[1:] != days[:-1]]))
+    added = np.add.reduceat(values[order], starts, axis=0)
+    fade = np.full((len(starts), 1), decay)
+    fade[1:][seasons[starts[1:]] != seasons[starts[:-1]]] *= carry
+
+    # Each visit follows from the group's visit before it, so take the second visit of every
+    # group at once, then the third, and so on. That is a hundred times fewer steps.
+    firsts = np.flatnonzero(new_group[starts])
+    lengths = np.diff(np.append(firsts, len(starts)))
+    turn = np.arange(len(starts)) - np.repeat(firsts, lengths)
+    by_turn = np.argsort(turn, kind="stable")
+    total = np.zeros_like(added)
+    for visits in np.split(by_turn, np.cumsum(np.bincount(turn)))[1:-1]:
+        total[visits] = (total[visits - 1] + added[visits - 1]) * fade[visits]
+
+    result = np.empty_like(values)
+    result[order] = np.repeat(total, np.diff(np.append(starts, len(values))), axis=0)
     return result
 
 

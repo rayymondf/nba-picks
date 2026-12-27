@@ -1,7 +1,10 @@
 """Keeps the current ratings in memory and refreshes them when prices or news change."""
 
 import logging
+import multiprocessing
 import threading
+import time
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -20,6 +23,16 @@ from nba_picks.tracking.forecasts import log_forecasts
 from nba_picks.tracking.log import log_picks
 
 log = logging.getLogger(__name__)
+
+
+def _in_own_process(settings: Settings, day: date, news: News) -> Forecast:
+    """Forecasting needs five seasons of stats, up to 2 GB in training.
+
+    A process of its own gives all of that back when it ends, so the app stays small.
+    """
+    spawn = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(1, mp_context=spawn) as pool:
+        return pool.submit(daily.make_forecast, settings, day, news).result()
 
 
 @dataclass(frozen=True)
@@ -76,6 +89,13 @@ class Live:
         news = daily.read_news(self.settings, day)
         basis = (day, news, schedule.stat().st_mtime, recipes.load(self.settings.data_dir))
         if self._forecast is None or basis != self._basis:
-            self._forecast = daily.make_forecast(self.settings, day, news)
+            started = time.monotonic()
+            self._forecast = _in_own_process(self.settings, day, news)
             self._basis = basis
+            log.info(
+                "new forecast in %.0f seconds, from games through %s",
+                time.monotonic() - started, self._forecast.models.trained_through,
+            )  # fmt: skip
+            if self._forecast.days_behind:
+                log.warning("last night's games are not in the stats yet")
         return self._forecast

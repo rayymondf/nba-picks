@@ -1,6 +1,6 @@
 # Architecture
 
-Version 2.0, written 2026-12-27.
+Version 2.1, written 2026-12-27.
 
 ## In short
 
@@ -68,6 +68,23 @@ This takes 3.8 seconds the first time and 1.9 seconds after that, every three mi
 This is the right way for two reasons. The chance cannot depend on the sportsbook, so nothing is
 worked out nine times. And because step 3 has no access to prices, a price can never influence a
 judgment. We tested the alternative, tuning for each sportsbook, and it did no better.
+
+## How light it is
+
+Measured on a small cloud computer with four cores.
+
+| | Version 2.0 | Version 2.1 |
+| --- | --- | --- |
+| First screen on a PC | 0.34 s | 0.36 s |
+| First screen on a phone with a slow processor | 0.48 s | 0.56 s |
+| Other screens | 0.05 to 0.25 s | about the same |
+| Size of the day's bets | 820 KB | 90 KB |
+| Memory after a morning's training | 930 MB | 370 MB |
+| New forecast after injury news | 15 s | 6 s |
+| Processor use while waiting | | under 1% |
+
+The forecast runs in a process of its own. It needs up to 2 GB for about two minutes each morning
+and gives all of it back.
 
 ## The database
 
