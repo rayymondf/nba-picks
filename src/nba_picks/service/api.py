@@ -79,6 +79,10 @@ class RateRequest(BaseModel):
     books: dict[str, TypedPrices] = Field(min_length=1, max_length=8)
 
 
+class ParlayRequest(BaseModel):
+    bets: list[BetRequest] = Field(max_length=60)
+
+
 # The screens use nothing from other sites, so the browser is told to refuse all of it.
 HEADERS = {
     "Cache-Control": "no-cache",
@@ -207,14 +211,22 @@ def create_app(
                     for pick in best.values()
                 ]
             ),
-            "parlays": [
-                {
-                    "legs": [show(leg, now, snapshot.made_at) for leg in parlay.legs],
-                    "rating": _rating(parlay.rating),
-                }
-                for parlay in top_parlays(top_picks(rated))
-            ],
         }
+
+    @app.post("/api/parlays/{book}")
+    def parlays(book: str, request: ParlayRequest) -> list[dict[str, Any]]:
+        """The best parlays that use only the given bets. The first ten that can be used count."""
+        snapshot, now = current(), datetime.now(UTC)
+        rated = {pick.bet: pick for pick in snapshot.rated.get(book, [])}
+        bets = [Bet(leg.game_id, leg.market, leg.side, leg.line, leg.player_id)
+                for leg in request.bets]  # fmt: skip
+        return [
+            {
+                "legs": [show(leg, now, snapshot.made_at) for leg in parlay.legs],
+                "rating": _rating(parlay.rating),
+            }
+            for parlay in top_parlays(top_picks(rated[bet] for bet in bets if bet in rated))
+        ]
 
     @app.get("/api/player/{game_id}/{player_id}")
     def player(game_id: int, player_id: int) -> dict[str, Any]:

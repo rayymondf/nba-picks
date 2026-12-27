@@ -56,7 +56,9 @@ export function pickDetails(pick, game, add) {
     h("dl", { class: "facts hero" }, fact("Price", odds(pick.price)), fact("Needs to win", percent(1 / pick.price)), fact("Realistic return", rating.realistic === null ? "Unknown" : `${signed(rating.realistic)}%`), fact("Score", `${rating.score} (${rating.grade})`)),
     button("filled", "Add to my bet", () => add(pick), "add"),
     rules(rating),
-    h("p", { class: "quiet" }, `By our chance alone this bet returns ${signed(rating.value)}%. Against real prices only about 40% of our edge has held up, so the realistic return is what we go by.`),
+    h("p", { class: "quiet" }, `By our chance alone this bet returns ${signed(rating.value)}%. ${rating.realistic > rating.value
+      ? "The other sportsbooks give it an even better chance than we do, so the realistic return is higher."
+      : "Against real prices only about 40% of our edge has held up, so the realistic return is what we go by."}`),
     h("h3", {}, "Why"),
     h("p", { class: "quiet" }, "Points each factor adds to or takes off this bet's chance, compared with an average night."),
     factorList(pick.factors),

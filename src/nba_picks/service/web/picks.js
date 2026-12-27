@@ -33,7 +33,10 @@ export async function picksScreen(status, games) {
   const list = h("div", { class: "cards" });
   const heading = h("div", { class: "row wrap" });
   const passing = page.bets.filter((pick) => pick.rating.recommended).length;
+  const parlays = h("section", { class: "stack" });
   let cards = [];
+  let waiting;
+  let latest;
 
   function select(pick, card, asked = true) {
     const details = () => pickDetails(pick, matchups.get(pick.game_id), add);
@@ -72,6 +75,27 @@ export async function picksScreen(status, games) {
     return node;
   }
 
+  // Built from the bets on screen and nothing else, so the filters above count here too.
+  async function showParlays(picks) {
+    const usable = picks.filter((pick) => pick.rating.recommended);
+    const possible = new Set(usable.map((pick) => pick.game_id)).size > 1;
+    latest = picks;
+    let found = [];
+    if (possible) {
+      const bets = usable.map(({ game_id, market, side, line, player_id }) => ({ game_id, market, side, line, player_id }));
+      try {
+        found = await api(`parlays/${book.key}`, { bets });
+      } catch (error) {
+        return fill(parlays, notice("bad", "warning", error.message));
+      }
+      if (latest !== picks) return; // the filters changed in the meantime
+    }
+    fill(parlays, picks.length > 0 && [h("h2", {}, "Parlays built from these bets"),
+      found.length ? h("div", { class: "cards" }, found.map(parlay)) : h("p", { class: "quiet" }, possible
+        ? "No parlay of the bets above passes every rule."
+        : "A parlay needs at least two bets above that pass every rule, from different games.")]);
+  }
+
   function show() {
     const wanted = page.bets.filter((pick) =>
       pick.chance >= settings.minChance && (pick.rating.realistic === null ? settings.minReturn <= LOWEST : realistic(pick) >= settings.minReturn)
@@ -80,6 +104,8 @@ export async function picksScreen(status, games) {
       .sort((a, b) => SORTS[settings.sort].by(b) - SORTS[settings.sort].by(a));
     const visible = wanted.slice(0, 60);
     cards = visible.map(card);
+    clearTimeout(waiting);
+    waiting = setTimeout(() => showParlays(visible), 200); // once a slider stops moving
     fill(heading, h("h2", {}, `${wanted.length} ${wanted.length === 1 ? "bet" : "bets"}`),
       h("p", { class: "quiet" }, `${page.rated} prices checked at ${book.name}. ${passing} ${passing === 1 ? "bet passes" : "bets pass"} every rule.`));
     fill(list, cards.length ? cards : h("div", { class: "empty" }, h("h3", {}, page.rated ? "Nothing matches these settings" : "No prices yet"),
@@ -125,7 +151,6 @@ export async function picksScreen(status, games) {
   return { title: "Today's bets", subtitle: dayName(page.day), content: h("div", { class: "two-pane" },
     h("div", { class: "stack" }, filters,
       !book.ontario_price && notice("plain", "info", `${book.name}'s prices here may come from outside Ontario. Check the price in your app before you use it.`),
-      heading, list,
-      page.parlays.length > 0 && [h("h2", {}, "Parlays built from these"), h("div", { class: "cards" }, page.parlays.map(parlay))]),
+      heading, list, parlays),
     pane) };
 }

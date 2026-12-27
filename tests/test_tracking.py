@@ -1,3 +1,4 @@
+from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
 
 import polars as pl
@@ -12,7 +13,9 @@ from nba_picks.model import tonight
 from nba_picks.model.features import with_combos
 from nba_picks.odds.models import Market, Side
 from nba_picks.rating.board import read_board
-from nba_picks.rating.picks import rate_board
+from nba_picks.rating.judge import Bet, Factor, Judgment
+from nba_picks.rating.picks import Pick, rate_board
+from nba_picks.rating.score import Offer, rate
 from nba_picks.service.api import create_app
 from nba_picks.service.explore import Jobs
 from nba_picks.service.live import Live, Snapshot
@@ -314,6 +317,31 @@ def test_service_shows_picks_and_games(client):
     names = [p["player_name"] for game in web.get("/api/games").json() for p in game["players"]]
     assert star["player_name"] in names
     assert "All recommended picks" in web.get("/api/record").json()
+
+
+def test_parlays_use_only_the_bets_asked_for(connection, forecast, folder):
+    # The surest bets of the day at a generous price, one from each game.
+    good = Judgment(0.7, 0.0, 0.68, 20.0, [Factor("One", 0.05), Factor("Two", 0.05)], [])
+    paid = Offer("fanduel", 1.6, 1, 3, 1.6, 0.66)
+    picks = []
+    for row in forecast.players.unique("game_id", maintain_order=True).iter_rows(named=True):
+        bet = Bet(row["game_id"], Market.POINTS, Side.OVER, 9.5, row["player_id"])
+        picks.append(Pick(bet, row["player_name"], good, paid, rate(bet.market, good, paid)))
+    live = Live(Settings(data_dir=folder, _env_file=None))
+    live.snapshot = Snapshot(
+        NOW, forecast, read_board(connection, forecast, NOW), {"fanduel": picks}
+    )
+    web = TestClient(create_app(live))
+
+    def parlays(chosen):
+        bets = [asdict(pick.bet) for pick in chosen]
+        reply = web.post("/api/parlays/fanduel", json={"bets": bets}).json()
+        return [{leg["player_id"] for leg in parlay["legs"]} for parlay in reply]
+
+    assert len(picks) == 3
+    assert parlays(picks[1:]) == [{pick.bet.player_id for pick in picks[1:]}]
+    assert len(parlays(picks)) == 3
+    assert parlays(picks[:1]) == []
 
 
 def leg_of(star, **changes):
