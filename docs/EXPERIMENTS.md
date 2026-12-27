@@ -439,6 +439,13 @@ steals, blocks, turnovers, team totals, winners and spreads are searched too, at
 | --- | --- | --- | --- | --- |
 | Trial, 2026-12-27, 25 minutes | 13 | 1 | -0.054% ± 0.009 | 3.1 |
 | 2026-12-27, 4:00 to 5:52 AM, app 2.0 | 39 | 0, stopped early for the update | +0.033% ± 0.008 | 3.1 |
+| 2026-12-27, 6:05 to 11:11 AM, app 2.4, points to threes | 83 | 1 | +0.053%, then +0.025% ± 0.015 on the latest games | 3.3 |
+| The same night, steals, blocks, turnovers | 148 | 1 | +0.077%, then +0.044% ± 0.019 on the latest games | 3.2 |
+| The same night, team totals, winners, spreads | 100 | 0 | +0.114% ± 0.035, then +0.015% on other games | 3.1 |
+
+What the winners changed: a fourth set of trees and more detailed trees for points, rebounds, assists and
+threes. Steals, blocks and turnovers went from one set of trees to four, and look further back. Both are
+built into version 2.5. The gains are small but proven twice.
 
 ## What other projects do
 

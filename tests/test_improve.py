@@ -110,7 +110,7 @@ def test_one_search_never_undoes_what_another_one_found(tmp_path):
     improve._put_to_use(tmp_path, improve.SMALL, small)
     saved = improve._put_to_use(tmp_path, improve.GAMES, Recipe(total=Straight(caution=60)))
     assert saved == recipes.load(tmp_path)
-    assert (saved.small, saved.total.caution, saved.version) == (small.small, 60, "3.3")
+    assert (saved.small, saved.total.caution, saved.version) == (small.small, 60, "3.5")
 
 
 def test_training_ends_at_seven_unless_one_morning_was_made_longer():

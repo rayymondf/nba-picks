@@ -40,13 +40,13 @@ what a bet pays.
 
 ## Architecture
 
-- **Player model.** For minutes and each stat, three differently built sets of decision trees
+- **Player model.** For minutes and each stat, four differently built sets of decision trees
   (LightGBM) vote, and a straight-line model has a 30% say. Different models make different
   mistakes, so the average is better than the best one.
 - **Game model.** Two smaller models give the winning margin and the total points. The total also
   follows league-wide surprises: whether recent games had more points than those teams should score.
-- **Small stats.** Steals, blocks and turnovers use one small set of trees. They are mostly luck in
-  one game, so a larger model does no better.
+- **Small stats.** Steals, blocks and turnovers have their own four sets of trees, and the
+  straight-line model has a 50% say. They are mostly luck in one game, so older seasons count more.
 - **Two corrections.** Threes are moved by who will probably guard the player. Players who were
   listed as questionable since the evening before get half a minute less, even if cleared.
 - **Links between bets.** Measured links, such as a player's points and threes, are used for
@@ -58,7 +58,7 @@ touching any code.
 ## How it is trained
 
 - **Every day:** the model learns again as soon as last night's box scores are published. It
-  takes about two minutes.
+  takes three to five minutes.
 - **Every night, 2 to 7 AM:** the app changes the recipe at random and tests each version on
   games that version never saw. Three searches run side by side, and none can change what
   another one tests: points, rebounds, assists and threes; steals, blocks and turnovers; and

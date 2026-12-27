@@ -106,7 +106,11 @@ def train(features: Features, recipe: Recipe) -> Models:
     games = game_model.build(features).filter(pl.col("t_game_number") >= 5)
     full = _train(features.players, games, recipe)
     # One set of trees is enough to see how much the forecast hangs on which games it saw.
-    quick = replace(recipe, main=replace(recipe.main, trees=recipe.main.trees[:1]))
+    quick = replace(
+        recipe,
+        main=replace(recipe.main, trees=recipe.main.trees[:1]),
+        small=replace(recipe.small, trees=recipe.small.trees[:1]),
+    )
     ids = games["game_id"].unique().sort()
 
     halves = []

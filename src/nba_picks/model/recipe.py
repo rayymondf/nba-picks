@@ -49,19 +49,31 @@ class Straight:
 
 @dataclass(frozen=True)
 class Recipe:
+    """The main and small stats of version 3.3 won the training of 2026-12-27."""
+
     main: Blend = Blend(
         trees=(
             Trees(leaves=31, rounds=162),
-            Trees(rounds=200, extra=True),
-            Trees(leaves=31, rounds=90),
+            Trees(leaves=23, rounds=200, l2=5.0, extra=True),
+            Trees(leaves=31, rounds=122),
+            Trees(leaves=23, rounds=270, l2=60.0, extra=True),
         ),
         simple_share=0.3,
     )
-    # Steals, blocks and turnovers. Three times the trees did only 0.04% better on past games.
-    small: Blend = Blend(trees=(Trees(rounds=80),), simple_share=0.5)
+    # Steals, blocks and turnovers
+    small: Blend = Blend(
+        trees=(
+            Trees(leaves=23, rounds=80, features=0.6),
+            Trees(leaves=23, rounds=108, features=0.25),
+            Trees(leaves=23, rounds=146, features=0.6),
+            Trees(leaves=23, min_data=200, rounds=197, features=0.6, extra=True),
+        ),
+        simple_share=0.5,
+        half_life_days=1100.0,
+    )
     margin: Straight = Straight()
     total: Straight = Straight()
-    version: str = "3.1"
+    version: str = "3.3"
 
     def next(self) -> str:
         major, minor = self.version.split(".")
