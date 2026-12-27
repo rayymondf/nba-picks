@@ -108,7 +108,7 @@ def train(features: Features, recipe: Recipe) -> Models:
     # One set of trees is enough to see how much the forecast hangs on which games it saw.
     quick = replace(
         recipe,
-        main=replace(recipe.main, trees=recipe.main.trees[:1]),
+        main=replace(recipe.main, trees=recipe.main.trees[:1], network_share=0.0),
         small=replace(recipe.small, trees=recipe.small.trees[:1]),
     )
     ids = games["game_id"].unique().sort()
@@ -231,7 +231,7 @@ def _saved_or_trained(path: Path, past: Features, recipe: Recipe) -> Models:
             and saved.players.features == players.feature_names(past.players)
             and {*saved.total.features, *recipe.total.without} == set(game_model.TOTAL_FEATURES)
             and len(saved.halves) == HALVES
-            and isinstance(getattr(saved.players, "simple_share", None), dict)
+            and hasattr(saved.players, "network")
             and set(ALL_STATS) <= {*saved.players.spreads, *DOUBLES}
         ):
             return saved

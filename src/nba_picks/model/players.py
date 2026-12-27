@@ -17,6 +17,7 @@ from nba_picks.model.chances import (
 )
 from nba_picks.model.features import COMBOS, DOUBLES, SMALL_STATS, STATS
 from nba_picks.model.history import Floats
+from nba_picks.model.network import Network, fit_network
 from nba_picks.model.recipe import Blend, Recipe
 
 # What every set of trees shares. The rest comes from the recipe.
@@ -72,6 +73,8 @@ class PlayerModel:
     stats: dict[str, list[lgb.Booster]]
     simple: dict[str, Simple]
     simple_share: dict[str, float]
+    network: Network | None  # for the main stats
+    network_share: float
     spreads: dict[str, Spread]
     playing_time: PlayingTime
     typical: dict[str, float]  # the average of each feature in the training games
@@ -81,9 +84,13 @@ class PlayerModel:
         """Expected minutes and expected value of each stat, if the player plays."""
         x = rows.select(self.features).to_numpy()
         usual = rows["x_minutes_in_role"].to_numpy()
-        expected = {"minutes": np.clip(usual + _raw(self.minutes, x), 1, 46)}
+        more, factors = self.network.corrections(x) if self.network else (np.zeros(len(x)), {})
+        extra = _mix(_raw(self.minutes, x), more, self.network_share)
+        expected = {"minutes": np.clip(usual + extra, 1, 46)}
         for stat, boosters in self.stats.items():
             correction = _blend(boosters, self.simple[stat], self.simple_share[stat], x)
+            if stat in factors:
+                correction = _mix(correction, factors[stat], self.network_share)
             expected[stat] = starting_point(rows, stat) * correction
         if "fg3m" in expected:
             expected["fg3m"] = expected["fg3m"] * self._guarded(rows)
@@ -141,6 +148,10 @@ def _blend(boosters: list[lgb.Booster], simple: Simple, share: float, x: Floats)
     return (1 - share) * trees + share * simple.correction(x)
 
 
+def _mix(ours: Floats, network: Floats, share: float) -> Floats:
+    return (1 - share) * ours + share * network
+
+
 def starting_point(rows: pl.DataFrame, stat: str) -> Floats:
     """The player's usual rate over his usual minutes. The model learns corrections to it."""
     product = rows[f"x_{stat}_rate"] * rows["x_minutes_in_role"]
@@ -191,7 +202,18 @@ def train(
 
     played, usual = rows["minutes"].to_numpy(), rows["x_minutes_in_role"].to_numpy()
     minutes = fit(played, usual, "regression", recipe.main)
-    expected_minutes = np.clip(usual + _raw(minutes, x), 1, 46)
+    share, network = recipe.main.network_share, None
+    more, factors = np.zeros(len(x)), dict[str, Floats]()
+    main = [stat for stat in blends if stat in STATS]
+    if share and main:
+        actual_and_start = {
+            stat: (rows[stat].to_numpy().astype(float), starting_point(rows, stat)) for stat in main
+        }
+        network = fit_network(x, played - usual, actual_and_start, weights)
+        more, factors = network.corrections(x)
+    else:
+        share = 0.0
+    expected_minutes = np.clip(usual + _mix(_raw(minutes, x), more, share), 1, 46)
     regular = rows["x_minutes_recent"].to_numpy() >= 15
     playing_time = fit_playing_time(played[regular], expected_minutes[regular])
     outcomes = playing_time.outcomes(expected_minutes[regular])
@@ -201,8 +223,10 @@ def train(
         actual, start = rows[stat].to_numpy().astype(float), starting_point(rows, stat)
         stats[stat] = fit(actual, np.log(start), "poisson", blend)
         simple[stat] = fit_simple(x, actual, start, ages[blend])
-        expected = start * _blend(stats[stat], simple[stat], blend.simple_share, x)
-        results[stat] = actual, expected
+        correction = _blend(stats[stat], simple[stat], blend.simple_share, x)
+        if stat in factors:
+            correction = _mix(correction, factors[stat], share)
+        results[stat] = actual, start * correction
     allows = rows["defender_threes"].to_numpy()
     usual_allowed = float(np.average(allows, weights=weights))
     defender_effect = 0.0
@@ -229,6 +253,8 @@ def train(
         stats=stats,
         simple=simple,
         simple_share={stat: blend.simple_share for stat, blend in blends.items()},
+        network=network,
+        network_share=share,
         spreads=spreads,
         playing_time=playing_time,
         typical=dict(zip(features, x.mean(axis=0).tolist(), strict=True))

@@ -14,6 +14,7 @@ RATES = (0.04, 0.06, 0.08, 0.11)
 SHARES = (0.25, 0.4, 0.6)
 PENALTIES = (5.0, 20.0, 60.0)
 HALF_LIVES = (365.0, 540.0, 730.0, 1100.0, 1800.0)
+NETWORK_SHARES = (0.0, 0.15, 0.25, 0.35, 0.5)
 CAUTIONS = (3.0, 10.0, 30.0, 60.0, 100.0, 200.0)
 FACTORS = {
     "net": "how good both teams are",
@@ -118,6 +119,11 @@ def _change_straight(
 
 
 def main_stats(recipe: Recipe, random: np.random.Generator) -> tuple[Recipe, str]:
+    if random.random() < 0.08:
+        now = recipe.main.network_share
+        share = _other(random, NETWORK_SHARES, now)
+        words = f"{'more' if share > now else 'less'} weight on the neural network"
+        return replace(recipe, main=replace(recipe.main, network_share=share)), words
     blend, words = _change_blend(random, recipe.main)
     return replace(recipe, main=blend), words
 

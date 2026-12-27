@@ -7,6 +7,8 @@ from concurrent.futures import ProcessPoolExecutor
 
 
 def pool(workers: int) -> ProcessPoolExecutor:
+    # NumPy reads this when a worker starts. Otherwise every worker would use every core.
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     return ProcessPoolExecutor(
         workers, multiprocessing.get_context("spawn"), initializer=_end_with_parent
     )

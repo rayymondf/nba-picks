@@ -73,7 +73,7 @@ def main_losses(folder: Path, recipe: Recipe, block: Block) -> pl.DataFrame:
 
 def small_losses(folder: Path, recipe: Recipe, block: Block) -> pl.DataFrame:
     # The main trees only forecast minutes here. A quick set, the same for every version, will do.
-    quick = replace(recipe.main, trees=(Trees(rounds=60),))
+    quick = replace(recipe.main, trees=(Trees(rounds=60),), network_share=0.0)
     return _player_losses(folder, replace(recipe, main=quick), block, SMALL_STATS)
 
 

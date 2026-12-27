@@ -43,6 +43,8 @@ what a bet pays.
 - **Player model.** For minutes and each stat, four differently built sets of decision trees
   (LightGBM) vote, and a straight-line model has a 30% say. Different models make different
   mistakes, so the average is better than the best one.
+- **Neural network.** Four small networks forecast minutes and the four main stats together. Their
+  average has a 25% say next to the player model. They look at the same factors in another way.
 - **Game model.** Two smaller models give the winning margin and the total points. The total also
   follows league-wide surprises: whether recent games had more points than those teams should score.
 - **Small stats.** Steals, blocks and turnovers have their own four sets of trees, and the

@@ -322,6 +322,20 @@ def test_combined_columns_count_what_happened():
     assert counted.select("stl_blk", "dd", "td").rows() == [(3, 1, 1), (1, 0, 0)]
 
 
+def test_the_network_has_its_say(built):
+    trees, rows = (Trees(rounds=40),), built.players.tail(200)
+    without, mixed = (
+        players.train(built.players, Recipe(main=Blend(trees, 0.3, network_share=share)))
+        for share in (0.0, 0.25)
+    )
+    assert without.network is None and mixed.network is not None
+    before, after = without.predict(rows), mixed.predict(rows)
+    factor = mixed.network.corrections(rows.select(mixed.features).to_numpy())[1]["pts"]
+    network = players.starting_point(rows, "pts") * factor
+    assert after["pts"] == pytest.approx(0.75 * before["pts"] + 0.25 * network)
+    assert after["stl"] == pytest.approx(before["stl"])
+
+
 def test_small_stats_can_be_left_out(built):
     model = players.train(
         built.players, Recipe(main=Blend((Trees(rounds=40),), 0.3)), targets=STATS

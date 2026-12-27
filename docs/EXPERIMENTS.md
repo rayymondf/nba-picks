@@ -429,6 +429,43 @@ unseen player games since 2023-24.
 **Left out.** The gains are real for points but far too small to matter. It also shows that the model is
 about as sure of itself as it should be.
 
+## Better ways to improve (2026-12-27)
+
+The question was what helps more than trying settings for hours. Four past stretches of games, 12,035
+player games in 2024-25 and 2025-26.
+
+### Where the mistakes come from
+
+| If we knew | Fewer mistakes |
+| --- | --- |
+| Every player's real minutes | **9.5% ± 0.4** (points 14.3%, rebounds 10.2%, threes 6.2%, assists 6.0%) |
+
+This is a ceiling, not a goal. Half of our minutes forecasts are within 3.4 minutes. The final margin
+explains only 6% of the misses and fouls 5%. In 6% of games a player gets less than 60% of the minutes
+we expected, through injury, fouls or a blowout, and those games make up 28% of the squared misses.
+
+### A neural network next to the trees
+
+One small network for minutes and all four stats, 256 and 64 cells, written in NumPy.
+
+| Share of the network | Four past stretches |
+| --- | --- |
+| 20% | +0.052% ± 0.013 |
+| 35% | +0.065% ± 0.023 |
+| 100%, an earlier version | -0.11% ± 0.07 |
+
+Alone it is no better than the trees, but it errs on other games. Nine versions of the network were
+compared and all nine helped at a share of 20 to 35%. The one above, at 25%, was then checked once on
+the latest 45 days, which had not been looked at: **+0.067% ± 0.026**. **Added** in version 2.6. The
+finished version was then trained again on all five stretches: **+0.062% ± 0.014**, better on every
+one of them and for every stat. The nightly training may now change its share.
+
+### Our own recent misses
+
+Each player's forecast was corrected by how far our last forecasts for him were off, with 9 settings
+each for minutes and for the stats. Minutes: -0.08% to +0.02%. Stats: -1.4% to +0.02%. **Left out.** The
+model already follows his form.
+
 ## Nightly training
 
 Every night the app tests changed settings from 2 to 7 AM. A version is used only if it wins on four

@@ -48,14 +48,15 @@ def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundSchedul
 
         scheduler.add_job(run, CronTrigger(timezone=EASTERN, **when), id=name, name=name)
 
-    # PropLine allows 1,000 requests a day. These three jobs use about 400. A pick needs a
-    # price under five minutes old.
+    # PropLine allows 1,000 requests a day. These three jobs use about 620. A pick needs a
+    # price under five minutes old. Injuries come a minute before the prices, so that late
+    # news is in the forecast when the bets are rated.
     def prices(connection: database.Connection) -> None:
         collect.collect_odds(connection, propline, settings.data_dir)
         live.refresh()
 
     every(prices, "odds", hour="10-23", minute="*/3")
-    every(lambda c: collect.collect_injuries(c, propline), "injuries", hour="9-23", minute="5/10")
+    every(lambda c: collect.collect_injuries(c, propline), "injuries", hour="9-23", minute="2/3")
     every(lambda c: collect.collect_lineups(c, propline), "lineups", hour="10-23", minute="8/20")
 
     if settings.the_odds_api_key is not None:

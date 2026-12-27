@@ -1,6 +1,6 @@
 # Architecture
 
-Version 2.5, written 2026-12-27.
+Version 2.6, written 2026-12-27.
 
 ## In short
 
@@ -48,7 +48,7 @@ Each part may only use the ones above it. A test fails if somebody breaks that.
 | Source | Gives | How often |
 | --- | --- | --- |
 | hoopR files on GitHub | Box scores, every shot, schedule | Published once a day, about 7:30 AM. We ask every 20 minutes from 6 AM until they are there, and again at 3 PM |
-| PropLine | Prices, injuries, lineups | Prices every 3 minutes from 10 AM to midnight, injuries every 10, lineups every 20. About 410 of 1,000 free requests a day |
+| PropLine | Prices, injuries, lineups | Every 3 minutes until midnight: prices from 10 AM and injuries from 9 AM. Lineups every 20. About 620 of 1,000 free requests a day |
 | Matchup files on GitHub | Who guarded whom in each past game | With the stats. The app works without them |
 
 We do not scrape NBA.com, Basketball-Reference or any sportsbook, because their terms forbid it.

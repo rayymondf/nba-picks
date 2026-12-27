@@ -54,7 +54,7 @@ export async function modelScreen() {
     h("section", { class: "card" }, h("h2", {}, "How up to date it is"), h("ul", { class: "sources" },
       source("sports_basketball", "Game results", stats.newest_game ? `Through ${shortDay(stats.newest_game)}` : "Not yet", "Published once a day, early in the morning. Checked every 20 minutes until they arrive, then again at 3 PM."),
       source("payments", "Prices", poll("odds"), "Every 3 minutes, 10 AM to midnight"),
-      source("medical_services", "Injuries", poll("injuries"), "Every 10 minutes, 9 AM to midnight"),
+      source("medical_services", "Injuries", poll("injuries"), "Every 3 minutes, 9 AM to midnight"),
       source("receipt_long", "Starting lineups", poll("lineups"), "Every 20 minutes, 10 AM to midnight"),
       source("neurology", "Model", training.trained_through ? `Through ${shortDay(training.trained_through)}` : "Trained daily", "Trained again after every new day of results"))),
     season && h("section", { class: "card" }, h("h2", {}, "This season so far"),

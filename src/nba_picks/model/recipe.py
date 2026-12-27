@@ -1,7 +1,7 @@
 """The settings the models are built from. Nightly training may replace them."""
 
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -31,11 +31,12 @@ class Trees:
 
 @dataclass(frozen=True)
 class Blend:
-    """The average of several sets of trees, mixed with a straight-line model."""
+    """The average of several sets of trees, mixed with a straight-line model and a network."""
 
     trees: tuple[Trees, ...]
     simple_share: float
     half_life_days: float = 730.0  # a game this old counts half as much in training
+    network_share: float = 0.0  # how much the neural network counts. Main stats only
 
 
 @dataclass(frozen=True)
@@ -49,7 +50,7 @@ class Straight:
 
 @dataclass(frozen=True)
 class Recipe:
-    """The main and small stats of version 3.3 won the training of 2026-12-27."""
+    """The trees won the training of 2026-12-27. Version 3.4 added the network."""
 
     main: Blend = Blend(
         trees=(
@@ -59,6 +60,7 @@ class Recipe:
             Trees(leaves=23, rounds=270, l2=60.0, extra=True),
         ),
         simple_share=0.3,
+        network_share=0.25,
     )
     # Steals, blocks and turnovers
     small: Blend = Blend(
@@ -73,7 +75,7 @@ class Recipe:
     )
     margin: Straight = Straight()
     total: Straight = Straight()
-    version: str = "3.3"
+    version: str = "3.4"
 
     def next(self) -> str:
         major, minor = self.version.split(".")
@@ -96,10 +98,15 @@ def from_dict(saved: dict[str, Any]) -> Recipe:
     if "trees" in saved:  # saved before version 2.4, which had settings for the main stats only
         main = {name: value for name, value in saved.items() if name != "version"}
         return Recipe(main=_blend(main), version=saved["version"])
-    return Recipe(
+    recipe = Recipe(
         _blend(saved["main"]), _blend(saved["small"]),
         _straight(saved["margin"]), _straight(saved["total"]), saved["version"],
     )  # fmt: skip
+    if "network_share" in saved["main"]:
+        return recipe
+    # Saved before version 2.6. What it learned about the trees still holds next to the network.
+    mixed = replace(recipe.main, network_share=Recipe().main.network_share)
+    return replace(recipe, main=mixed, version=recipe.next())
 
 
 def load(data_dir: Path) -> Recipe:

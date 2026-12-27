@@ -33,6 +33,14 @@ def test_a_recipe_from_an_older_app_still_works(tmp_path):
     assert recipes.load(tmp_path) == Recipe(Blend((Trees(leaves=7),), 0.4, 540.0), version="3.2")
 
 
+def test_a_recipe_from_before_the_network_gets_it(tmp_path):
+    old = asdict(Recipe(main=Blend((Trees(leaves=7),), 0.4), version="3.3"))
+    del old["main"]["network_share"]
+    recipes.write_json(recipes.path(tmp_path), old)
+    main = Blend((Trees(leaves=7),), 0.4, network_share=0.25)
+    assert recipes.load(tmp_path) == Recipe(main=main, version="3.4")
+
+
 @pytest.mark.parametrize("area", improve.AREAS, ids=lambda area: area.name)
 def test_every_change_gives_a_usable_recipe_and_says_what_it_did(area):
     random, recipe = np.random.default_rng(1), Recipe()
@@ -47,6 +55,7 @@ def test_every_change_gives_a_usable_recipe_and_says_what_it_did(area):
         for blend in (changed.main, changed.small):
             assert 1 <= len(blend.trees) <= variations.MAX_TREES
             assert 0 <= blend.simple_share <= 0.8
+            assert 0 <= blend.network_share <= 0.5
             assert all(40 <= trees.rounds <= 500 for trees in blend.trees)
         recipe = changed
 
@@ -110,7 +119,7 @@ def test_one_search_never_undoes_what_another_one_found(tmp_path):
     improve._put_to_use(tmp_path, improve.SMALL, small)
     saved = improve._put_to_use(tmp_path, improve.GAMES, Recipe(total=Straight(caution=60)))
     assert saved == recipes.load(tmp_path)
-    assert (saved.small, saved.total.caution, saved.version) == (small.small, 60, "3.5")
+    assert (saved.small, saved.total.caution, saved.version) == (small.small, 60, "3.6")
 
 
 def test_training_ends_at_seven_unless_one_morning_was_made_longer():
