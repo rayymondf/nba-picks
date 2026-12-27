@@ -309,12 +309,14 @@ def _search(
             ],
             "kept": len(history),
             "history": history,
+            "second": second,
         }  # fmt: skip
         if season_now:
             content["season"] = season_now.result()
         write_json(area.report(folder), content)
         return content
 
+    second: dict[str, Any] | None = None  # how the best of the night did on other games
     report(finished=False)
     while datetime.now(UTC) < until and len(tried) < area.most:
         leader = max(tried, key=lambda each: each.gain.strength, default=None)
@@ -342,7 +344,8 @@ def _search(
         log.info(
             "%s, second test: %+.3f%%, %.1f errors", area.name, 100 * check.share, check.strength
         )
-        if check.strength >= area.confirmed:
+        second = {"gain": check.share, "passed": check.strength >= area.confirmed}
+        if second["passed"]:
             kept = replace(winner, recipe=_put_to_use(data_dir, area, winner.recipe))
             tried[tried.index(winner)] = kept
             history.append(

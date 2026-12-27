@@ -12,19 +12,32 @@ async function start(job, text) {
   try { await api(`run/${job}`, {}); say(text); setTimeout(() => dispatchEvent(new Event("redraw")), 1500); } catch (error) { say(capital(error.message)); }
 }
 
+// A version can be ten changes away from the one in use. The newest ones say enough.
+function short(changes) {
+  const all = changes.split(", "), earlier = all.length - 2;
+  return earlier > 1 ? `${all.slice(-2).join(", ")}, and ${earlier} earlier changes` : changes;
+}
+
+const second = (test) => test && ` The best one was then tried on other games and ${test.passed ? "won again, so it is in use" : "did not win again, so it was not used"} (${signed(test.gain, 2)}%).`;
+
 function versions(training, shown = 8) {
   const tried = (training.tried || []).slice(0, shown);
   if (!tried.length) return h("p", { class: "quiet" }, "No other versions have been tested yet. The first training starts tonight.");
   const most = Math.max(0.002, ...tried.map((each) => Math.abs(each.gain) + 2 * each.error));
   const at = (value) => percent(0.5 + value / most / 2, 1);
   return h("ul", { class: "tried" }, tried.map((each) => h("li", { class: each.kept ? "kept" : "" },
-    h("div", {}, h("strong", {}, each.name), h("p", { class: "quiet" }, each.changes)),
+    h("div", {}, h("strong", {}, each.name), h("p", { class: "quiet" }, short(each.changes))),
     h("span", { class: "interval", role: "img", "aria-label": `${signed(each.gain, 2)}%, give or take ${(each.error * 200).toFixed(2)}` },
       h("i", { style: { left: at(each.gain - 2 * each.error), right: `calc(100% - ${at(each.gain + 2 * each.error)})` } }), h("em", { style: { left: at(each.gain) } })),
     h("b", {}, `${signed(each.gain, 2)}%`))));
 }
 
-const tested = (training, shown) => h("div", { class: "area" }, h("h3", {}, training.title || "Points, rebounds, assists and threes"), versions(training, shown), training.tested > 0 && h("p", { class: "quiet" }, `${training.tested} tested in all, ${training.kept || 0} put to use. Last training ${ago(training.finished_at)}.`));
+const tested = (training, shown) => h("div", { class: "area" }, h("h3", {}, training.title || "Points, rebounds, assists and threes"), versions(training, shown), training.tested > 0 && h("p", { class: "quiet" }, `${training.tested} tested in all, ${training.kept || 0} put to use. Last training ${ago(training.finished_at)}.`, second(training.second)));
+
+const better = (season, stats, rest) => columns(stats.filter((stat) => season.better_by[stat] !== undefined).map((stat) => {
+  const value = season.better_by[stat], name = STAT_NAMES[stat][0];
+  return { value: Math.max(0, value), on: true, label: `${name} ${percent(value, 1)}`, text: `${name}: ${percent(value, 1)} fewer mistakes than the player's average` };
+}), { name: "Improvement on the player's average, by stat", most: Math.max(0.01, ...Object.keys(STAT_NAMES).map((stat) => season.better_by[stat] || 0)) * 1.1, rest });
 
 export async function modelScreen() {
   const model = await api("model");
@@ -46,11 +59,11 @@ export async function modelScreen() {
       source("neurology", "Model", training.trained_through ? `Through ${shortDay(training.trained_through)}` : "Trained daily", "Trained again after every new day of results"))),
     season && h("section", { class: "card" }, h("h2", {}, "This season so far"),
       h("p", { class: "quiet" }, `How much closer it gets than a player's own average, over ${season.games.toLocaleString("en-CA")} player games it had not seen.`),
-      columns(Object.entries(season.better_by).filter(([stat]) => STAT_NAMES[stat]).map(([stat, value]) => ({ value: Math.max(0, value), on: true, label: `${STAT_NAMES[stat][0]} ${percent(value, 1)}`, text: `${STAT_NAMES[stat][0]}: ${percent(value, 1)} fewer mistakes than the player's average` })),
-        { name: "Improvement on the player's average, by stat", most: Math.max(0.01, ...Object.values(season.better_by)) * 1.1, rest: "Longer is better. Zero would mean it is no better than an average." })),
+      better(season, ["pts", "reb", "ast", "fg3m"], "Longer is better. Zero would mean it is no better than an average."),
+      better(season, ["stl", "blk", "tov"], "Steals, blocks and turnovers depend more on luck.")),
     next.length > 0 && h("section", { class: "card" }, h("h2", {}, "Next up"), h("ul", { class: "sources" }, next.slice(0, 6).map((job) => h("li", { class: "source" }, icon("schedule"), h("div", {}, h("strong", {}, capital(job.name))), h("b", {}, when(job.at)))))),
     h("section", { class: "card wide" }, h("h2", {}, "Versions tested against the one in use"),
-      h("p", { class: "quiet" }, "Right of the centre line means fewer mistakes on games the version had not seen. The bar shows how far luck could move it, so a version is used only when its whole bar is clearly to the right."),
+      h("p", { class: "quiet" }, "Right of the centre line means fewer mistakes on games the version had not seen. The bar shows how far luck could move it, so only a version whose whole bar is clearly to the right goes on to a second test, on other games."),
       tested(training), training.others.map((each) => tested(each, 3))),
     notice("plain", "info", "Training never looks at sportsbook prices. It learns only from games."));
   return { title: "Model", subtitle: "What it knows, and how it is getting better", content };
