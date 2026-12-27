@@ -259,6 +259,21 @@ same game.
 
 These are mostly the same bets at different books, so they are not seven separate proofs.
 
+### Are the prices the ones an Ontario account sees?
+
+Raymond took screenshots of Nets at Knicks from an Ontario account between 3:09 and 3:19 PM on
+2026-12-27. Each price was compared with what the app had at 3:18 PM (the first six at 3:09 PM).
+
+| Sportsbook | Points | Rebounds | The same |
+| --- | --- | --- | --- |
+| FanDuel | 6 | 10 | 16 of 16 |
+| DraftKings | 12 | 16 | 28 of 28 |
+| theScore Bet | 31 | 31 | 62 of 62 |
+
+The feed does not say where DraftKings' prices apply, so this was the open question. It covers one
+game and two stats. DraftKings sells "25+" and "over 24.5" apart, at prices 0 to 3 cents from each
+other, and the app keeps both.
+
 ## More bet types (2026-12-27)
 
 ### Steals, blocks and turnovers

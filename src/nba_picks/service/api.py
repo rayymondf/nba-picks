@@ -51,8 +51,9 @@ BOOKS = {
 }
 NAMES = {**BOOKS, **TYPED_ONLY}
 WEB = Path(__file__).parent / "web"
-# Where the feed says each price applies. Others may differ from the app in Ontario.
-ONTARIO = {"fanduel", "thescorebet"}
+# Prices known to be Ontario's. The feed says so for FanDuel and theScore Bet. DraftKings was
+# compared with an Ontario account on 2026-12-27. Others may differ from the app in Ontario.
+ONTARIO = {"fanduel", "thescorebet", "draftkings"}
 
 
 class BetRequest(BaseModel):

@@ -85,7 +85,8 @@ a second sportsbook confirms, and a player who is healthy and plays enough.
 | --- | --- | --- | --- |
 | FanDuel | Yes | Yes | Yes |
 | theScore Bet | Yes | Yes | Yes |
-| DraftKings, BetRivers, BET99 | Yes | Yes | Not stated by the feed |
+| DraftKings | Yes | Yes | Yes, checked against an Ontario account |
+| BetRivers, BET99 | Yes | Yes | Not stated by the feed |
 | Hard Rock Bet, Bally Bet, TonyBet | Yes | Yes | Not stated by the feed |
 | BetMGM | Yes | Not in the feed | No, New Jersey |
 | bet365 | Type it in | Type it in | Yes, you type it |
