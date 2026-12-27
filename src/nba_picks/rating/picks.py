@@ -121,6 +121,7 @@ def rate_own(
                 typed,
                 best_price=max([typed.price, *(other.price for other in others)]),
                 market_chance=others[0].market_chance,
+                trust=others[0].trust,
             )
             if others
             else typed

@@ -31,6 +31,7 @@ from nba_picks.service.phone import Phone
 from nba_picks.storage import database
 from nba_picks.tracking.forecasts import morning
 from nba_picks.tracking.record import report
+from nba_picks.tracking.trust import learn
 
 # Windows can report .js files as plain text, which browsers refuse to run.
 mimetypes.add_type("text/javascript", ".js")
@@ -227,7 +228,11 @@ def create_app(
     def results() -> dict[str, Any]:
         """Every forecast compared with what happened."""
         with database.opened(live.settings.database) as connection:
-            return asdict(morning(connection))
+            learned = {
+                market.value if market else "all": asdict(each)
+                for market, each in learn(connection).items()
+            }
+            return asdict(morning(connection)) | {"trust": learned}
 
     @app.get("/api/model")
     def model() -> dict[str, Any]:

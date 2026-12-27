@@ -1,6 +1,7 @@
 """The current prices, matched to the forecast's games and players."""
 
 from collections import defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from functools import lru_cache
@@ -11,7 +12,7 @@ from nba_picks.model.tonight import Forecast
 from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import american_to_decimal, fair_chances
 from nba_picks.rating.judge import Bet
-from nba_picks.rating.score import Offer
+from nba_picks.rating.score import TRUST, Offer
 from nba_picks.stats.names import plain_name
 from nba_picks.storage.database import Connection, stamp
 
@@ -50,7 +51,15 @@ def nickname(team: str) -> str:
     return team.split()[-1].lower()
 
 
-def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Board:
+def read_board(
+    connection: Connection,
+    forecast: Forecast,
+    now: datetime,
+    trust: Mapping[Market | None, float] | None = None,
+) -> Board:
+    """`trust` holds the learned share for each stat, and under None the one for all stats."""
+    trust = trust or {}
+    usual = trust.get(None, TRUST)
     midnight = datetime.combine(forecast.day, time(), ZoneInfo("America/New_York"))
     columns = (
         "home_team, away_team, book, market, side, player, line, american, "
@@ -97,7 +106,8 @@ def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Boa
         origins[bet, book] = Origin(
             source, region, event, player, datetime.fromisoformat(start), bool(main)
         )
-    return Board({bet: _offers(prices, bet, now) for bet in list(prices)}, origins, unmatched)
+    offers = {bet: _offers(prices, bet, now, trust.get(bet.market, usual)) for bet in list(prices)}
+    return Board(offers, origins, unmatched)
 
 
 def other_side(bet: Bet) -> Bet:
@@ -113,7 +123,7 @@ def _fair(price: float, opposite: float) -> float:
 
 
 def _offers(
-    prices: dict[Bet, dict[str, tuple[float, datetime]]], bet: Bet, now: datetime
+    prices: dict[Bet, dict[str, tuple[float, datetime]]], bet: Bet, now: datetime, trust: float
 ) -> dict[str, Offer]:
     here, opposite = prices[bet], prices.get(other_side(bet), {})
     fair = [
@@ -130,6 +140,7 @@ def _offers(
             books=len(here),
             best_price=best,
             market_chance=market,
+            trust=trust,
         )
         for book, (price, seen) in here.items()
     }

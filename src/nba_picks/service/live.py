@@ -19,6 +19,7 @@ from nba_picks.stats.hoopr import current_season
 from nba_picks.storage import database
 from nba_picks.tracking.forecasts import log_forecasts
 from nba_picks.tracking.log import log_picks
+from nba_picks.tracking.trust import shares
 from nba_picks.workers import pool as worker_pool
 
 log = logging.getLogger(__name__)
@@ -74,7 +75,7 @@ class Live:
             raise ValueError("no NBA games in the next three days")
         forecast = self._current_forecast(day, path)
         with database.opened(self.settings.database) as connection:
-            board = read_board(connection, forecast, now)
+            board = read_board(connection, forecast, now, shares(connection))
             rated = rate_board(forecast, board)
             every = [pick for picks in rated.values() for pick in picks]
             saved = log_picks(connection, day.isoformat(), board, every, now)

@@ -49,6 +49,11 @@ function forecasts(results) {
     h("section", { class: "card" }, h("h2", {}, "By stat"), h("ul", { class: "meters" }, Object.entries(results.markets).map(([market, each]) =>
       meter([dot(STATS[market].color), STATS[market].name], each.right / each.lines, `${percent(each.right / each.lines)} of ${each.lines}`, STATS[market].color, each.expected_right / each.lines))),
       h("p", { class: "quiet" }, "The mark on each bar is what our chances said to expect.")),
+    h("section", { class: "card" }, h("h2", {}, "When we disagree with the sportsbooks"),
+      h("p", {}, `So far, about ${percent(results.trust.all.share)} of our disagreement has proved right. The app learns this from every result, and holds back picks that would lose money at that share.`),
+      h("ul", { class: "meters" }, Object.entries(results.trust).filter(([market]) => market !== "all").map(([market, each]) =>
+        meter([dot(STATS[market].color), STATS[market].name], each.share, `${percent(each.share)} ± ${percent(each.error)}`, STATS[market].color, results.trust.all.share))),
+      h("p", { class: "quiet" }, "It starts at 39%, from 6,881 past lines, and moves slowly so that one lucky night cannot change it. The mark is the share for all stats together.")),
     results.surprises.length > 0 && h("section", { class: "card" }, h("h2", {}, "Last night's biggest surprises"),
       h("ul", { class: "surprises" }, results.surprises.map((each) => h("li", {}, dot(STATS[each.market].color),
         h("div", {}, h("strong", {}, each.player), h("p", { class: "quiet" }, surprise(each))))))),

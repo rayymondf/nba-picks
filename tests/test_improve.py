@@ -4,6 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 import numpy as np
 import polars as pl
 import pytest
+from lightgbm.basic import LightGBMError
 
 from nba_picks.model import improve, variations
 from nba_picks.model import recipe as recipes
@@ -58,6 +59,27 @@ def test_every_change_gives_a_usable_recipe_and_says_what_it_did(area):
             assert 0 <= blend.network_share <= 0.5
             assert all(40 <= trees.rounds <= 500 for trees in blend.trees)
         recipe = changed
+
+
+def test_a_test_waits_when_the_memory_is_full(monkeypatch):
+    monkeypatch.setattr(improve, "WAIT", 0)
+    later = datetime.now(UTC) + timedelta(hours=1)
+    problems = [MemoryError(), LightGBMError("bad allocation")]
+
+    def job():
+        if problems:
+            raise problems.pop()
+        return "done"
+
+    assert improve.patiently(job, later) == "done"
+
+    def broken(error):
+        raise error
+
+    with pytest.raises(LightGBMError, match="label"):
+        improve.patiently(lambda: broken(LightGBMError("wrong label")), later)
+    with pytest.raises(MemoryError):
+        improve.patiently(lambda: broken(MemoryError()), datetime.now(UTC))
 
 
 def test_every_factor_of_a_game_has_a_plain_name():

@@ -9,15 +9,18 @@ which took no part in choosing it. Sportsbook prices are never looked at.
 
 import logging
 import threading
+import time
 from collections.abc import Callable
-from concurrent.futures import Executor, ThreadPoolExecutor
+from concurrent.futures import Executor, Future, ThreadPoolExecutor
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import polars as pl
+from lightgbm.basic import LightGBMError
 
 from nba_picks.model import evaluate, players, variations
 from nba_picks.model import games as game_model
@@ -45,6 +48,9 @@ SHOWN = 8
 
 TEAM_LINES = (104.5, 112.5, 120.5)
 SAVING = threading.Lock()
+# When other programs need the memory, a test waits this many seconds and tries again.
+WAIT = 120.0
+PATIENCE = timedelta(minutes=30)  # how long after the end of the night it still tries
 type Block = tuple[date, date]
 
 
@@ -81,7 +87,10 @@ def _player_losses(folder: Path, recipe: Recipe, block: Block, stats: list[str])
     """Train on everything before the block, then add up each player game's mistakes in it."""
     rows = pl.scan_parquet(folder / "rows.parquet")
     day = pl.col("game_date")
-    model = players.train(rows.filter(day < block[0]).collect(), recipe, targets=stats)
+    # The other columns would only fill the memory, and up to four of these run at once.
+    needed = pl.col("^x_.*$", "played", "minutes", "game_date", "defender_threes", *stats)
+    past = rows.filter(day < block[0]).select(needed)
+    model = players.train(past.collect(), recipe, targets=stats)
     test = rows.filter(day.is_between(*block, closed="left") & evaluate.RATED).collect()
     expected = model.predict(test)
     total = np.zeros(len(test))
@@ -107,6 +116,19 @@ def game_losses(folder: Path, recipe: Recipe, block: Block) -> pl.DataFrame:
             won = test[team].to_numpy() > line
             total -= np.log(np.where(won, chance, 1 - chance))
     return test.select("game_id", player_id=pl.lit(0)).with_columns(loss=pl.Series(total))
+
+
+def patiently[T](job: Callable[[], T], until: datetime) -> T:
+    """Do it, and wait for memory if somebody is using the computer for something big."""
+    while True:
+        try:
+            return job()
+        except (MemoryError, LightGBMError) as error:
+            short = isinstance(error, MemoryError) or "alloc" in str(error)
+            if not short or datetime.now(UTC) >= until:
+                raise
+            log.warning("not enough free memory, trying again in %.0f seconds", WAIT)
+            time.sleep(WAIT)
 
 
 @dataclass(frozen=True)
@@ -281,10 +303,24 @@ def _search(
     history = recipes.read_json(area.report(folder)).get("history", [])
 
     def run(version: Recipe, where: list[Block]) -> list[pl.DataFrame]:
+        latest = until + PATIENCE
         if area is GAMES:  # takes less time than waiting for a worker
-            return [area.losses(folder, version, block) for block in where]
+            return [
+                patiently(partial(area.losses, folder, version, block), latest) for block in where
+            ]
         jobs = [pool.submit(area.losses, folder, version, block) for block in where]
-        return [job.result() for job in jobs]
+
+        def result(job: Future[pl.DataFrame], block: Block) -> pl.DataFrame:
+            waiting = [job]
+
+            def finish() -> pl.DataFrame:
+                if not waiting:  # the job before ran out of memory
+                    waiting.append(pool.submit(area.losses, folder, version, block))
+                return waiting.pop().result()
+
+            return patiently(finish, latest)
+
+        return [result(job, block) for job, block in zip(jobs, where, strict=True)]
 
     season_now = (
         pool.submit(this_season, folder, recipe, proof[0]) if area is MAIN and proof else None
@@ -311,7 +347,7 @@ def _search(
             "history": history,
             "second": second,
         }  # fmt: skip
-        if season_now:
+        if season_now and not season_now.exception():
             content["season"] = season_now.result()
         write_json(area.report(folder), content)
         return content

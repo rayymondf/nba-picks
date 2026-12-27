@@ -21,7 +21,7 @@ MAX_AGE_MINUTES = 5.0
 MIN_BOOKS = 2
 MAX_MARKET_GAP = 0.12
 # How much of our disagreement with the sportsbooks has turned out to be right. Measured on
-# 6,881 real lines, see docs/EXPERIMENTS.md.
+# 6,881 real lines, see docs/EXPERIMENTS.md. `tracking/trust.py` keeps learning it.
 TRUST = 0.39
 FACTOR = 0.01
 MAJOR = 0.03
@@ -45,6 +45,7 @@ class Offer:
     books: int = 1  # how many books quote this exact bet
     best_price: float | None = None  # the best of those prices
     market_chance: float | None = None  # the books' average chance without their margin
+    trust: float = TRUST  # the share of our disagreement with them that proves right
 
 
 @dataclass(frozen=True)
@@ -84,7 +85,7 @@ def realistic_chance(judgment: Judgment, offer: Offer) -> float | None:
         return None
     ours = judgment.chance / (1 - judgment.push)
     a, b = (float(logit(min(0.999, max(0.001, each)))) for each in (offer.market_chance, ours))
-    return float(expit(a + TRUST * (b - a))) * (1 - judgment.push)
+    return float(expit(a + offer.trust * (b - a))) * (1 - judgment.push)
 
 
 def _parts(

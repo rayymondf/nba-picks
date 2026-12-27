@@ -23,6 +23,7 @@ from nba_picks.stats.refresh import refresh_stats
 from nba_picks.storage import database
 from nba_picks.tracking import price_check
 from nba_picks.tracking.record import report
+from nba_picks.tracking.trust import shares
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 
@@ -108,7 +109,7 @@ def picks(
     chosen = date.fromisoformat(day) if day else daily.today()
     forecast = daily.make_forecast(settings, chosen)
     with database.opened(settings.database) as connection:
-        board = read_board(connection, forecast, datetime.now(UTC))
+        board = read_board(connection, forecast, datetime.now(UTC), shares(connection))
     for name, rated in rate_board(forecast, board).items():
         if book and name not in book:
             continue
@@ -145,7 +146,7 @@ def rate_bet(
             row.item(0, "game_id"), Market(f"player_{stat}"), side, line, row.item(0, "player_id")
         )
         with database.opened(settings.database) as connection:
-            board = read_board(connection, forecast, datetime.now(UTC))
+            board = read_board(connection, forecast, datetime.now(UTC), shares(connection))
         _show(rate_own(forecast, board, bet, book, read_price(price) if price else None))
     except ValueError as error:
         typer.echo(str(error), err=True)
