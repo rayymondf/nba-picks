@@ -43,7 +43,8 @@ what a bet pays.
 - **Player model.** For minutes and each stat, three differently built sets of decision trees
   (LightGBM) vote, and a straight-line model has a 30% say. Different models make different
   mistakes, so the average is better than the best one.
-- **Game model.** Two smaller models give the winning margin and the total points.
+- **Game model.** Two smaller models give the winning margin and the total points. The total also
+  follows league-wide surprises: whether recent games had more points than those teams should score.
 - **Small stats.** Steals, blocks and turnovers use one small set of trees. They are mostly luck in
   one game, so a larger model does no better.
 - **Two corrections.** Threes are moved by who will probably guard the player. Players who were

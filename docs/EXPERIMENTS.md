@@ -377,6 +377,44 @@ good on the latest 45 days. On the 2023-24 season, which they had not seen, the 
 -0.07% to +0.08%. So **the usual rule would have accepted luck**. Game results now need three margins in
 the second test too, with 2023-24 added to it. None of the eight passes.
 
+### League-wide surprises
+
+Total points of a game can drift for the whole league within a week or two, for example when referees
+change how they call fouls. The model had the average total of recent games, but that also moves with who
+happened to play. The new factor compares every recent game with what those two teams should have scored
+together, and fades it by half after seven game days.
+
+| Season, forecast week by week | Game totals | Average lean before | After |
+| --- | --- | --- | --- |
+| 2022-23, not looked at while choosing | +0.43% ± 0.20 | 1.6 points too high | 0.7 too high |
+| 2023-24 | +0.68% | 1.1 too high | 0.7 too high |
+| 2024-25 | +0.14% | 0.6 too low | 0.4 too low |
+| 2025-26 | +0.66% | 0.8 too high | 0.1 too high |
+| 2026-27 to Dec 26 | +0.39% | 2.2 too high | 1.7 too high |
+| 2023-24 onwards together | **+0.48% ± 0.11** | | |
+
+**Added.** Team totals gain 0.21% ± 0.05. Fading by half after 5 to 10 game days works about equally
+well, and 20 or more is too slow.
+
+Tried at the same time and left out: the same idea for points, rebounds, assists and threes (nothing, or
+worse), for single teams, and for home advantage; one-sided games; the start and end of the season. The
+spread around a forecast margin or total is already right.
+
+### How steady each player is
+
+Every player got his own spread of results or of minutes, learned from his past games. Tested on 52,793
+unseen player games since 2023-24.
+
+| Change | Points | Rebounds | Assists | Threes |
+| --- | --- | --- | --- | --- |
+| Own spread, a third of the way | +0.020% ± 0.004 | +0.006% | +0.003% | +0.001% |
+| Own spread, all the way | +0.017% ± 0.014 | -0.013% | -0.042% | -0.056% |
+| Own steadiness of minutes | +0.016% ± 0.004 | +0.011% | +0.003% | 0.000% |
+| Everyone's spread 5% wider | +0.012% ± 0.005 | 0.000% | +0.009% | +0.015% |
+
+**Left out.** The gains are real for points but far too small to matter. It also shows that the model is
+about as sure of itself as it should be.
+
 ## Nightly training
 
 Every night the app tests changed settings from 2 to 7 AM. A version is used only if it wins on four

@@ -185,7 +185,7 @@ GAME_FACTORS = {
     "Available players": ["talent", "plus_minus"],
     "Lineup changes": ["talent_change"],
     "Rest and travel": ["rest", "busy", "travel", "altitude"],
-    "League scoring lately": ["league_points"],
+    "League scoring lately": ["league_points", "league_surprise"],
 }
 
 

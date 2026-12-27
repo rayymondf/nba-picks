@@ -225,6 +225,7 @@ def _saved_or_trained(path: Path, past: Features, recipe: Recipe) -> Models:
         if (
             getattr(saved, "recipe", None) == recipe
             and saved.players.features == players.feature_names(past.players)
+            and {*saved.total.features, *recipe.total.without} == set(game_model.TOTAL_FEATURES)
             and len(saved.halves) == HALVES
             and isinstance(getattr(saved.players, "simple_share", None), dict)
             and set(ALL_STATS) <= {*saved.players.spreads, *DOUBLES}

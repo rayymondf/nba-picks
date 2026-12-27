@@ -16,6 +16,7 @@ LEVELS = ["points", "power", "pace", "talent", "talent_change", "rest", "busy"]
 # How far one game moves a team's power rating, and how much of it lasts to next season.
 POWER_STEP = 0.03
 POWER_CARRY = 0.75
+LEAGUE_SCORING = 113.0  # points per 100 possessions
 
 
 def lineup_talent(players: pl.DataFrame) -> pl.DataFrame:
@@ -51,7 +52,7 @@ def power_ratings(games: pl.DataFrame) -> Floats:
     seen: dict[int, int] = {}
     result = np.zeros((len(games), 4))
     updates: list[tuple[int, int, float, float]] = []
-    league, home_edge, today = 113.0, 2.2, None
+    league, home_edge, today = LEAGUE_SCORING, 2.2, None
     columns = ("game_date", "season", "team_id", "opponent_id", "score", "allowed", "poss")
     for row, (day, season, home, away, score, allowed, poss) in enumerate(
         games.select(columns).iter_rows()
@@ -115,17 +116,25 @@ def build(features: Features) -> pl.DataFrame:
     games = games.sort("game_date", "game_id")
     power = power_ratings(games).sum(axis=1)
     points = (games["score"] + games["allowed"]).to_numpy().astype(float)
+    pace = (games["pace"] + games["away_pace"]).to_numpy() / 2
+    beyond = points - pace * (2 * LEAGUE_SCORING + power) / 100
     today = games["game_date"].cast(pl.Int64).to_numpy()
     everyone = np.zeros_like(today)
-    lately = past_sums(
-        everyone, today, everyone, np.column_stack([points, np.ones_like(points)]), 14.0, 1.0
-    )
+
+    def lately(values: Floats, half_life: float, usual: float, weight: float) -> Floats:
+        """The average over all of the league's earlier games."""
+        columns = np.column_stack([values, np.ones_like(values)])
+        past = past_sums(everyone, today, everyone, columns, half_life, 1.0)
+        return shrink(past[:, 0], past[:, 1], usual, weight)
+
     return games.with_columns(
         *[(pl.col(c) - pl.col(f"away_{c}")).alias(f"edge_{c}") for c in EDGES],
         *[(pl.col(c) + pl.col(f"away_{c}")).alias(f"level_{c}") for c in LEVELS if c != "power"],
         level_power=pl.Series(power),
         # Scoring across the league drifts, sometimes quickly, as officiating changes.
-        league_points=pl.Series(shrink(lately[:, 0], lately[:, 1], 225.0, 10)),
+        league_points=pl.Series(lately(points, 14.0, 225.0, 10)),
+        # The same against what the teams that played should have scored, so it reacts faster.
+        league_surprise=pl.Series(lately(beyond, 7.0, 0.0, 40)),
         level_playoffs=(pl.col("season_type") != 2).cast(pl.Float64),
         margin=pl.col("score") - pl.col("allowed"),
         total=pl.col("score") + pl.col("allowed"),
@@ -212,4 +221,8 @@ def fit(
 
 
 MARGIN_FEATURES = [f"edge_{name}" for name in EDGES]
-TOTAL_FEATURES = [f"level_{name}" for name in LEVELS] + ["level_playoffs", "league_points"]
+TOTAL_FEATURES = [f"level_{name}" for name in LEVELS] + [
+    "level_playoffs",
+    "league_points",
+    "league_surprise",
+]

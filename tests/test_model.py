@@ -328,3 +328,19 @@ def test_small_stats_can_be_left_out(built):
     )
     assert "stl" not in model.stats and "stl_blk" not in model.spreads
     assert set(STATS) <= set(model.predict(built.players.tail(5)))
+
+
+def test_a_sudden_change_in_scoring_is_noticed_the_next_day(data):
+    box, shots, schedule = data
+    days = box["game_date"].unique().sort()
+    more = pl.when(pl.col("game_date") == days[-2]).then(30).otherwise(0)
+    higher = box.with_columns(pl.col("team_score", "opponent_score") + more)
+    before, after = (
+        games.build(build(each, shots, schedule))
+        .unique("game_date")
+        .sort("game_date")["league_surprise"]
+        .to_numpy()
+        for each in (box, higher)
+    )
+    assert np.allclose(before[:-1], after[:-1])
+    assert after[-1] > before[-1] + 1

@@ -29,6 +29,7 @@ FACTORS = {
     "altitude": "altitude",
     "playoffs": "the playoffs",
     "league_points": "league-wide scoring lately",
+    "league_surprise": "league-wide surprises lately",
 }
 
 
