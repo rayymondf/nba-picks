@@ -25,7 +25,8 @@ come last.
    sportsbooks, and no paid feed.
 4. The app never places bets.
 5. Nothing is called proven without enough results. Bad results are reported too.
-6. Work goes in sprints, with a report of changes, problems and questions after each.
+6. Raymond starts the app by hand. It does not start with the PC.
+7. Work goes in sprints, with a report of changes, problems and questions after each.
 
 ## Where we are
 
@@ -59,7 +60,6 @@ rules returned +2.5% to +4.7%, with a margin of error of 2 to 2.5. That could st
 
 ## Questions for Raymond
 
-- Should the app start by itself when the PC turns on?
 - Which sportsbooks do you have an account with? The price checks should start there.
 
 ## Working on the code
