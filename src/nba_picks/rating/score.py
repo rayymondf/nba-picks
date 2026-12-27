@@ -23,6 +23,7 @@ MAX_LEGS = 3
 GRADES = ((70, "A"), (55, "B"), (40, "C"))
 # Game lines: past closing spreads beat the model, and its totals came out too high in the
 # final test, see docs/EXPERIMENTS.md. They are rated but not recommended for now.
+HELD_BACK = "our model has not shown it can beat sportsbooks on game lines"
 UNPROVEN = {Market.SPREAD, Market.MONEYLINE, Market.TOTAL}
 
 
@@ -51,6 +52,11 @@ class Rating:
     @property
     def recommended(self) -> bool:
         return not self.broken and self.grade != "D"
+
+    @property
+    def tracked(self) -> bool:
+        """Logged for the record. Game lines are too, so the record can prove them or not."""
+        return self.grade != "D" and set(self.broken) <= {HELD_BACK}
 
 
 def _ramp(value: float, zero: float, full: float) -> float:
@@ -92,7 +98,7 @@ def _grade(parts: dict[str, float]) -> tuple[int, str]:
 def _leg_problems(market: Market, judgment: Judgment, offer: Offer) -> list[str]:
     broken = list(judgment.problems)
     if market in UNPROVEN:
-        broken.append("our model has not shown it can beat sportsbooks on game lines")
+        broken.append(HELD_BACK)
     helping = [f for f in judgment.factors if f.effect >= FACTOR]
     against = [f for f in judgment.factors if f.effect <= -MAJOR]
     if len(helping) < 2:

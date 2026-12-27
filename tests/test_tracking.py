@@ -1,0 +1,255 @@
+from datetime import UTC, date, datetime, timedelta
+
+import polars as pl
+import pytest
+from fastapi.testclient import TestClient
+from test_database import quote
+from test_model import DAYS, START, league, save
+
+from nba_picks import daily
+from nba_picks.config import Settings
+from nba_picks.model import tonight
+from nba_picks.odds.models import Market, Side
+from nba_picks.rating.board import read_board
+from nba_picks.rating.picks import rate_board
+from nba_picks.service.api import create_app
+from nba_picks.service.live import Live, Snapshot
+from nba_picks.storage import database
+from nba_picks.tracking.grade import closing, grade, settle
+from nba_picks.tracking.log import log_picks
+from nba_picks.tracking.record import distinct, load, report, summarise
+
+DAY = START + timedelta(days=2 * DAYS)
+NOW = datetime(DAY.year, DAY.month, DAY.day, 20, tzinfo=UTC)
+TIP = NOW + timedelta(hours=3)
+
+
+@pytest.fixture(scope="module")
+def forecast(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("tracking")
+    save(folder, league(), DAY)
+    return tonight.forecast(folder, [2026], DAY, tonight.News(known=True))
+
+
+def offer_star(connection, forecast, over=100, under=-120, line=20.5, now=NOW):
+    """Two books quote a team's best scorer, at a line he should beat."""
+    star = forecast.players.sort("expected_pts", descending=True).row(0, named=True)
+    game = forecast.schedule.filter(pl.col("game_id") == star["game_id"]).row(0, named=True)
+    rows = [
+        quote(event_id="1", home_team=game["home_name"], away_team=game["away_name"], book=book,
+              player=star["player_name"], side=side, line=line, american=price, seen_at=now,
+              commence_time=TIP)
+        for book in ("fanduel", "betmgm")
+        for side, price in ((Side.OVER, over), (Side.UNDER, under))
+    ]  # fmt: skip
+    database.save_poll(connection, database.Poll(quotes=rows), now)
+    return star
+
+
+def log_day(connection, forecast, now=NOW):
+    board = read_board(connection, forecast, now)
+    rated = rate_board(forecast, board)
+    every = [pick for picks in rated.values() for pick in picks]
+    return board, rated, log_picks(connection, DAY.isoformat(), board, every, now)
+
+
+def tracked(connection, columns):
+    return connection.execute(f"SELECT {columns} FROM picks ORDER BY id").fetchall()
+
+
+def test_a_pick_is_logged_once_and_its_terms_never_change(connection, forecast, monkeypatch):
+    monkeypatch.setattr("nba_picks.rating.score.MAX_MARKET_GAP", 1.0)
+    monkeypatch.setattr("nba_picks.rating.score.FACTOR", 0.0)
+    offer_star(connection, forecast)
+    _, rated, saved = log_day(connection, forecast)
+    passing = sum(pick.rating.tracked for picks in rated.values() for pick in picks)
+    assert saved == passing > 0
+    first = tracked(connection, "made_at, price, line, chance")
+    later = NOW + timedelta(minutes=3)
+    offer_star(connection, forecast, over=130, line=19.5, now=later)
+    assert log_day(connection, forecast, later)[2] == 0
+    assert tracked(connection, "made_at, price, line, chance") == first
+
+
+def pick(**changes):
+    values = {"market": "player_points", "side": "over", "line": 20.5, "player_id": 11}
+    return {**values, **changes}
+
+
+BOX = pl.DataFrame(
+    {
+        "game_id": [1, 1, 1], "player_id": [11, 12, 21], "minutes": [30.0, 0.0, 30.0],
+        "pts": [24, 0, 10], "is_home": [True, True, False],
+        "team_score": [110, 110, 104], "opponent_score": [104, 104, 110],
+    }
+)  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("bet", "expected"),
+    [
+        (pick(), (24, "won")),
+        (pick(side="under"), (24, "lost")),
+        (pick(line=24.0), (24, "tie")),
+        (pick(player_id=12), (None, "void")),
+        (pick(player_id=99), (None, "void")),
+        (pick(market="totals", line=213.5), (214, "won")),
+        (pick(market="h2h", side="away", line=None), (6, "lost")),
+        (pick(market="h2h", side="home", line=None), (6, "won")),
+        (pick(market="spreads", side="home", line=-5.5), (6, "won")),
+        (pick(market="spreads", side="home", line=-6.0), (6, "tie")),
+        (pick(market="spreads", side="away", line=5.5), (6, "lost")),
+        (pick(market="spreads", side="away", line=6.5), (6, "won")),
+    ],
+)
+def test_settling(bet, expected):
+    assert settle(bet, BOX) == expected
+
+
+def at_close(connection):
+    return closing(
+        connection,
+        {"commence_time": database.stamp(TIP), "source": "propline", "region": "ON",
+         "event_id": "7", "book": "fanduel", "market": "player_points", "side": "over",
+         "feed_player": "Jayson Tatum"},
+    )  # fmt: skip
+
+
+def poll(connection, now, **changes):
+    rows = [quote(seen_at=now, commence_time=TIP, side=side, **changes) for side in
+            (Side.OVER, Side.UNDER)]  # fmt: skip
+    database.save_poll(connection, database.Poll(quotes=rows), now)
+
+
+def test_closing_price_is_the_last_one_before_tip_off(connection):
+    poll(connection, TIP - timedelta(minutes=60), american=-150)
+    poll(connection, TIP - timedelta(minutes=2), american=-110, line=28.5)
+    poll(connection, TIP + timedelta(minutes=5), american=300)
+    line, price, chance = at_close(connection)
+    assert (line, round(price, 2), chance) == (28.5, 1.91, pytest.approx(0.5))
+
+
+def test_an_old_price_is_not_a_closing_price(connection):
+    poll(connection, TIP - timedelta(minutes=60))
+    assert at_close(connection) == (None, None, None)
+
+
+def test_grading_waits_for_the_box_score(connection, forecast, monkeypatch):
+    monkeypatch.setattr("nba_picks.rating.score.MAX_MARKET_GAP", 1.0)
+    monkeypatch.setattr("nba_picks.rating.score.FACTOR", 0.0)
+    star = offer_star(connection, forecast)
+    log_day(connection, forecast)
+    assert grade(connection, BOX, NOW) == 0
+    done = BOX.with_columns(
+        game_id=pl.lit(star["game_id"]),
+        player_id=pl.when(pl.col("player_id") == 11)
+        .then(pl.lit(star["player_id"]))
+        .otherwise(pl.col("player_id")),
+    )
+    assert grade(connection, done, NOW) > 0
+    assert grade(connection, done, NOW) == 0
+    assert set(tracked(connection, "actual")) == {(24.0,)}
+    records = report(connection)
+    assert records["All recommended picks"].picks == 1  # two books, one bet
+    assert records["fanduel"].picks == records["betmgm"].picks == 1
+    assert "too early" in records["All recommended picks"].verdict
+
+
+def table(rows):
+    base = {"day": "d", "game_id": 1, "market": "player_points", "player_id": 1, "made_at": "a",
+            "side": "over", "line": 20.5, "price": 2.0, "chance": 0.55, "result": "won",
+            "closing_line": 20.5, "closing_price": 1.9, "closing_chance": 0.52}  # fmt: skip
+    return pl.DataFrame([{**base, **row} for row in rows], infer_schema_length=None)
+
+
+def test_record_adds_up():
+    record = summarise(
+        table(
+            [
+                {}, {"result": "lost", "closing_line": 21.5}, {"result": "void"},
+                {"result": None, "closing_line": None, "closing_price": None,
+                 "closing_chance": None},
+                {"side": "under", "closing_line": 21.5, "result": "won", "price": 1.5},
+            ]
+        )
+    )  # fmt: skip
+    assert (record.picks, record.waiting, record.settled, record.won) == (5, 1, 3, 2)
+    assert record.profit == pytest.approx(1 - 1 + 0.5)
+    assert record.expected_wins == pytest.approx(1.65)
+    # Better: same line at a better price (twice) and an over that rose. Worse: the under.
+    assert record.beat_close == pytest.approx(3 / 4)
+    assert record.closing_value == pytest.approx(0.52 * 2 - 1)
+
+
+def test_the_same_bet_at_two_books_counts_once_at_the_better_price():
+    rows = distinct(table([{"price": 1.8}, {"price": 1.9}, {"price": 2.5, "made_at": "b"}]))
+    assert rows["price"].to_list() == [1.9]
+
+
+def test_empty_record(connection):
+    assert load(connection).is_empty()
+    assert report(connection)["All recommended picks"].roi is None
+
+
+def test_next_slate():
+    schedule = pl.DataFrame(
+        {"game_date": [date(2026, 12, 27), date(2026, 12, 28)], "tip_hour": [19.5, 19.0]}
+    )
+    eastern = lambda day, hour: datetime(2026, 12, day, hour, 0, tzinfo=UTC)  # noqa: E731
+    assert daily.next_slate(schedule, eastern(27, 23)) == date(2026, 12, 27)  # 6 PM Eastern
+    assert daily.next_slate(schedule, eastern(28, 1)) == date(2026, 12, 28)  # 8 PM Eastern
+    assert daily.next_slate(schedule, eastern(30, 1)) is None
+
+
+@pytest.fixture
+def client(connection, forecast, tmp_path):
+    star = offer_star(connection, forecast)
+    live = Live(Settings(data_dir=tmp_path / "service", _env_file=None))
+    board = read_board(connection, forecast, NOW)
+    live.snapshot = Snapshot(NOW, forecast, board, rate_board(forecast, board))
+    live.problem = None
+    return TestClient(create_app(live)), star
+
+
+def test_service_shows_picks_and_games(client):
+    web, star = client
+    books = {book["key"]: book for book in web.get("/api/status").json()["books"]}
+    assert books["fanduel"]["bets"] == 2
+    assert books["bet365"]["typed_only"]
+    page = web.get("/api/picks/fanduel").json()
+    assert page["rated"] == 2
+    assert len(page["picks"]) + len(page["closest"]) == 2
+    assert web.get("/api/picks/nowhere").status_code == 404
+    names = [p["player_name"] for game in web.get("/api/games").json() for p in game["players"]]
+    assert star["player_name"] in names
+    assert "All recommended picks" in web.get("/api/record").json()
+
+
+def test_service_rates_the_users_bet(client):
+    web, star = client
+    leg = {"game_id": star["game_id"], "market": "player_points", "side": "over", "line": 20.5,
+           "player_id": star["player_id"]}  # fmt: skip
+    listed = web.post("/api/rate", json={"book": "fanduel", "legs": [leg]}).json()
+    assert listed["legs"][0]["price"] == 2.0
+    typed = web.post(
+        "/api/rate", json={"book": "bet365", "legs": [{**leg, "price": "+150"}]}
+    ).json()
+    assert typed["legs"][0]["price"] == 2.5
+    assert typed["legs"][0]["chance"] == listed["legs"][0]["chance"]
+    missing = web.post("/api/rate", json={"book": "bet365", "legs": [leg]})
+    assert missing.status_code == 422
+    assert "type in" in missing.json()["detail"]
+    same_game = web.post("/api/rate", json={"book": "fanduel", "legs": [leg, leg]})
+    assert "same game" in same_game.json()["detail"]
+    junk = web.post("/api/rate", json={"book": "bet365", "legs": [{**leg, "price": "abc"}]})
+    assert junk.status_code == 422
+
+
+def test_service_says_when_it_is_not_ready(tmp_path):
+    web = TestClient(create_app(Live(Settings(data_dir=tmp_path, _env_file=None))))
+    assert web.get("/api/picks/fanduel").status_code == 503
+    assert web.get("/api/status").json()["problem"] == "getting ready"
+
+
+def test_markets_cover_everything_logged():
+    assert {m.value for m in Market} >= {"h2h", "spreads", "totals"}

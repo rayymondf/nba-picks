@@ -52,7 +52,7 @@ def connect(path: Path) -> Connection:
     connection = sqlite3.connect(path, isolation_level=None, timeout=30)
     connection.execute("PRAGMA journal_mode = WAL")  # readers never wait for a writer
     connection.execute("PRAGMA synchronous = NORMAL")
-    connection.executescript(files("nba_picks.storage").joinpath("schema.sql").read_text())
+    connection.executescript(files("nba_picks.storage").joinpath("schema.sql").read_text("utf-8"))
     return connection
 
 

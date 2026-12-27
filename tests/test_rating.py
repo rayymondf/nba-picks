@@ -202,7 +202,7 @@ def test_own_bet_uses_the_typed_price_or_the_feed(connection, forecast):
     with pytest.raises(ValueError, match="no current price"):
         rate_own(forecast, board, bet, "bet365")
     with pytest.raises(ValueError, match="ruled out"):
-        rate_own(forecast, Board({}, set()), Bet(bet.game_id, bet.market, bet.side, 9.5, 999),
+        rate_own(forecast, Board({}, {}, set()), Bet(bet.game_id, bet.market, bet.side, 9.5, 999),
                  "bet365", price=2.0)  # fmt: skip
 
 

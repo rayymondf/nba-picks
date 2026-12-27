@@ -28,7 +28,7 @@ If phase 2 or 4 fails, the app may compare prices but must not recommend bets.
 - [x] Odds, injury and lineup collectors, tested on sample replies
 - [x] Price history database
 - [x] Odds maths
-- [ ] Live test of the collectors with a PropLine key
+- [x] Live test of the collectors with a PropLine key (2026-12-26)
 - [ ] One week of price checks against the apps (`price-sheet`, `price-score`)
 
 A book passes with 15 or more bets checked, at least 90% on the same line, and an
@@ -99,6 +99,21 @@ one per player, from different games by default. Stakes are a quarter of Kelly, 
 
 Limits and weights are starting values. They stay locked during paper trading and
 change only on its evidence, because no free source has past prices to test them on.
+
+## Phase 4: paper trading
+
+- [x] Every pick that passes the rules is logged once, with its price, before tip-off. The
+      log also keeps game lines that pass every other rule, to test them without
+      recommending them.
+- [x] Closing price: the last one the book showed within 30 minutes of tip-off
+- [x] Grading from the box score. A player who does not play voids the bet.
+- [x] Track record: the same bet at several books counts once, at the best price
+- [x] FastAPI service on this computer only (`nba-picks start`)
+- [ ] 300 graded picks. The app must be running before tip-off to log picks and closing
+      prices; days it is off are simply missing.
+
+Everything is stored in one SQLite file, `data/nba-picks.db`, so no database server is
+needed.
 
 ## Data sources
 

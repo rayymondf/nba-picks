@@ -5,12 +5,15 @@ import sqlite3
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
+import polars as pl
+
 from nba_picks.config import Settings
 from nba_picks.model.tonight import Forecast, News, forecast, plain_name
 from nba_picks.stats import quality, tables
 from nba_picks.stats.hoopr import current_season
 from nba_picks.stats.refresh import refresh_stats
 from nba_picks.storage import database
+from nba_picks.tracking.grade import grade
 
 log = logging.getLogger(__name__)
 
@@ -18,6 +21,18 @@ log = logging.getLogger(__name__)
 def today() -> date:
     """The NBA's date, which changes at midnight Eastern time."""
     return datetime.now(ZoneInfo("America/New_York")).date()
+
+
+def next_slate(schedule: pl.DataFrame, now: datetime) -> date | None:
+    """The first day with a game still to start, among the next few days."""
+    local = now.astimezone(ZoneInfo("America/New_York"))
+    hour = local.hour + local.minute / 60
+    ahead = schedule.filter(
+        (pl.col("game_date") > local.date())
+        | ((pl.col("game_date") == local.date()) & (pl.col("tip_hour") > hour))
+    )
+    day: date | None = ahead["game_date"].min()  # type: ignore[assignment]
+    return day if day and (day - local.date()).days <= 3 else None
 
 
 def read_news(settings: Settings, day: date) -> News:
@@ -47,9 +62,9 @@ def make_forecast(settings: Settings, day: date, news: News | None = None) -> Fo
     return forecast(settings.data_dir, seasons, day, news or read_news(settings, day), behind)
 
 
-def refresh_and_train(settings: Settings) -> None:
+def refresh_and_grade(settings: Settings) -> None:
+    """Fetch new box scores, then settle the picks they decide."""
     refresh_stats(settings)
-    try:
-        make_forecast(settings, today())
-    except ValueError as error:
-        log.warning("no forecast: %s", error)
+    box = tables.load(settings.data_dir, "player_games", [current_season(today())])
+    with database.opened(settings.database) as connection:
+        log.info("graded %s picks", grade(connection, box, datetime.now(UTC)))

@@ -9,7 +9,7 @@ the rating rules and the approved data sources. Work on the current phase only.
 - `uv run nba-picks --help`: list app commands
 - Checks, all required before a commit:
   `uv run ruff format . && uv run ruff check . && uv run mypy && uv run pytest`
-- Database tests are skipped unless `TEST_DATABASE_URL` points at a PostgreSQL server.
+- `uv run nba-picks start`: run the whole app at http://127.0.0.1:8321
 
 ## Rules
 

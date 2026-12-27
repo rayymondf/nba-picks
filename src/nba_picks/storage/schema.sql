@@ -67,3 +67,43 @@ CREATE TABLE IF NOT EXISTS poll_log (
     rows      integer     NOT NULL,
     error     text
 );
+
+-- Paper trading. A pick is written once, when it is first recommended, and its terms are
+-- never changed. Only the columns after graded_at are filled in later.
+CREATE TABLE IF NOT EXISTS picks (
+    id            INTEGER PRIMARY KEY,
+    version       text    NOT NULL,  -- of the model and the rules
+    made_at       text    NOT NULL,
+    day           text    NOT NULL,
+    commence_time text    NOT NULL,
+    recommended   integer NOT NULL,  -- 0: a game line, tracked but held back
+    book          text    NOT NULL,
+    label         text    NOT NULL,
+    game_id       integer NOT NULL,
+    market        text    NOT NULL,
+    side          text    NOT NULL,
+    line          real,
+    player_id     integer,
+    price         real    NOT NULL,
+    chance        real    NOT NULL,
+    push          real    NOT NULL,
+    cautious      real    NOT NULL,
+    expected      real    NOT NULL,
+    market_chance real,
+    score         integer NOT NULL,
+    grade         text    NOT NULL,
+    value         real    NOT NULL,
+    factors       text    NOT NULL,  -- JSON
+    source        text    NOT NULL,  -- these four find the price again at tip-off
+    region        text    NOT NULL,
+    event_id      text    NOT NULL,
+    feed_player   text    NOT NULL,
+    graded_at     text,
+    result        text,              -- won, lost, tie, or void if the player sat out
+    actual        real,
+    closing_line  real,
+    closing_price real,
+    closing_chance real               -- without the book's margin, at the closing line
+);
+CREATE UNIQUE INDEX IF NOT EXISTS picks_once
+    ON picks (day, book, game_id, market, coalesce(player_id, 0));

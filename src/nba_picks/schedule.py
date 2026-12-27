@@ -7,17 +7,19 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from nba_picks.config import Settings
-from nba_picks.daily import refresh_and_train
+from nba_picks.daily import refresh_and_grade
 from nba_picks.odds import collect
 from nba_picks.odds.propline import PropLine
 from nba_picks.odds.the_odds_api import TheOddsApi
+from nba_picks.service.live import Live
 from nba_picks.storage import database
 
 log = logging.getLogger(__name__)
 EASTERN = "America/New_York"
 
 
-def build(settings: Settings) -> BackgroundScheduler:
+def build(settings: Settings, live: Live) -> BackgroundScheduler:
+    """Every job of the day, plus a catch-up run right away for whatever was missed."""
     if settings.propline_api_key is None:
         raise ValueError("PROPLINE_API_KEY is not set in .env")
     propline = PropLine(settings.propline_api_key.get_secret_value())
@@ -35,12 +37,11 @@ def build(settings: Settings) -> BackgroundScheduler:
 
     # PropLine allows 1,000 requests a day. These three jobs use about 400. A pick needs a
     # price under five minutes old.
-    every(
-        lambda c: collect.collect_odds(c, propline, settings.data_dir),
-        "odds",
-        hour="10-23",
-        minute="*/3",
-    )
+    def prices(connection: database.Connection) -> None:
+        collect.collect_odds(connection, propline, settings.data_dir)
+        live.refresh()
+
+    every(prices, "odds", hour="10-23", minute="*/3")
     every(lambda c: collect.collect_injuries(c, propline), "injuries", hour="9-23", minute="5/10")
     every(lambda c: collect.collect_lineups(c, propline), "lineups", hour="10-23", minute="8/20")
 
@@ -56,11 +57,25 @@ def build(settings: Settings) -> BackgroundScheduler:
 
     # The source publishes last night's games around 7:30. The afternoon run picks up
     # late files and corrections before the evening's games.
+    def stats() -> None:
+        refresh_and_grade(settings)
+        live.refresh()
+
     scheduler.add_job(
-        lambda: refresh_and_train(settings),
+        stats,
         CronTrigger(hour="8,15", minute=0, timezone=EASTERN),
         id="stats",
         name="stats",
         misfire_grace_time=6 * 3600,
     )
+
+    def catch_up() -> None:
+        # The computer may have been off this morning, so start with everything fresh.
+        refresh_and_grade(settings)
+        with database.opened(settings.database) as connection:
+            collect.collect_injuries(connection, propline)
+            collect.collect_lineups(connection, propline)
+            prices(connection)
+
+    scheduler.add_job(catch_up, id="catch up", name="catch up", misfire_grace_time=None)
     return scheduler

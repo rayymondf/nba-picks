@@ -18,8 +18,20 @@ OPPOSITE = {
 
 
 @dataclass(frozen=True)
+class Origin:
+    """Where a price came from, to find the same bet again later."""
+
+    source: str
+    region: str
+    event_id: str
+    player: str
+    commence_time: datetime
+
+
+@dataclass(frozen=True)
 class Board:
     offers: dict[Bet, dict[str, Offer]]  # by bet, then by sportsbook
+    origins: dict[tuple[Bet, str], Origin]
     unmatched: set[str]  # names in the feed that the forecast does not know
 
 
@@ -32,7 +44,7 @@ def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Boa
     midnight = datetime.combine(forecast.day, time(), ZoneInfo("America/New_York"))
     rows = connection.execute(
         "SELECT home_team, away_team, book, market, side, player, line, american, "
-        "min(last_polled, seen_at) FROM odds_quotes "
+        "min(last_polled, seen_at), source, region, event_id, commence_time FROM odds_quotes "
         "WHERE is_current AND NOT suspended AND commence_time > ? AND commence_time < ? "
         # If two feeds have the same book, the price stated to be Ontario's comes last and wins.
         "ORDER BY region = 'ON', seen_at",
@@ -51,8 +63,9 @@ def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Boa
         ).iter_rows()
     }
     prices: dict[Bet, dict[str, tuple[float, datetime]]] = defaultdict(dict)
+    origins = {}
     unmatched = set()
-    for home, away, book, market, side, player, line, american, seen in rows:
+    for home, away, book, market, side, player, line, american, seen, *origin in rows:
         game = games.get((nickname(home), nickname(away)))
         if game is None:
             unmatched.add(f"{away} at {home}")
@@ -63,7 +76,9 @@ def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Boa
             continue
         bet = Bet(game, Market(market), Side(side), line, player_id)
         prices[bet][book] = (american_to_decimal(american), datetime.fromisoformat(seen))
-    return Board({bet: _offers(prices, bet, now) for bet in list(prices)}, unmatched)
+        source, region, event, start = origin
+        origins[bet, book] = Origin(source, region, event, player, datetime.fromisoformat(start))
+    return Board({bet: _offers(prices, bet, now) for bet in list(prices)}, origins, unmatched)
 
 
 def other_side(bet: Bet) -> Bet:

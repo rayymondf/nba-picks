@@ -1,7 +1,6 @@
 """Command line: `uv run nba-picks --help`."""
 
 import logging
-import time
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -21,6 +20,7 @@ from nba_picks.rating.judge import Bet
 from nba_picks.rating.picks import Pick, rate_board, rate_own, top_parlays, top_picks
 from nba_picks.stats.refresh import refresh_stats
 from nba_picks.storage import database
+from nba_picks.tracking.record import report
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 
@@ -178,20 +178,32 @@ def poll() -> None:
 
 
 @app.command()
-def run() -> None:
-    """Collect on a timetable until stopped with Ctrl+C."""
-    from nba_picks.schedule import build
+def start(
+    port: int = 8321, browser: bool = typer.Option(True, help="Open the app in your browser.")
+) -> None:
+    """Run the app: collect all day, rate bets, and serve the screens. Ctrl+C stops it."""
+    from nba_picks.service.run import serve
 
-    scheduler = build(Settings())
-    scheduler.start()
-    typer.echo("Collecting. Press Ctrl+C to stop.")
     try:
-        while True:
-            time.sleep(1)
-    except KeyboardInterrupt:
-        typer.echo("Stopping.")
-    finally:
-        scheduler.shutdown(wait=False)
+        serve(Settings(), port, browser)
+    except ValueError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from None
+
+
+@app.command()
+def track_record() -> None:
+    """Show how the logged picks have done. No money is involved."""
+    with database.opened(Settings().database) as connection:
+        for name, record in report(connection).items():
+            typer.echo(f"\n{name}: {record.picks} logged, {record.waiting} waiting")
+            typer.echo(
+                f"  won {record.won} of {record.settled}, the model expected "
+                f"{record.expected_wins:.1f}; {record.profit:+.1f} units at one unit a bet"
+            )
+            if record.closing_value is not None:
+                typer.echo(f"  value at the closing price: {record.closing_value:+.1%}")
+            typer.echo(f"  {record.verdict}")
 
 
 @app.command()
