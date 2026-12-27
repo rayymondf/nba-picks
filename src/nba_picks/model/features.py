@@ -255,8 +255,12 @@ def build(box: pl.DataFrame, shots: pl.DataFrame, schedule: pl.DataFrame) -> Fea
     columns = _player_history(rows)
     columns |= _opponent_results(rows, columns) | _workload(rows)
     rows = rows.with_columns([pl.Series(name, value) for name, value in columns.items()])
-    rows = _add_games(rows, games)
-    return Features(_add_competition(rows), games)
+    rows = _add_competition(_add_games(rows, games))
+    x = rows.select(pl.col("^x_.*$").cast(pl.Float64))
+    unknown = [c.name for c in x if c.null_count() or not c.is_finite().all()]
+    if unknown:
+        raise ValueError(f"missing values in {len(unknown)} factors, such as {unknown[0]}")
+    return Features(rows, games)
 
 
 def _player_history(rows: pl.DataFrame) -> dict[str, Floats]:

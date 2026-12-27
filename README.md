@@ -32,6 +32,9 @@ Collects NBA stats and betting odds, and will rate bets by risk and reward. Phas
 | `uv run nba-picks stats` | Downloads new games and checks them |
 | `uv run nba-picks poll` | Collects odds, injuries and lineups once |
 | `uv run nba-picks run` | Collects all day on a timetable; Ctrl+C stops it |
+| `uv run nba-picks picks --book fanduel` | Shows today's top picks and parlays at a sportsbook |
+| `uv run nba-picks rate "Rudy Gobert" over 1.5 assists --book bet365 --price 1.59` | Rates your own bet |
+| `uv run nba-picks predict` | Shows what the model expects from today's games |
 | `uv run nba-picks price-sheet` | Writes a list of bets to look up, in the `price-checks` folder |
 | `uv run nba-picks price-score` | Compares the prices you typed in with the feed's |
 

@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from nba_picks.odds.models import PLAYER_MARKETS
-from nba_picks.odds.pricing import american_to_decimal
+from nba_picks.odds.pricing import read_price
 from nba_picks.storage.database import Connection
 
 FIELDS = ["book", "game", "tip_off", "market", "player", "side", "line", "feed_price", "checked_at"]
@@ -107,16 +107,8 @@ def _compare(row: dict[str, str]) -> tuple[bool, float] | None:
     """Whether the line matches, and the payout gap in percent. None if left blank."""
     if not row["app_price"].strip():
         return None
-    app, feed = _payout(row["app_price"]), _payout(row["feed_price"])
+    app, feed = read_price(row["app_price"]), read_price(row["feed_price"])
     same_line = not row["line"] or (
         bool(row["app_line"].strip()) and float(row["app_line"]) == float(row["line"])
     )
     return same_line, abs(app / feed - 1) * 100
-
-
-def _payout(text: str) -> float:
-    """Accepts American (-110, +120, even) or decimal (1.91) prices, as the apps offer both."""
-    if text.strip().lower() in ("even", "ev", "evs"):
-        return 2.0
-    value = float(text)
-    return value if 1 < value < 100 else american_to_decimal(value)

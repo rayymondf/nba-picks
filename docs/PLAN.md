@@ -60,7 +60,8 @@ Approved by the owner on 2026-12-26, with more weight on recent games.
 The order is fixed. The owner asked that odds never influence the judgment of a bet.
 
 1. **Judge.** The model gives a chance and a cautious chance without seeing any price.
-   The cautious chance is the 10th percentile of models trained on resampled games.
+   The cautious chance allows for how far eight models, each trained on a random half of
+   the games, stray from the full one.
 2. **Price.** The payout at the chosen book gives the expected value. A payout is needed
    to know the return; it does not change the chance.
 3. **Compare.** The market's implied chance is shown next to ours for reference. It never
@@ -78,6 +79,7 @@ The order is fixed. The owner asked that odds never influence the judgment of a 
 | Player | Not questionable, doubtful or out; 15+ games; 15+ projected minutes |
 | Too good to be true | Within 12 percentage points of the market, or held for a news check |
 | Fresh stats | Last night's games are included |
+| Kind of bet | Player bets only. Game lines are rated but held back until paper trading supports them |
 | Allowed bet | Not one the NBA told sportsbooks to drop in October 2026 |
 
 A factor is in favour or against when replacing it with a league-average value moves the

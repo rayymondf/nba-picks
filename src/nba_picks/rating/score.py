@@ -1,0 +1,182 @@
+"""Steps 2 and 3: what does the price pay, which rules hold, and how good is the bet?
+
+The rules and weights are listed in docs/PLAN.md. They are starting values, locked until
+paper trading gives evidence to change them.
+"""
+
+from dataclasses import dataclass
+from math import prod
+
+from nba_picks.odds.models import Market
+from nba_picks.odds.pricing import kelly_stake
+from nba_picks.rating.judge import Judgment
+
+MIN_VALUE = 0.03
+MIN_PARLAY_VALUE = 0.05
+MIN_CHANCE = 0.40
+MAX_AGE_MINUTES = 5.0
+MIN_BOOKS = 2
+MAX_MARKET_GAP = 0.12
+FACTOR = 0.01
+MAJOR = 0.03
+MAX_LEGS = 3
+GRADES = ((70, "A"), (55, "B"), (40, "C"))
+# Game lines: past closing spreads beat the model, and its totals came out too high in the
+# final test, see docs/EXPERIMENTS.md. They are rated but not recommended for now.
+UNPROVEN = {Market.SPREAD, Market.MONEYLINE, Market.TOTAL}
+
+
+@dataclass(frozen=True)
+class Offer:
+    """A price at one sportsbook, and what other books say about the same bet."""
+
+    book: str
+    price: float  # decimal
+    age_minutes: float | None = None  # None if the person typed the price in
+    books: int = 1  # how many books quote this exact bet
+    best_price: float | None = None  # the best of those prices
+    market_chance: float | None = None  # the books' average chance without their margin
+
+
+@dataclass(frozen=True)
+class Rating:
+    score: int
+    grade: str
+    value: float  # average profit per dollar
+    cautious_value: float
+    stake: float  # share of the bankroll
+    parts: dict[str, float]
+    broken: list[str]  # rules this bet breaks; empty for a recommended pick
+
+    @property
+    def recommended(self) -> bool:
+        return not self.broken and self.grade != "D"
+
+
+def _ramp(value: float, zero: float, full: float) -> float:
+    return min(1.0, max(0.0, (value - zero) / (full - zero)))
+
+
+def value_of(chance: float, push: float, price: float) -> float:
+    return chance * price + push - 1
+
+
+def _parts(
+    value: float, chance: float, support: float, doubt: float, payout_gap: float
+) -> dict[str, float]:
+    return {
+        "Reward": 35 * _ramp(value, 0.0, 0.15),
+        "Risk": 25 * _ramp(chance, 0.35, 0.70),
+        "Basketball factors": 15 * support,
+        "Confidence": 15 * (1 - _ramp(doubt, 0.0, 0.10)),
+        "Payout against other books": 10 * (1 - _ramp(payout_gap, 0.0, 0.02)),
+    }
+
+
+def _support(judgment: Judgment) -> float:
+    """1 when every factor that matters helps the bet, 0 when they cancel out or oppose it."""
+    effects = [f.effect for f in judgment.factors if abs(f.effect) >= FACTOR]
+    size = sum(map(abs, effects))
+    return max(0.0, sum(effects) / size) if size else 0.0
+
+
+def _payout_gap(offer: Offer) -> float:
+    return 1 - offer.price / offer.best_price if offer.best_price else 0.0
+
+
+def _grade(parts: dict[str, float]) -> tuple[int, str]:
+    score = round(sum(parts.values()))
+    return score, next((grade for least, grade in GRADES if score >= least), "D")
+
+
+def _leg_problems(market: Market, judgment: Judgment, offer: Offer) -> list[str]:
+    broken = list(judgment.problems)
+    if market in UNPROVEN:
+        broken.append("our model has not shown it can beat sportsbooks on game lines")
+    helping = [f for f in judgment.factors if f.effect >= FACTOR]
+    against = [f for f in judgment.factors if f.effect <= -MAJOR]
+    if len(helping) < 2:
+        broken.append("fewer than two factors in favour")
+    broken += [f"{factor.name.lower()} is strongly against it" for factor in against]
+    if offer.age_minutes is not None and offer.age_minutes > MAX_AGE_MINUTES:
+        broken.append(f"the price is {offer.age_minutes:.0f} minutes old")
+    if offer.books < MIN_BOOKS:
+        broken.append("no second sportsbook has this exact bet")
+    # Comparing with the market only holds a bet back. It never changes the chance.
+    if offer.market_chance is not None:
+        ours = judgment.chance / (1 - judgment.push)
+        if abs(ours - offer.market_chance) > MAX_MARKET_GAP:
+            broken.append("far from every sportsbook, so check the news first")
+    return broken
+
+
+def rate(market: Market, judgment: Judgment, offer: Offer) -> Rating:
+    value = value_of(judgment.chance, judgment.push, offer.price)
+    cautious = value_of(judgment.cautious, judgment.push, offer.price)
+    parts = _parts(
+        value, judgment.chance, _support(judgment), judgment.chance - judgment.cautious,
+        _payout_gap(offer),
+    )  # fmt: skip
+    broken = _leg_problems(market, judgment, offer)
+    if value < MIN_VALUE:
+        broken.append(f"expected return is {value:+.1%}, below +{MIN_VALUE:.0%}")
+    elif cautious < 0:
+        broken.append("the cautious estimate loses money")
+    if judgment.chance < MIN_CHANCE:
+        broken.append(f"a long shot at {judgment.chance:.0%}")
+    score, grade = _grade(parts)
+    settled = judgment.chance / (1 - judgment.push)
+    stake = 0.0 if broken else kelly_stake(settled, offer.price)
+    return Rating(score, grade, value, cautious, stake, parts, broken)
+
+
+@dataclass(frozen=True)
+class Leg:
+    game_id: int
+    market: Market
+    judgment: Judgment
+    offer: Offer
+
+
+def rate_parlay(legs: list[Leg], price: float | None = None) -> Rating:
+    """Legs must come from different games, where one result does not affect another.
+
+    `price` is what the app shows for the whole parlay. Without it, prices are multiplied.
+    """
+    if len(legs) < 2:
+        raise ValueError("a parlay needs at least two legs")
+    if len({leg.game_id for leg in legs}) < len(legs):
+        raise ValueError(
+            "legs from the same game affect each other, so their chances cannot be multiplied"
+        )
+    if len({leg.offer.book for leg in legs}) > 1:
+        raise ValueError("all legs must be at the same sportsbook")
+    payout = price or prod(leg.offer.price for leg in legs)
+    # If one leg ties, the parlay is paid on the others, so a tie counts as winning at 1.0.
+    shares = [
+        (leg.judgment.chance, leg.judgment.cautious, leg.judgment.push, leg.offer.price)
+        for leg in legs
+    ]
+    scale = payout / prod(share[3] for share in shares)
+    value = scale * prod(c * p + push for c, _, push, p in shares) - 1
+    cautious_value = scale * prod(low * p + push for _, low, push, p in shares) - 1
+    chance, cautious = prod(s[0] for s in shares), prod(s[1] for s in shares)
+    support = sum(_support(leg.judgment) for leg in legs) / len(legs)
+    gap = sum(_payout_gap(leg.offer) for leg in legs)
+    parts = _parts(value, chance, support, chance - cautious, gap)
+    broken = [
+        f"leg {number}: {problem}"
+        for number, leg in enumerate(legs, start=1)
+        for problem in _leg_problems(leg.market, leg.judgment, leg.offer)
+    ]
+    if len(legs) > MAX_LEGS:
+        broken.append(f"more than {MAX_LEGS} legs")
+    if value < MIN_PARLAY_VALUE:
+        broken.append(f"expected return is {value:+.1%}, below +{MIN_PARLAY_VALUE:.0%}")
+    elif cautious_value < 0:
+        broken.append("the cautious estimate loses money")
+    if chance < MIN_CHANCE:
+        broken.append(f"a long shot at {chance:.0%}")
+    score, grade = _grade(parts)
+    stake = 0.0 if broken else kelly_stake(chance, payout)
+    return Rating(score, grade, value, cautious_value, stake, parts, broken)

@@ -11,8 +11,14 @@ import typer
 from nba_picks import daily
 from nba_picks.config import Settings
 from nba_picks.model import evaluate
+from nba_picks.model.tonight import plain_name
 from nba_picks.odds import collect, price_check
+from nba_picks.odds.models import Market, Side
+from nba_picks.odds.pricing import decimal_to_american, read_price
 from nba_picks.odds.propline import PropLine
+from nba_picks.rating.board import read_board
+from nba_picks.rating.judge import Bet
+from nba_picks.rating.picks import Pick, rate_board, rate_own, top_parlays, top_picks
 from nba_picks.stats.refresh import refresh_stats
 from nba_picks.storage import database
 
@@ -68,6 +74,80 @@ def predict(day: str = typer.Option("", help="A date such as 2026-12-27. Default
                 f"{row['expected_reb']:>5.1f} reb {row['expected_ast']:>5.1f} ast "
                 f"{row['expected_fg3m']:>4.1f} threes"
             )
+
+
+def _show(pick: Pick) -> None:
+    rating, offer = pick.rating, pick.offer
+    typer.echo(
+        f"\n{rating.grade} {rating.score:>3}  {pick.label} at {offer.price:.2f} "
+        f"({decimal_to_american(offer.price):+d}) on {offer.book}"
+    )
+    typer.echo(
+        f"        chance {pick.judgment.chance:.0%} (cautious {pick.judgment.cautious:.0%}), "
+        f"expects {pick.judgment.expected:.1f}, return {rating.value:+.1%} per dollar, "
+        f"stake {rating.stake:.2%} of bankroll"
+    )
+    if offer.market_chance is not None:
+        typer.echo(f"        for reference, sportsbooks imply {offer.market_chance:.0%}")
+    reasons = [f"{f.name} {100 * f.effect:+.0f}" for f in pick.judgment.factors[:4]]
+    typer.echo(f"        {', '.join(reasons)} (points of chance)")
+    for problem in rating.broken:
+        typer.echo(f"        not recommended: {problem}")
+
+
+@app.command()
+def picks(
+    book: list[str] = typer.Option([], help="Only these sportsbooks, such as fanduel."),
+    day: str = typer.Option("", help="A date such as 2026-12-27. Default: today."),
+    count: int = 10,
+) -> None:
+    """Show the day's top picks and parlays for each sportsbook."""
+    settings = Settings()
+    chosen = date.fromisoformat(day) if day else daily.today()
+    forecast = daily.make_forecast(settings, chosen)
+    with database.connect(settings.database_url.get_secret_value()) as connection:
+        board = read_board(connection, forecast, datetime.now(UTC))
+    for name, rated in rate_board(forecast, board).items():
+        if book and name not in book:
+            continue
+        best = top_picks(rated, count)
+        typer.echo(f"\n=== {name}: {len(rated)} bets rated, {len(best)} recommended ===")
+        for pick in best or rated[:3]:
+            _show(pick)
+        for parlay in top_parlays(best):
+            legs = " + ".join(pick.label for pick in parlay.legs)
+            typer.echo(f"\nparlay {parlay.rating.grade} {parlay.rating.score}: {legs}")
+            typer.echo(f"        return {parlay.rating.value:+.1%} per dollar")
+    if board.unmatched:
+        typer.echo(f"\nNot matched, so not rated: {', '.join(sorted(board.unmatched))}")
+
+
+@app.command(name="rate")
+def rate_bet(
+    player: str,
+    side: Side,
+    line: float,
+    stat: str = typer.Argument(help="points, rebounds, assists or threes"),
+    book: str = typer.Option(help="The sportsbook, such as bet365."),
+    price: str = typer.Option("", help="The price you see, such as 1.91 or -110."),
+    day: str = typer.Option("", help="A date such as 2026-12-27. Default: today."),
+) -> None:
+    """Rate a player bet of your own at one sportsbook."""
+    settings = Settings()
+    try:
+        forecast = daily.make_forecast(settings, date.fromisoformat(day) if day else daily.today())
+        row = forecast.players.filter(pl.col("plain") == plain_name(player))
+        if row.is_empty():
+            raise ValueError(f"{player} is ruled out, or not playing that day")
+        bet = Bet(
+            row.item(0, "game_id"), Market(f"player_{stat}"), side, line, row.item(0, "player_id")
+        )
+        with database.connect(settings.database_url.get_secret_value()) as connection:
+            board = read_board(connection, forecast, datetime.now(UTC))
+        _show(rate_own(forecast, board, bet, book, read_price(price) if price else None))
+    except ValueError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from None
 
 
 @app.command()

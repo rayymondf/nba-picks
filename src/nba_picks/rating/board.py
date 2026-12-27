@@ -1,0 +1,95 @@
+"""The current prices, matched to the forecast's games and players."""
+
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import datetime
+
+from nba_picks.model.tonight import Forecast, plain_name
+from nba_picks.odds.models import Market, Side
+from nba_picks.odds.pricing import american_to_decimal, fair_chances
+from nba_picks.rating.judge import Bet
+from nba_picks.rating.score import Offer
+from nba_picks.storage.database import Connection
+
+OPPOSITE = {
+    Side.HOME: Side.AWAY, Side.AWAY: Side.HOME, Side.OVER: Side.UNDER, Side.UNDER: Side.OVER,
+}  # fmt: skip
+
+
+@dataclass(frozen=True)
+class Board:
+    offers: dict[Bet, dict[str, Offer]]  # by bet, then by sportsbook
+    unmatched: set[str]  # names in the feed that the forecast does not know
+
+
+def nickname(team: str) -> str:
+    """The last word: feeds disagree on "LA Clippers" and "Los Angeles Clippers"."""
+    return team.split()[-1].lower()
+
+
+def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Board:
+    rows = connection.execute(
+        "SELECT home_team, away_team, book, market, side, player, line, american, "
+        "least(last_polled, seen_at) FROM odds_quotes "
+        "WHERE is_current AND NOT suspended AND commence_time > %s "
+        "AND (commence_time AT TIME ZONE 'America/New_York')::date = %s "
+        # If two feeds have the same book, the price stated to be Ontario's comes last and wins.
+        "ORDER BY region = 'ON', seen_at",
+        [now, forecast.day],
+    ).fetchall()
+    games = {
+        (nickname(home), nickname(away)): game
+        for game, home, away in forecast.schedule.select(
+            "game_id", "home_name", "away_name"
+        ).iter_rows()
+    }
+    players = {
+        (game, plain): player
+        for game, plain, player in forecast.players.select(
+            "game_id", "plain", "player_id"
+        ).iter_rows()
+    }
+    prices: dict[Bet, dict[str, tuple[float, datetime]]] = defaultdict(dict)
+    unmatched = set()
+    for home, away, book, market, side, player, line, american, seen in rows:
+        game = games.get((nickname(home), nickname(away)))
+        if game is None:
+            unmatched.add(f"{away} at {home}")
+            continue
+        player_id = players.get((game, plain_name(player))) if player else None
+        if player and player_id is None:
+            unmatched.add(player)
+            continue
+        bet = Bet(game, Market(market), Side(side), line, player_id)
+        prices[bet][book] = (american_to_decimal(american), seen)
+    return Board({bet: _offers(prices, bet, now) for bet in list(prices)}, unmatched)
+
+
+def other_side(bet: Bet) -> Bet:
+    line = bet.line
+    if bet.market is Market.SPREAD and line is not None:
+        line = -line
+    return Bet(bet.game_id, bet.market, OPPOSITE[bet.side], line, bet.player_id)
+
+
+def _offers(
+    prices: dict[Bet, dict[str, tuple[float, datetime]]], bet: Bet, now: datetime
+) -> dict[str, Offer]:
+    here, opposite = prices[bet], prices.get(other_side(bet), {})
+    fair = [
+        fair_chances([price, opposite[book][0]])[0]
+        for book, (price, _) in here.items()
+        if book in opposite
+    ]
+    best = max(price for price, _ in here.values())
+    return {
+        book: Offer(
+            book=book,
+            price=price,
+            age_minutes=(now - seen).total_seconds() / 60,
+            books=len(here),
+            best_price=best,
+            market_chance=sum(fair) / len(fair) if fair else None,
+        )
+        for book, (price, seen) in here.items()
+    }

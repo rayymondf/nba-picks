@@ -205,8 +205,15 @@ def log_poll(
     )
 
 
-def load_news(connection: Connection, day: date, now: datetime) -> tuple[bool, set[str], set[str]]:
-    """Whether the injury feed is fresh, who is ruled out, and who is due to start."""
+@dataclass(frozen=True)
+class LatestNews:
+    fresh: bool  # whether the injury report was read lately
+    out: set[str]
+    uncertain: set[str]
+    starters: set[str]
+
+
+def load_news(connection: Connection, day: date, now: datetime) -> LatestNews:
     fresh = connection.execute(
         "SELECT count(*) FROM poll_log WHERE job = 'injuries' AND error IS NULL AND rows > 0 "
         "AND polled_at > %s",
@@ -216,9 +223,24 @@ def load_news(connection: Connection, day: date, now: datetime) -> tuple[bool, s
         "SELECT player FROM injury_history WHERE is_current "
         "AND lower(coalesce(official_status, status)) IN ('out', 'doubtful', 'suspension')"
     ).fetchall()
+    out += connection.execute(
+        "SELECT player FROM lineup_history WHERE is_current AND game_date = %s "
+        "AND role = 'inactive'",
+        [day],
+    ).fetchall()
+    uncertain = connection.execute(
+        "SELECT player FROM injury_history WHERE is_current "
+        "AND lower(coalesce(official_status, status)) IN "
+        "('questionable', 'day_to_day', 'day-to-day', 'game_time_decision')"
+    ).fetchall()
     starters = connection.execute(
         "SELECT player FROM lineup_history WHERE is_current AND game_date = %s "
         "AND role = 'starter'",
         [day],
     ).fetchall()
-    return bool(fresh and fresh[0]), {row[0] for row in out}, {row[0] for row in starters}
+    return LatestNews(
+        fresh=bool(fresh and fresh[0]),
+        out={row[0] for row in out},
+        uncertain={row[0] for row in uncertain},
+        starters={row[0] for row in starters},
+    )

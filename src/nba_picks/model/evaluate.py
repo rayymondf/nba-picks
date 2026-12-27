@@ -169,7 +169,7 @@ def add_baselines(rows: pl.DataFrame) -> pl.DataFrame:
 
 def test_seasons(data_dir: Path, first: int, seasons: list[int]) -> Result:
     known = list(range(first, max(seasons) + 1))
-    box = tables.load(data_dir, "player_games", known).filter(pl.col("complete"))
+    box = tables.load_box(data_dir, known)
     shots, schedule = (tables.load(data_dir, name, known) for name in ("shots", "schedule"))
     return walk_forward(build(box, shots, schedule), seasons)
 
@@ -178,7 +178,9 @@ def _month(
     train: pl.DataFrame, test: pl.DataFrame, games: pl.DataFrame, tests: pl.DataFrame
 ) -> list[pl.DataFrame]:
     model = players.train(train)
-    return player_bets(model, train, test) + game_bets(games, tests)
+    # In October no player has enough games to be rated yet, though teams may.
+    frames = player_bets(model, train, test) if len(test) else []
+    return frames + (game_bets(games, tests) if len(tests) else [])
 
 
 def walk_forward(features: Features, seasons: list[int], workers: int = 4) -> Result:

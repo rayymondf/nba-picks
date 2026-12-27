@@ -175,6 +175,8 @@ def build_schedule(raw: pl.LazyFrame) -> pl.DataFrame:
             pl.col("game_date").cast(pl.Date),
             pl.col("home_id").cast(pl.Int64),
             pl.col("away_id").cast(pl.Int64),
+            pl.col("home_display_name").alias("home_name"),
+            pl.col("away_display_name").alias("away_name"),
             pl.col("neutral_site").cast(pl.Boolean),
             (pl.col("game_date_time").dt.hour() + pl.col("game_date_time").dt.minute() / 60).alias(
                 "tip_hour"
@@ -215,3 +217,12 @@ def save_season(data_dir: Path, season: int, tables: dict[str, pl.DataFrame]) ->
 
 def load(data_dir: Path, table: str, seasons: list[int]) -> pl.DataFrame:
     return pl.concat([pl.read_parquet(table_path(data_dir, table, s)) for s in seasons])
+
+
+def load_box(data_dir: Path, seasons: list[int]) -> pl.DataFrame:
+    """Player games the model may use: both teams' rows must add up.
+
+    With one side missing, the opponent and the pace of the game are unknown.
+    """
+    box = load(data_dir, "player_games", seasons)
+    return box.filter(pl.col("complete").all().over("game_id"))

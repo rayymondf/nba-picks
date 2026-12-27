@@ -14,7 +14,6 @@ from nba_picks.model.history import Floats
 SETTINGS = {
     "learning_rate": 0.08,
     "max_bin": 63,
-    "num_threads": 1,
     "num_leaves": 15,
     "min_data_in_leaf": 400,
     "feature_fraction": 0.4,
@@ -72,6 +71,7 @@ class PlayerModel:
     simple: dict[str, Simple]
     spreads: dict[str, Spread]
     playing_time: PlayingTime
+    typical: dict[str, float]  # the average of each feature in the training games
 
     def predict(self, rows: pl.DataFrame) -> dict[str, Floats]:
         """Expected minutes and expected value of each stat, if the player plays."""
@@ -115,7 +115,9 @@ def recency_weights(rows: pl.DataFrame, half_life_days: float) -> Floats:
     return weights
 
 
-def train(rows: pl.DataFrame, half_life_days: float = TRAINING_HALF_LIFE_DAYS) -> PlayerModel:
+def train(
+    rows: pl.DataFrame, half_life_days: float = TRAINING_HALF_LIFE_DAYS, threads: int = 1
+) -> PlayerModel:
     """Learn from finished games. `rows` may hold everyone who was available."""
     rows = rows.filter(pl.col("played") & (pl.col("x_games_ever") >= MIN_GAMES))
     features = feature_names(rows)
@@ -124,7 +126,11 @@ def train(rows: pl.DataFrame, half_life_days: float = TRAINING_HALF_LIFE_DAYS) -
 
     def fit(target: Floats, start: Floats, objective: str) -> lgb.Booster:
         data = lgb.Dataset(x, target, weight=weights, init_score=start)
-        return lgb.train({**SETTINGS, "objective": objective}, data, num_boost_round=ROUNDS)
+        return lgb.train(
+            {**SETTINGS, "objective": objective, "num_threads": threads},
+            data,
+            num_boost_round=ROUNDS,
+        )
 
     played, usual = rows["minutes"].to_numpy(), rows["x_minutes_in_role"].to_numpy()
     minutes = fit(played, usual, "regression")
@@ -146,4 +152,5 @@ def train(rows: pl.DataFrame, half_life_days: float = TRAINING_HALF_LIFE_DAYS) -
         simple=simple,
         spreads=spreads,
         playing_time=playing_time,
+        typical=dict(zip(features, x.mean(axis=0).tolist(), strict=True)),
     )

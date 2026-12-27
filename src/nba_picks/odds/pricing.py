@@ -16,6 +16,14 @@ def decimal_to_american(price: float) -> int:
     return round((price - 1) * 100) if price >= 2 else round(-100 / (price - 1))
 
 
+def read_price(text: str) -> float:
+    """Accepts American (-110, +120, even) or decimal (1.91) prices, as the apps offer both."""
+    if text.strip().lower() in ("even", "ev", "evs"):
+        return 2.0
+    value = float(text)
+    return value if 1 < value < 100 else american_to_decimal(value)
+
+
 def margin(prices: Sequence[float]) -> float:
     """How far the implied chances of all outcomes add up past 100%."""
     return sum(1 / price for price in prices) - 1

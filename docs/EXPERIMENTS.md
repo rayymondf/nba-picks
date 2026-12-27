@@ -6,7 +6,7 @@ recent minutes are scored, unless noted. Lower error is better.
 
 ## Model 1
 
-Scored on 2025-26: not yet.
+Never scored on 2025-26. Model 2 replaced it first.
 
 ### How much recent games should count
 
@@ -64,3 +64,67 @@ Changes under about 0.05% are within noise.
   every player band within 2.5 points on the validation seasons.
 - League scoring can shift within a season, as in March 2024. A league average over the
   last two weeks of game days was added to the totals model.
+
+## Model 2
+
+Model 1 plus the factor groups below, team power ratings, and a blend of 70% tree model
+and 30% Poisson regression. Everything was chosen on 2023-24 and 2024-25.
+
+### New factors
+
+Change in error on 33,053 player games, with its standard error. Negative is better.
+
+| Group | Minutes | Points | Rebounds | Assists | Decision |
+| --- | --- | --- | --- | --- | --- |
+| Minutes over the last 4, 7 and 14 days | -0.63% ± 0.12 | -0.22% ± 0.05 | -0.15% ± 0.05 | -0.08% | Added |
+| Plus-minus | -0.21% ± 0.08 | | | | Added |
+| Win record and stage of season | -0.20% ± 0.08 | -0.06% | -0.08% | | Added |
+| Tip time and national TV | -0.19% ± 0.08 | -0.10% ± 0.04 | | | Added |
+| Opponents available tonight | -0.14% ± 0.08 | -0.07% | -0.07% | | Added |
+| Form at several speeds | | | | -0.15% ± 0.05 | Added |
+| Games since an injury | -0.12% ± 0.08 | | | | Left out, weak |
+| Shooting luck, former team, home and away split, referees | | | | | Left out, noise |
+
+For games, plus-minus cut the margin error by 0.62% ± 0.30 and power ratings cut the
+total error by about 2% ± 0.46. Referees cut the total error by 1.45% ± 0.38, but no
+permitted source gives tonight's crew automatically, so they are left out.
+
+A 25% share of Poisson regression cut the error of all four stats by 0.11% to 0.25%
+(standard error 0.04) and did not help minutes. Predictions were not off by a constant
+amount, so no recalibration step was added.
+
+### Scores
+
+Improvement in log loss over the better of two simple averages (season, last ten games).
+For games the comparison is a team rating alone.
+
+| Bet | 2023-24 and 2024-25 (tuning) | 2025-26 (final test) | 2026-27 to Dec 25 |
+| --- | --- | --- | --- |
+| Points | 5.4% | 5.7% | 3.9% |
+| Rebounds | 4.3% | 4.5% | 3.8% |
+| Assists | 5.3% | 5.5% | 3.5% |
+| Threes | 2.9% | 3.0% | 1.9% |
+| Margin | 1.4% | 1.5% | 1.8% |
+| Total | 7.3% | 5.8% | 2.7% |
+
+- Player chances in 2025-26 were within 2.3 points of what happened in every band.
+- Totals came out too high: overs won 2.8 points less often than predicted in 2025-26
+  and 5.2 points less in 2026-27.
+- The first two attempts at the final test failed. One crashed. The other left player
+  chances empty because ten games had only one team's rows. The fixes changed no setting,
+  but game results from the second attempt had been seen by then.
+- Player lines here are made up around each player's average, so this shows honest
+  chances, not that the model beats a sportsbook.
+
+### Against real point spreads
+
+2,454 games in 2023-24 and 2024-25, spreads as recorded in the play-by-play files.
+
+| | Average miss | Winner picked |
+| --- | --- | --- |
+| Sportsbooks | 10.68 points | 69.3% |
+| Our model | 10.99 points | 67.4% |
+
+Betting our side of every spread would have won 49.0% (52.4% is needed at -110). Larger
+disagreements did no better, and no blend of the two beat the spread itself. Game lines
+are therefore rated but not recommended until paper trading shows otherwise.

@@ -1,0 +1,213 @@
+import ast
+import inspect
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from test_database import quote
+from test_model import DAYS, START, league, save
+
+from nba_picks.model import tonight
+from nba_picks.odds.models import Market, Side
+from nba_picks.rating import judge as judging
+from nba_picks.rating.board import Board, nickname, read_board
+from nba_picks.rating.judge import Bet, Factor, Judgment, judge
+from nba_picks.rating.picks import rate_board, rate_own, top_parlays, top_picks
+from nba_picks.rating.score import Leg, Offer, rate, rate_parlay
+from nba_picks.storage import database
+
+DAY = START + timedelta(days=2 * DAYS)
+GOOD = [Factor("Pace", 0.02), Factor("Teammates out", 0.03)]
+
+
+def judged(chance=0.62, cautious=0.60, push=0.0, factors=GOOD, problems=()):
+    return Judgment(chance, push, cautious, 25.0, list(factors), list(problems))
+
+
+def offer(price=1.8, **changes):
+    values = {"book": "fanduel", "price": price, "age_minutes": 1, "books": 3,
+              "best_price": price, "market_chance": 0.55}  # fmt: skip
+    return Offer(**{**values, **changes})
+
+
+@pytest.fixture(scope="module")
+def forecast(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("rating")
+    save(folder, league(), DAY)
+    return tonight.forecast(folder, [2026], DAY, tonight.News(known=True))
+
+
+def test_judging_never_sees_a_price():
+    names = {node.id for node in ast.walk(ast.parse(inspect.getsource(judging)))
+             if isinstance(node, ast.Name)}  # fmt: skip
+    assert not names & {"Offer", "price", "american", "odds", "read_board"}
+    assert set(inspect.signature(judge).parameters) == {"forecast", "bet"}
+
+
+def test_market_opinion_holds_a_bet_back_but_never_changes_its_numbers():
+    near = rate(Market.POINTS, judged(), offer(market_chance=0.55))
+    far = rate(Market.POINTS, judged(), offer(market_chance=0.40))
+    assert near.recommended and not far.recommended
+    assert (near.score, near.value, near.parts) == (far.score, far.value, far.parts)
+
+
+@pytest.mark.parametrize(
+    ("judgment", "price", "words"),
+    [
+        (judged(), offer(1.63), "expected return"),
+        (judged(cautious=0.54), offer(), "cautious"),
+        (judged(chance=0.35, cautious=0.34), offer(3.2, market_chance=0.3), "long shot"),
+        (judged(), offer(age_minutes=6), "minutes old"),
+        (judged(), offer(books=1), "second sportsbook"),
+        (judged(factors=[Factor("Pace", 0.05)]), offer(), "fewer than two"),
+        (judged(factors=[*GOOD, Factor("Rest", -0.03)]), offer(), "strongly against"),
+        (judged(problems=["listed as questionable"]), offer(), "questionable"),
+    ],
+)
+def test_each_broken_rule_blocks_the_pick(judgment, price, words):
+    rating = rate(Market.POINTS, judgment, price)
+    assert any(words in problem for problem in rating.broken)
+    assert not rating.recommended
+    assert rating.stake == 0
+
+
+def test_a_good_bet_is_recommended_with_a_small_stake():
+    rating = rate(Market.POINTS, judged(), offer())
+    assert rating.recommended
+    assert rating.value == pytest.approx(0.116)
+    assert rating.stake == 0.01  # quarter Kelly would be more, so the cap applies
+
+
+def test_spreads_are_not_recommended_while_unproven():
+    assert not rate(Market.SPREAD, judged(), offer()).recommended
+
+
+def test_scores_reward_return_and_low_risk():
+    base = rate(Market.POINTS, judged(), offer()).score
+    assert rate(Market.POINTS, judged(), offer(1.9)).score > base
+    safer = rate(Market.POINTS, judged(0.70, 0.68), offer(1.116 / 0.62 * 0.62 / 0.70))
+    assert safer.parts["Risk"] > rate(Market.POINTS, judged(), offer()).parts["Risk"]
+    perfect = rate(Market.POINTS, judged(0.75, 0.75), offer(2.0))
+    assert perfect.score == 100
+
+
+def test_a_tie_returns_the_stake():
+    rating = rate(Market.POINTS, judged(0.5, 0.5, push=0.1), offer(2.0))
+    assert rating.value == pytest.approx(0.1)
+
+
+def leg(game, judgment=None, **changes):
+    return Leg(
+        game,
+        Market.POINTS,
+        judgment or judged(0.70, 0.68),
+        offer(1.6, market_chance=0.65, **changes),
+    )
+
+
+def test_parlay_multiplies_legs_from_different_games():
+    rating = rate_parlay([leg(1), leg(2)])
+    assert rating.value == pytest.approx(0.49 * 2.56 - 1)
+    assert rating.recommended
+    typed = rate_parlay([leg(1), leg(2)], price=2.0)
+    assert typed.value == pytest.approx(0.49 * 2.0 - 1)
+
+
+def test_parlay_leg_that_ties_drops_out():
+    tied = judged(0.5, 0.5, push=0.1)
+    rating = rate_parlay([leg(1, tied), leg(2)])
+    assert rating.value == pytest.approx((0.5 * 1.6 + 0.1) * (0.7 * 1.6) - 1)
+
+
+def test_parlays_refuse_the_same_game_and_mixed_books():
+    with pytest.raises(ValueError, match="same game"):
+        rate_parlay([leg(1), leg(1)])
+    with pytest.raises(ValueError, match="same sportsbook"):
+        rate_parlay([leg(1), leg(2, book="betmgm")])
+
+
+def test_both_sides_of_a_bet_add_up(forecast):
+    game = forecast.games.item(0, "game_id")
+    player = forecast.players.filter(forecast.players["game_id"] == game).item(0, "player_id")
+    for market, sides, line in (
+        (Market.POINTS, (Side.OVER, Side.UNDER), 14.0),
+        (Market.TOTAL, (Side.OVER, Side.UNDER), 210.0),
+        (Market.MONEYLINE, (Side.HOME, Side.AWAY), None),
+    ):
+        first, second = (judge(forecast, Bet(game, market, side, line, player)) for side in sides)
+        assert first.chance + second.chance + first.push == pytest.approx(1)
+        assert 0 <= first.cautious <= first.chance
+        assert first.factors and first.factors[0].effect == pytest.approx(
+            -second.factors[0].effect, abs=0.02
+        )
+    home = judge(forecast, Bet(game, Market.SPREAD, Side.HOME, -5.5))
+    away = judge(forecast, Bet(game, Market.SPREAD, Side.AWAY, 5.5))
+    easier = judge(forecast, Bet(game, Market.SPREAD, Side.HOME, 5.5))
+    assert home.chance + away.chance == pytest.approx(1)
+    assert easier.chance > home.chance
+
+
+def test_nicknames_join_the_two_spellings():
+    assert nickname("LA Clippers") == nickname("Los Angeles Clippers")
+    assert nickname("Los Angeles Lakers") != nickname("Los Angeles Clippers")
+
+
+NOW = datetime(DAY.year, DAY.month, DAY.day, 20, tzinfo=UTC)
+
+
+def board_with(connection, forecast, prices):
+    game = forecast.schedule.row(0, named=True)
+    player = forecast.players.filter(forecast.players["game_id"] == game["game_id"]).row(
+        0, named=True
+    )
+    rows = [
+        quote(
+            event_id="1", home_team=game["home_name"], away_team=game["away_name"], book=book,
+            market=Market.POINTS, side=side, player=name or player["player_name"], line=line,
+            american=american, seen_at=NOW, commence_time=NOW + timedelta(hours=3),
+        )
+        for book, side, line, american, name in prices
+    ]  # fmt: skip
+    database.save_poll(connection, database.Poll(quotes=rows), NOW)
+    return player, read_board(connection, forecast, NOW + timedelta(minutes=2))
+
+
+def test_board_groups_books_and_removes_their_margin(connection, forecast):
+    player, board = board_with(
+        connection, forecast,
+        [("fanduel", Side.OVER, 9.5, -110, None), ("fanduel", Side.UNDER, 9.5, -110, None),
+         ("betmgm", Side.OVER, 9.5, 100, None), ("fanduel", Side.OVER, 3.5, -110, "Nobody Known")],
+    )  # fmt: skip
+    offers = board.offers[
+        Bet(player["game_id"], Market.POINTS, Side.OVER, 9.5, player["player_id"])
+    ]
+    assert offers["fanduel"].books == 2
+    assert offers["fanduel"].best_price == 2.0
+    assert offers["fanduel"].market_chance == pytest.approx(0.5)
+    assert offers["fanduel"].age_minutes == pytest.approx(2)
+    assert board.unmatched == {"Nobody Known"}
+    rated = rate_board(forecast, board)
+    assert set(rated) == {"fanduel", "betmgm"}
+    best = top_picks(rated["fanduel"])
+    assert len({pick.bet.player_id for pick in best}) == len(best)
+    assert top_parlays(best) == []
+
+
+def test_own_bet_uses_the_typed_price_or_the_feed(connection, forecast):
+    player, board = board_with(connection, forecast, [("fanduel", Side.OVER, 9.5, -110, None)])
+    bet = Bet(player["game_id"], Market.POINTS, Side.OVER, 9.5, player["player_id"])
+    assert rate_own(forecast, board, bet, "fanduel").offer.price == pytest.approx(1.909, abs=0.001)
+    typed = rate_own(forecast, board, bet, "bet365", price=2.1)
+    assert (typed.offer.price, typed.offer.best_price, typed.offer.books) == (2.1, 2.1, 2)
+    assert typed.judgment == rate_own(forecast, board, bet, "fanduel").judgment
+    with pytest.raises(ValueError, match="no current price"):
+        rate_own(forecast, board, bet, "bet365")
+    with pytest.raises(ValueError, match="ruled out"):
+        rate_own(forecast, Board({}, set()), Bet(bet.game_id, bet.market, bet.side, 9.5, 999),
+                 "bet365", price=2.0)  # fmt: skip
+
+
+def test_nothing_is_recommended_before_last_nights_games_arrive(tmp_path):
+    save(tmp_path, league(), DAY)
+    late = tonight.forecast(tmp_path, [2026], DAY, tonight.News(known=True), days_behind=1)
+    bet = Bet(late.games.item(0, "game_id"), Market.TOTAL, Side.OVER, 200.5)
+    assert any("last night" in problem for problem in judge(late, bet).problems)

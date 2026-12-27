@@ -9,6 +9,7 @@ from nba_picks.model.chances import Spread, chance_over, fit_playing_time, fit_s
 from nba_picks.model.evaluate import add_baselines
 from nba_picks.model.features import STATS, build
 from nba_picks.model.history import past_sums, shrink
+from nba_picks.stats import tables
 
 START = date(2025, 11, 1)
 DAYS = 50
@@ -25,7 +26,20 @@ def league(seed=1):
             game = number * 10 + int(home)
             season = 2026
             schedule.append(
-                (game, season, 2, day, int(home), int(away), False, True, 19.5, number % 3 == 0)
+                (
+                    game,
+                    season,
+                    2,
+                    day,
+                    int(home),
+                    int(away),
+                    f"City T{home}",
+                    f"City T{away}",
+                    False,
+                    True,
+                    19.5,
+                    number % 3 == 0,
+                )
             )
             sides = {int(home): [], int(away): []}
             for team in sides:
@@ -67,6 +81,7 @@ def league(seed=1):
                             }
                         )  # fmt: skip
     names = ["game_id", "season", "season_type", "game_date", "home_id", "away_id",
+             "home_name", "away_name",
              "neutral_site", "completed", "tip_hour", "national_tv"]  # fmt: skip
     return pl.DataFrame(box), pl.DataFrame(shots), pl.DataFrame(schedule, names, orient="row")
 
@@ -108,12 +123,26 @@ def test_later_results_never_reach_earlier_features(data, built):
     again = build(changed, changed_shots, schedule)
     known = pl.col("game_date") <= cut  # the cut day itself must not see its own results
     x = pl.col("^x_.*$")
-    assert again.players.filter(known).select(x).equals(built.players.filter(known).select(x))
+    before, after = (f.players.filter(known).select(x.cast(pl.Float64)) for f in (built, again))
+    # Sums may differ in the last digit, because rows are added up in any order.
+    np.testing.assert_allclose(after.to_numpy(), before.to_numpy(), rtol=0, atol=1e-9)
     t = pl.col("^(t|out)_.*$")
     assert again.games.filter(known).select(t).equals(built.games.filter(known).select(t))
     names = [*games.MARGIN_FEATURES, *games.TOTAL_FEATURES]
     first = games.build(built).filter(known).select(names)
     assert games.build(again).filter(known).select(names).equals(first)
+
+
+def test_a_game_with_one_side_missing_is_refused_and_not_loaded(tmp_path, data):
+    box, shots, schedule = data
+    game = box["game_id"].max()
+    gap = (pl.col("game_id") == game) & pl.col("is_home")
+    with pytest.raises(ValueError, match="missing values"):
+        build(box.filter(~gap), shots, schedule)
+    path = tmp_path / "tables" / "player_games" / "2026.parquet"
+    path.parent.mkdir(parents=True)
+    box.with_columns(complete=~gap).write_parquet(path)
+    assert game not in tables.load_box(tmp_path, [2026])["game_id"]
 
 
 def test_a_missing_regular_is_counted(data):

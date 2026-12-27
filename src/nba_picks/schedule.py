@@ -33,12 +33,13 @@ def build(settings: Settings) -> BackgroundScheduler:
 
         scheduler.add_job(run, CronTrigger(timezone=EASTERN, **when), id=name, name=name)
 
-    # PropLine allows 1,000 requests a day. These three jobs use about 250.
+    # PropLine allows 1,000 requests a day. These three jobs use about 400. A pick needs a
+    # price under five minutes old.
     every(
         lambda c: collect.collect_odds(c, propline, settings.data_dir),
         "odds",
         hour="10-23",
-        minute="*/10",
+        minute="*/3",
     )
     every(lambda c: collect.collect_injuries(c, propline), "injuries", hour="9-23", minute="5/10")
     every(lambda c: collect.collect_lineups(c, propline), "lineups", hour="10-23", minute="8/20")

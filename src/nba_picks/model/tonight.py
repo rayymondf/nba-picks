@@ -1,18 +1,20 @@
 """Predict a day's games with the newest stats, injuries and lineups."""
 
 import logging
+import os
 import pickle
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
 import polars as pl
 
+from nba_picks.model import factors, players
 from nba_picks.model import games as game_model
-from nba_picks.model import players
 from nba_picks.model.features import STATS, Features, build
+from nba_picks.model.history import Floats
 from nba_picks.stats import tables
 
 log = logging.getLogger(__name__)
@@ -33,7 +35,13 @@ class News:
 
     known: bool = False
     out: frozenset[str] = frozenset()
+    uncertain: frozenset[str] = frozenset()
     starters: frozenset[str] = frozenset()
+
+
+# Extra models, each trained on a random half of the games. How much they disagree with
+# the full model shows how far it can be trusted.
+HALVES = 8
 
 
 @dataclass(frozen=True)
@@ -42,6 +50,7 @@ class Models:
     players: players.PlayerModel
     margin: game_model.Line
     total: game_model.Line
+    halves: list["Models"] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -52,6 +61,14 @@ class Forecast:
     models: Models
     players: pl.DataFrame
     games: pl.DataFrame
+    schedule: pl.DataFrame  # the day's games, with team names
+    news: News
+    days_behind: int
+    # Expected minutes and stats, one value per row of `players`: from the full model, from
+    # each half model, and from the full model with one group of factors made typical.
+    expected: dict[str, Floats]
+    half_expected: list[dict[str, Floats]]
+    without: dict[str, dict[str, Floats]]
 
     def player_chance(self, player_id: int, stat: str, line: float) -> float:
         """Chance of going over, if the player plays."""
@@ -70,10 +87,21 @@ class Forecast:
 
 def train(features: Features) -> Models:
     games = game_model.build(features).filter(pl.col("t_game_number") >= 5)
+    full = _train(features.players, games)
+    ids = games["game_id"].unique().sort()
+    halves = []
+    for seed in range(HALVES):
+        half = ids.sample(fraction=0.5, seed=seed).to_list()
+        chosen = pl.col("game_id").is_in(half)
+        halves.append(_train(features.players.filter(chosen), games.filter(chosen)))
+    return replace(full, halves=halves)
+
+
+def _train(rows: pl.DataFrame, games: pl.DataFrame) -> Models:
     half_life = players.TRAINING_HALF_LIFE_DAYS
     return Models(
-        trained_through=features.players["game_date"].max(),  # type: ignore[arg-type]
-        players=players.train(features.players),
+        trained_through=rows["game_date"].max(),  # type: ignore[arg-type]
+        players=players.train(rows, threads=os.cpu_count() or 1),
         margin=game_model.fit(games, "margin", game_model.MARGIN_FEATURES, half_life),
         total=game_model.fit(games, "total", game_model.TOTAL_FEATURES, half_life),
     )
@@ -129,10 +157,11 @@ def expected_box(box: pl.DataFrame, schedule: pl.DataFrame, day: date, news: New
     )
 
 
-def forecast(data_dir: Path, seasons: list[int], day: date, news: News) -> Forecast:
-    box = tables.load(data_dir, "player_games", seasons).filter(
-        pl.col("complete") & (pl.col("game_date") < day)
-    )
+def forecast(
+    data_dir: Path, seasons: list[int], day: date, news: News, days_behind: int = 0
+) -> Forecast:
+    """`days_behind` is how many days of finished games the stats are still missing."""
+    box = tables.load_box(data_dir, seasons).filter(pl.col("game_date") < day)
     shots = tables.load(data_dir, "shots", seasons).filter(pl.col("game_date") < day)
     schedule = tables.load(data_dir, "schedule", seasons)
     coming = expected_box(box, schedule, day, news)
@@ -145,7 +174,9 @@ def forecast(data_dir: Path, seasons: list[int], day: date, news: News) -> Forec
     )
     newest: date = box["game_date"].max()  # type: ignore[assignment]
     models = _saved_or_trained(data_dir / "models" / f"{newest}.pkl", past)
-    rows = features.players.filter(pl.col("game_date") == day)
+    rows = features.players.filter(pl.col("game_date") == day).with_columns(
+        plain=pl.col("player_name").map_elements(plain_name, return_dtype=pl.String)
+    )
     expected = models.players.predict(rows)
     return Forecast(
         day=day,
@@ -154,6 +185,15 @@ def forecast(data_dir: Path, seasons: list[int], day: date, news: News) -> Forec
             [pl.Series(f"expected_{name}", values) for name, values in expected.items()]
         ),
         games=game_model.build(features).filter(pl.col("game_date") == day),
+        schedule=schedule.filter(pl.col("game_date") == day),
+        news=news,
+        days_behind=days_behind,
+        expected=expected,
+        half_expected=[half.players.predict(rows) for half in models.halves],
+        without={
+            name: models.players.predict(changed)
+            for name, changed in factors.swaps(rows, models.players.typical).items()
+        },
     )
 
 
@@ -161,7 +201,10 @@ def _saved_or_trained(path: Path, past: Features) -> Models:
     """Training takes under a minute, so it is done once for each day of new results."""
     if path.exists():
         saved: Models = pickle.loads(path.read_bytes())
-        if saved.players.features == players.feature_names(past.players):
+        if (
+            saved.players.features == players.feature_names(past.players)
+            and len(saved.halves) == HALVES
+        ):
             return saved
     models = train(past)
     path.parent.mkdir(parents=True, exist_ok=True)

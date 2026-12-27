@@ -148,6 +148,11 @@ class Line:
         result: Floats = self.intercept + x @ self.slopes
         return result
 
+    def typical(self, games: pl.DataFrame, names: list[str]) -> pl.DataFrame:
+        """The same games with some features set to their average."""
+        centers = dict(zip(self.features, self.center, strict=True))
+        return games.with_columns([pl.lit(centers[name]).alias(name) for name in names])
+
     def chance_above(self, line: Floats, games: pl.DataFrame) -> Floats:
         """The chance of finishing above a half-point line."""
         result: Floats = norm.sf((line - self.predict(games)) / self.miss)

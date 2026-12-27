@@ -24,14 +24,15 @@ def today() -> date:
 def read_news(settings: Settings, day: date) -> News:
     try:
         with database.connect(settings.database_url.get_secret_value()) as connection:
-            known, out, starters = database.load_news(connection, day, datetime.now(UTC))
+            latest = database.load_news(connection, day, datetime.now(UTC))
     except psycopg.Error as error:
         log.warning("no injury news, the database gave %s", type(error).__name__)
         return News()
     return News(
-        known=known,
-        out=frozenset(map(plain_name, out)),
-        starters=frozenset(map(plain_name, starters)),
+        known=latest.fresh,
+        out=frozenset(map(plain_name, latest.out)),
+        uncertain=frozenset(map(plain_name, latest.uncertain)),
+        starters=frozenset(map(plain_name, latest.starters)),
     )
 
 
@@ -44,7 +45,7 @@ def make_forecast(settings: Settings, day: date, news: News | None = None) -> Fo
         raise ValueError(f"stats are {behind} days behind, run `nba-picks stats` first")
     if behind == 1:
         log.warning("last night's games are not in the stats yet")
-    return forecast(settings.data_dir, seasons, day, news or read_news(settings, day))
+    return forecast(settings.data_dir, seasons, day, news or read_news(settings, day), behind)
 
 
 def refresh_and_train(settings: Settings) -> None:

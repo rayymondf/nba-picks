@@ -235,13 +235,15 @@ def test_old_prices_are_not_put_on_the_sheet(connection, tmp_path, seen, polled)
 def test_news_for_the_model(connection):
     database.save_injuries(
         connection,
-        [injury(status="out"), injury("Al Horford", "probable")],
+        [injury(status="out"), injury("Al Horford", "probable"), injury("Hurt", "questionable")],
         at(0),
     )
-    database.save_lineups(connection, [spot("Tatum")], at(0))
+    sitting = spot("Suited").model_copy(update={"role": "inactive"})
+    database.save_lineups(connection, [spot("Tatum"), sitting], at(0))
     day = date(2026, 12, 26)
-    assert database.load_news(connection, day, at(5))[0] is False
+    assert database.load_news(connection, day, at(5)).fresh is False
     database.log_poll(connection, "injuries", at(0), 2, None)
-    known, out, starters = database.load_news(connection, day, at(5))
-    assert (known, len(out), starters) == (True, 1, {"Tatum"})
-    assert "Al Horford" not in out
+    news = database.load_news(connection, day, at(5))
+    assert (news.fresh, len(news.out), news.starters) == (True, 2, {"Tatum"})
+    assert "Suited" in news.out
+    assert news.uncertain == {"Hurt"}
