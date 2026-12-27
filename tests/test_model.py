@@ -5,10 +5,12 @@ import polars as pl
 import pytest
 
 from nba_picks.model import games, players, tonight
+from nba_picks.model import recipe as recipes
 from nba_picks.model.chances import Spread, chance_over, fit_playing_time, fit_spread
 from nba_picks.model.evaluate import add_baselines
 from nba_picks.model.features import STATS, build
 from nba_picks.model.history import past_sums, shrink
+from nba_picks.model.recipe import Recipe, Trees
 from nba_picks.stats import tables
 
 START = date(2025, 11, 1)
@@ -230,6 +232,8 @@ def save(folder, data, extra_day):
         path = folder / "tables" / name / "2026.parquet"
         path.parent.mkdir(parents=True)
         frame.write_parquet(path)
+    # Half the trees are plenty for this little league, and save a minute.
+    recipes.save(folder, Recipe(trees=(Trees(rounds=60), Trees(rounds=60, extra=True))))
 
 
 def test_forecast_drops_players_who_are_out(tmp_path, data):

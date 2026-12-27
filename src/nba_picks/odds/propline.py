@@ -1,6 +1,7 @@
 """PropLine feed: odds, injuries and lineups. Field names follow its official client."""
 
 import logging
+import re
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -29,8 +30,17 @@ BOOK_REGIONS = {
     "betmgm": "NJ",
     "thescorebet": "ON",
     "betrivers": "unknown",
+    "bet99": "unknown",
+    "hardrock": "unknown",
+    "ballybet": "unknown",
+    "tonybet": "unknown",
+    # Only for comparison. Pinnacle has the sharpest game lines, and people set the
+    # prices on the other two, so both sides of many extra lines are quoted there.
     "pinnacle": "unknown",
+    "novig": "unknown",
+    "prophetx": "unknown",
 }
+AT_LEAST = re.compile(r"(\d+)\+")
 
 
 class PropLine:
@@ -102,6 +112,12 @@ def _side(market: Market, outcome: dict[str, Any], home: str, away: str) -> Side
     return {"over": Side.OVER, "under": Side.UNDER}.get(name.lower())
 
 
+def _milestone(outcome: dict[str, Any]) -> tuple[Side | None, float | None]:
+    """ "20+ Points" is the same bet as over 19.5."""
+    found = AT_LEAST.match(str(outcome["name"]).strip())
+    return (Side.OVER, int(found[1]) - 0.5) if found else (None, None)
+
+
 def _withdrawn(market: dict[str, Any], outcome: dict[str, Any]) -> bool:
     """Whether the book has stopped offering this selection.
 
@@ -117,7 +133,7 @@ def _withdrawn(market: dict[str, Any], outcome: dict[str, Any]) -> bool:
 
 
 def parse_odds(events: list[dict[str, Any]]) -> Poll:
-    """Convert a response to main lines, setting aside rows that do not make sense."""
+    """Convert a response to prices, setting aside rows that do not make sense."""
     poll, skipped = Poll(), 0
     for event in events:
         home, away = event["home_team"], event["away_team"]
@@ -125,18 +141,21 @@ def parse_odds(events: list[dict[str, Any]]) -> Poll:
             if book["key"] not in BOOK_REGIONS or book.get("pregame_only"):
                 continue
             for market_row in book["markets"]:
+                kind = market_row.get("line_type") or "main"
                 if (
                     market_row["key"] not in set(Market)
                     or market_row.get("period")
                     or market_row.get("team")
-                    or market_row.get("line_type", "main") != "main"
+                    # Game lines are only shown, never recommended, so the main ones are enough.
+                    or (kind != "main" and market_row["key"] in GAME_MARKETS)
                 ):
                     continue
                 market = Market(market_row["key"])
                 for outcome in market_row["outcomes"]:
-                    side = _side(market, outcome, home, away)
+                    side, line = _side(market, outcome, home, away), outcome.get("point")
+                    if kind == "milestone":
+                        side, line = _milestone(outcome)
                     player = (outcome.get("description") or "") if market in PLAYER_MARKETS else ""
-                    line = outcome.get("point")
                     needs_line = market is not Market.MONEYLINE
                     seen = outcome.get("last_seen_at") or market_row.get("last_update")
                     if (
@@ -165,6 +184,7 @@ def parse_odds(events: list[dict[str, Any]]) -> Poll:
                             american=outcome["price"],
                             suspended=_withdrawn(market_row, outcome),
                             seen_at=_utc(seen),
+                            extra=kind != "main",
                         )
                     except ValidationError:
                         skipped += 1

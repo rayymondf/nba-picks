@@ -3,6 +3,7 @@
 import gzip
 import json
 import logging
+import shutil
 import sqlite3
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -14,14 +15,18 @@ from nba_picks.odds.propline import PropLine
 from nba_picks.storage import database
 
 log = logging.getLogger(__name__)
+ARCHIVE_DAYS = 3
 
 
 def archive(data_dir: Path, name: str, polled_at: datetime, payload: Any) -> None:
-    """Keep the reply as received, so parsing mistakes can be fixed later."""
+    """Keep the replies of the last few days, so parsing mistakes can be fixed."""
     folder = data_dir / "raw" / "odds" / name / f"{polled_at:%Y-%m-%d}"
     folder.mkdir(parents=True, exist_ok=True)
     with gzip.open(folder / f"{polled_at:%H%M%S}.json.gz", "wt", encoding="utf-8") as out:
         json.dump(payload, out)
+    days = sorted(folder.parent.iterdir())
+    for old in days[:-ARCHIVE_DAYS]:
+        shutil.rmtree(old, ignore_errors=True)
 
 
 def _run(

@@ -45,15 +45,30 @@ def test_moneyline_sides():
 @pytest.mark.parametrize(
     "fields",
     [
-        {"line_type": "alternate"},
         {"period": "q1"},
         {"key": "player_steals"},
         {"key": "totals", "team": "Boston Celtics"},
     ],
-    ids=["alternate line", "quarter", "unsupported market", "team total"],
+    ids=["quarter", "unsupported market", "team total"],
 )
 def test_other_bets_are_ignored(fields):
     assert propline.parse_odds([event([prop(**fields)])]) == Poll()
+
+
+def test_extra_lines_are_read_and_marked():
+    moved = propline.parse_odds([event([prop(line_type="alternate")])]).quotes
+    assert [quote.extra for quote in moved] == [True]
+    reach = {"name": "20+ Points", "description": "Jayson Tatum", "price": -300,
+             "last_seen_at": SEEN}  # fmt: skip
+    market = {"key": "player_points", "line_type": "milestone", "outcomes": [reach]}
+    [quote] = propline.parse_odds([event([market])]).quotes
+    assert (quote.side, quote.line, quote.extra) == (Side.OVER, 19.5, True)
+
+
+def test_extra_game_lines_are_not_needed():
+    total = {"name": "Over", "price": -110, "point": 230.5, "last_seen_at": SEEN}
+    market = {"key": "totals", "line_type": "alternate", "outcomes": [total]}
+    assert propline.parse_odds([event([market])]) == Poll()
 
 
 def test_unknown_books_and_frozen_prices_are_ignored():

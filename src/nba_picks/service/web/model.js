@@ -1,0 +1,55 @@
+// How fresh the data is, what runs next, and what the nightly training found.
+import { columns } from "./charts.js";
+import { ago, api, button, capital, dot, h, icon, notice, percent, say, shortDay, signed } from "./ui.js";
+
+const STAT_NAMES = { minutes: ["Minutes", "var(--on-surface-variant)"], pts: ["Points", "var(--points)"], reb: ["Rebounds", "var(--rebounds)"], ast: ["Assists", "var(--assists)"], fg3m: ["Threes", "var(--threes)"] };
+const when = (stamp) => new Date(stamp).toLocaleString("en-CA", { weekday: "short", hour: "numeric", minute: "2-digit" });
+
+const source = (symbol, name, value, every, stale) => h("li", { class: stale ? "source stale" : "source" }, icon(symbol),
+  h("div", {}, h("strong", {}, name), h("p", { class: "quiet" }, every)), h("b", {}, value));
+
+async function start(job, text) {
+  try { await api(`run/${job}`, {}); say(text); setTimeout(() => dispatchEvent(new Event("redraw")), 1500); } catch (error) { say(capital(error.message)); }
+}
+
+function versions(training) {
+  const tried = training.tried || [];
+  if (!tried.length) return h("p", { class: "quiet" }, "No other versions have been tested yet. The first training starts tonight.");
+  const most = Math.max(0.002, ...tried.map((each) => Math.abs(each.gain) + 2 * each.error));
+  const at = (value) => percent(0.5 + value / most / 2, 1);
+  return h("ul", { class: "tried" }, tried.map((each) => h("li", { class: each.kept ? "kept" : "" },
+    h("div", {}, h("strong", {}, each.name), h("p", { class: "quiet" }, each.changes)),
+    h("span", { class: "interval", role: "img", "aria-label": `${signed(each.gain, 2)}%, give or take ${(each.error * 200).toFixed(2)}` },
+      h("i", { style: { left: at(each.gain - 2 * each.error), right: `calc(100% - ${at(each.gain + 2 * each.error)})` } }), h("em", { style: { left: at(each.gain) } })),
+    h("b", {}, `${signed(each.gain, 2)}%`))));
+}
+
+export async function modelScreen() {
+  const model = await api("model");
+  const { training, polls, stats } = model;
+  const poll = (job) => (polls[job] ? ago(polls[job].at) : "Not yet");
+  const next = [...model.jobs].sort((a, b) => new Date(a.at) - new Date(b.at));
+  const season = training.season;
+  const content = h("div", { class: "dashboard" },
+    h("section", { class: "card hero-card" }, h("h2", {}, training.name ? capital(training.name) : "Model 3"),
+      h("p", {}, training.summary || "It is trained again on every new day of results. At night it also tests changed versions of itself, and switches only when one is clearly better on games it has not seen."),
+      h("div", { class: "row start wrap" },
+        button("filled", model.running ? "Training now" : "Train now", () => start("train", "Training started. It runs quietly in the background."), "model_training"),
+        button("tonal", "Check for new results", () => start("stats", "Checking for new results."), "refresh"))),
+    h("section", { class: "card" }, h("h2", {}, "How up to date it is"), h("ul", { class: "sources" },
+      source("sports_basketball", "Game results", stats.newest_game ? `Through ${shortDay(stats.newest_game)}` : "Not yet", "Published once a day, early in the morning. Checked every 20 minutes until they arrive, then again at 3 PM."),
+      source("payments", "Prices", poll("odds"), "Every 3 minutes, 10 AM to midnight"),
+      source("medical_services", "Injuries", poll("injuries"), "Every 10 minutes, 9 AM to midnight"),
+      source("receipt_long", "Starting lineups", poll("lineups"), "Every 20 minutes, 10 AM to midnight"),
+      source("neurology", "Model", training.trained_through ? `Through ${shortDay(training.trained_through)}` : "Trained daily", "Trained again after every new day of results"))),
+    h("section", { class: "card wide" }, h("h2", {}, "Versions tested against the one in use"),
+      h("p", { class: "quiet" }, "Right of the centre line means fewer mistakes on games the version had not seen. The bar shows how far luck could move it, so a version is used only when its whole bar is clearly to the right."),
+      versions(training), training.tested > 0 && h("p", { class: "quiet" }, `${training.tested} tested in all, ${training.kept || 0} put to use. Last training ${ago(training.finished_at)}.`)),
+    season && h("section", { class: "card" }, h("h2", {}, "This season so far"),
+      h("p", { class: "quiet" }, `How much closer it gets than a player's own average, over ${season.games.toLocaleString("en-CA")} player games it had not seen.`),
+      columns(Object.entries(season.better_by).map(([stat, value]) => ({ value: Math.max(0, value), on: true, label: STAT_NAMES[stat][0], text: `${STAT_NAMES[stat][0]}: ${percent(value, 1)} fewer mistakes than the player's average` })),
+        { name: "Improvement on the player's average, by stat", rest: "Point at a bar to read it." })),
+    next.length > 0 && h("section", { class: "card" }, h("h2", {}, "Next up"), h("ul", { class: "sources" }, next.slice(0, 6).map((job) => h("li", { class: "source" }, icon("schedule"), h("div", {}, h("strong", {}, capital(job.name))), h("b", {}, when(job.at)))))),
+    notice("plain", "info", "Training never looks at sportsbook prices. It learns only from games."));
+  return { title: "Model", subtitle: "What it knows, and how it is getting better", content };
+}

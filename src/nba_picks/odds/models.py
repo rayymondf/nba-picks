@@ -14,10 +14,14 @@ class Market(StrEnum):
     REBOUNDS = "player_rebounds"
     ASSISTS = "player_assists"
     THREES = "player_threes"
+    POINTS_REBOUNDS = "player_points_rebounds"
+    POINTS_ASSISTS = "player_points_assists"
+    REBOUNDS_ASSISTS = "player_rebounds_assists"
+    POINTS_REBOUNDS_ASSISTS = "player_points_rebounds_assists"
 
 
 GAME_MARKETS = [Market.MONEYLINE, Market.SPREAD, Market.TOTAL]
-PLAYER_MARKETS = [Market.POINTS, Market.REBOUNDS, Market.ASSISTS, Market.THREES]
+PLAYER_MARKETS = [market for market in Market if market not in GAME_MARKETS]
 
 
 class Side(StrEnum):
@@ -47,6 +51,8 @@ class Quote(BaseModel):
     american: int
     suspended: bool = False
     seen_at: AwareDatetime  # when the feed last saw the book offer this price
+    # Not the book's main line: a line moved up or down, or a bet such as "20 or more".
+    extra: bool = False
 
     @field_validator("american")
     @classmethod

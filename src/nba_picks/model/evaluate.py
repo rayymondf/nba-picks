@@ -6,22 +6,29 @@ and better than simple averages. It does not show that they beat a sportsbook.
 """
 
 import multiprocessing
+from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
 import numpy as np
+import numpy.typing as npt
 import polars as pl
 from scipy.stats import norm
 
 from nba_picks.model import games as game_model
 from nba_picks.model import players
 from nba_picks.model.chances import chance_over, fit_spread
-from nba_picks.model.features import STATS, Features, build
+from nba_picks.model.features import ALL_STATS, COMBOS, STATS, Features, build, with_combos
+from nba_picks.model.history import Floats
 from nba_picks.stats import tables
 
-STEPS = {"pts": 4, "reb": 2, "ast": 2, "fg3m": 1}
+type Bools = npt.NDArray[np.bool_]
+STEPS = {
+    "pts": 4, "reb": 2, "ast": 2, "fg3m": 1,
+    "pts_reb": 5, "pts_ast": 5, "reb_ast": 3, "pts_reb_ast": 6,
+}  # fmt: skip
 RATED = (
     pl.col("played")
     & (pl.col("x_games") >= 15)
@@ -77,6 +84,14 @@ def months(rows: pl.DataFrame, season: int) -> list[tuple[date, date]]:
     return list(zip(starts, ends, strict=True))
 
 
+def lines(rows: pl.DataFrame) -> Iterator[tuple[str, Floats, Bools]]:
+    """Made-up lines near each player's average: stat, line, and whether it is a real one."""
+    for stat in STATS:
+        for shift in (-1, 0, 1):
+            line = np.floor(rows[f"b_{stat}_season"].to_numpy()) + 0.5 + shift * STEPS[stat]
+            yield stat, line, line > 0
+
+
 def player_bets(
     model: players.PlayerModel, train: pl.DataFrame, test: pl.DataFrame
 ) -> list[pl.DataFrame]:
@@ -84,7 +99,7 @@ def player_bets(
     ones = np.ones(len(past))
     expected = model.predict(test)
     frames = []
-    for stat in STATS:
+    for stat in ALL_STATS:
         actual = test[stat].to_numpy()
         spreads = {
             name: fit_spread(
@@ -120,8 +135,8 @@ def game_bets(train: pl.DataFrame, test: pl.DataFrame) -> list[pl.DataFrame]:
         ("margin", game_model.MARGIN_FEATURES, ["edge_net"], (-9, -4, 0, 4, 9)),
         ("total", game_model.TOTAL_FEATURES, ["level_points"], (-12, 0, 12)),
     ):
-        model = game_model.fit(train, market, features, players.TRAINING_HALF_LIFE_DAYS)
-        rating = game_model.fit(train, market, simple, players.TRAINING_HALF_LIFE_DAYS)
+        model = game_model.fit(train, market, features, game_model.HALF_LIFE_DAYS)
+        rating = game_model.fit(train, market, simple, game_model.HALF_LIFE_DAYS)
         flat = train[market].to_numpy().astype(float)
         for shift in shifts:
             center = 0 if market == "margin" else round(float(flat[-400:].mean()))
@@ -163,7 +178,15 @@ def add_baselines(rows: pl.DataFrame) -> pl.DataFrame:
         ],
         *[pl.col(f"b_{stat}_ten").clip(0.05) for stat in STATS],
     )  # fmt: skip
-    keep = [f"b_{stat}_{name}" for stat in STATS for name in ("season", "ten")]
+    averages = ("season", "ten")
+    games = games.with_columns(
+        [
+            pl.sum_horizontal([f"b_{part}_{name}" for part in parts]).alias(f"b_{combo}_{name}")
+            for combo, parts in COMBOS.items()
+            for name in averages
+        ]
+    )
+    keep = [f"b_{stat}_{name}" for stat in ALL_STATS for name in averages]
     return games.select("game_id", "player_id", *keep)
 
 
@@ -185,9 +208,11 @@ def _month(
 
 def walk_forward(features: Features, seasons: list[int], workers: int = 4) -> Result:
     """Predict each month of `seasons` with a model trained only on earlier days."""
-    rows = features.players.join(
-        add_baselines(features.players), on=["game_id", "player_id"], how="left"
-    ).filter(pl.col("played"))
+    rows = (
+        with_combos(features.players)
+        .join(add_baselines(features.players), on=["game_id", "player_id"], how="left")
+        .filter(pl.col("played"))
+    )
     games = game_model.build(features).filter(pl.col("t_game_number") >= 5)
     frames: list[pl.DataFrame] = []
     context = multiprocessing.get_context("spawn")

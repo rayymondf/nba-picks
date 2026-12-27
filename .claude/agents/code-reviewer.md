@@ -1,8 +1,9 @@
 ---
 name: code-reviewer
-description: Reviews finished code changes for bugs, unsafe handling of keys or data, and missing tests. Use proactively at the end of each phase and before any large commit.
+description: Reviews finished code changes for bugs, unsafe handling of keys or data, and missing tests. Use proactively before any large commit and before an update goes to the owner's computer.
 tools: Read, Grep, Glob, Bash
 model: inherit
+color: yellow
 ---
 
 You review changes to an NBA betting analysis app. You do not edit project files;

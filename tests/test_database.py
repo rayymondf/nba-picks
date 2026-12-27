@@ -3,10 +3,11 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
-from nba_picks.odds import collect, price_check
+from nba_picks import collect
 from nba_picks.odds.feed import FeedError, Poll
 from nba_picks.odds.models import InjuryStatus, LineupSpot, Market, Quote, Side
 from nba_picks.storage import database
+from nba_picks.tracking import price_check
 
 START = datetime(2026, 12, 26, 20, tzinfo=UTC)
 
@@ -248,3 +249,16 @@ def test_news_for_the_model(connection):
     assert (news.fresh, len(news.out), news.starters) == (True, 2, {"Tatum"})
     assert "Suited" in news.out
     assert news.uncertain == {"Hurt"}
+
+
+def test_extra_lines_keep_only_their_last_price(connection):
+    extra = {"extra": True, "line": 30.5}
+    first = Poll(quotes=[quote(**extra), quote()])
+    database.save_poll(connection, first, at(0))
+    later = Poll(quotes=[quote(**extra, american=150), quote()])
+    database.save_poll(connection, later, at(3))
+    rows = connection.execute("SELECT line, american FROM extra_lines").fetchall()
+    assert rows == [(30.5, 150)]
+    assert connection.execute("SELECT count(*) FROM odds_quotes").fetchone() == (1,)
+    database.save_poll(connection, Poll(), at(60 * 24 * 9))
+    assert connection.execute("SELECT count(*) FROM extra_lines").fetchone() == (0,)

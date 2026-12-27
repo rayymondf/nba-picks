@@ -2,7 +2,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import polars as pl
 import pytest
-from fastapi.testclient import TestClient
+from fastapi.testclient import TestClient as AnyClient
 from test_database import quote
 from test_model import DAYS, START, league, save
 
@@ -13,12 +13,19 @@ from nba_picks.odds.models import Market, Side
 from nba_picks.rating.board import read_board
 from nba_picks.rating.picks import rate_board
 from nba_picks.service.api import create_app
+from nba_picks.service.explore import Jobs
 from nba_picks.service.live import Live, Snapshot
 from nba_picks.service.phone import Phone
 from nba_picks.storage import database
+from nba_picks.tracking.forecasts import grade_forecasts, log_forecasts, morning
 from nba_picks.tracking.grade import closing, grade, settle
 from nba_picks.tracking.log import log_picks
 from nba_picks.tracking.record import distinct, load, report, summarise
+
+
+def TestClient(app, **options):  # noqa: N802
+    return AnyClient(app, base_url="http://127.0.0.1:8321", **options)
+
 
 DAY = START + timedelta(days=2 * DAYS)
 NOW = datetime(DAY.year, DAY.month, DAY.day, 20, tzinfo=UTC)
@@ -26,9 +33,14 @@ TIP = NOW + timedelta(hours=3)
 
 
 @pytest.fixture(scope="module")
-def forecast(tmp_path_factory):
+def folder(tmp_path_factory):
     folder = tmp_path_factory.mktemp("tracking")
     save(folder, league(), DAY)
+    return folder
+
+
+@pytest.fixture(scope="module")
+def forecast(folder):
     return tonight.forecast(folder, [2026], DAY, tonight.News(known=True))
 
 
@@ -80,7 +92,8 @@ def pick(**changes):
 BOX = pl.DataFrame(
     {
         "game_id": [1, 1, 1], "player_id": [11, 12, 21], "minutes": [30.0, 0.0, 30.0],
-        "pts": [24, 0, 10], "is_home": [True, True, False],
+        "pts": [24, 0, 10], "reb": [6, 0, 4], "ast": [5, 0, 3], "fg3m": [2, 0, 1],
+        "is_home": [True, True, False],
         "team_score": [110, 110, 104], "opponent_score": [104, 104, 110],
     }
 )  # fmt: skip
@@ -112,7 +125,7 @@ def at_close(connection):
         connection,
         {"commence_time": database.stamp(TIP), "source": "propline", "region": "ON",
          "event_id": "7", "book": "fanduel", "market": "player_points", "side": "over",
-         "feed_player": "Jayson Tatum"},
+         "feed_player": "Jayson Tatum", "line": 27.5},
     )  # fmt: skip
 
 
@@ -135,18 +148,23 @@ def test_an_old_price_is_not_a_closing_price(connection):
     assert at_close(connection) == (None, None, None)
 
 
+def finished(star, forecast):
+    """The box score of the star's game, in which they scored 24."""
+    return BOX.with_columns(
+        game_id=pl.lit(star["game_id"]),
+        player_id=pl.when(pl.col("player_id") == 11)
+        .then(pl.lit(star["player_id"]))
+        .otherwise(pl.col("player_id")),
+    )
+
+
 def test_grading_waits_for_the_box_score(connection, forecast, monkeypatch):
     monkeypatch.setattr("nba_picks.rating.score.MAX_MARKET_GAP", 1.0)
     monkeypatch.setattr("nba_picks.rating.score.FACTOR", 0.0)
     star = offer_star(connection, forecast)
     log_day(connection, forecast)
     assert grade(connection, BOX, NOW) == 0
-    done = BOX.with_columns(
-        game_id=pl.lit(star["game_id"]),
-        player_id=pl.when(pl.col("player_id") == 11)
-        .then(pl.lit(star["player_id"]))
-        .otherwise(pl.col("player_id")),
-    )
+    done = finished(star, forecast)
     assert grade(connection, done, NOW) > 0
     assert grade(connection, done, NOW) == 0
     assert set(tracked(connection, "actual")) == {(24.0,)}
@@ -203,9 +221,9 @@ def test_next_slate():
 
 
 @pytest.fixture
-def client(connection, forecast, tmp_path):
+def client(connection, forecast, folder):
     star = offer_star(connection, forecast)
-    live = Live(Settings(data_dir=tmp_path / "service", _env_file=None))
+    live = Live(Settings(data_dir=folder, _env_file=None))
     board = read_board(connection, forecast, NOW)
     live.snapshot = Snapshot(NOW, forecast, board, rate_board(forecast, board))
     live.problem = None
@@ -217,10 +235,11 @@ def test_service_shows_picks_and_games(client):
     books = {book["key"]: book for book in web.get("/api/status").json()["books"]}
     assert books["fanduel"]["bets"] == 2
     assert books["bet365"]["typed_only"]
-    page = web.get("/api/picks/fanduel").json()
+    page = web.get("/api/board/fanduel").json()
     assert page["rated"] == 2
-    assert len(page["picks"]) + len(page["closest"]) == 2
-    assert web.get("/api/picks/nowhere").status_code == 404
+    [bet] = page["bets"]  # the better side of the only line
+    assert len(bet["recent"]) == 10
+    assert web.get("/api/board/nowhere").status_code == 404
     names = [p["player_name"] for game in web.get("/api/games").json() for p in game["players"]]
     assert star["player_name"] in names
     assert "All recommended picks" in web.get("/api/record").json()
@@ -287,9 +306,13 @@ def test_service_rates_a_same_game_parlay_from_its_whole_price(client):
 
 def test_service_lists_lines_and_screens(client):
     web, star = client
-    offered = web.get(f"/api/lines/{star['game_id']}?player_id={star['player_id']}").json()
-    assert {bet["side"] for bet in offered} == {"over", "under"}
-    assert offered[0]["prices"].keys() == {"fanduel", "betmgm"}
+    player = web.get(f"/api/player/{star['game_id']}/{star['player_id']}").json()
+    assert player["offered"]["pts"] == {"lines": [20.5], "main": 20.5}
+    assert player["chances"]["pts"][20] == pytest.approx(
+        web.post("/api/rate", json={"legs": [leg_of(star)], "books": {"fanduel": {}}})
+        .json()["judged"][0]["chance"], abs=1e-4,
+    )  # fmt: skip
+    assert web.get(f"/api/player/{star['game_id']}/1").status_code == 404
     assert "<title>NBA picks</title>" in web.get("/").text
     # Browsers refuse to run a script that is served as plain text.
     assert "javascript" in web.get("/app.js").headers["content-type"]
@@ -297,8 +320,47 @@ def test_service_lists_lines_and_screens(client):
 
 def test_service_says_when_it_is_not_ready(tmp_path):
     web = TestClient(create_app(Live(Settings(data_dir=tmp_path, _env_file=None))))
-    assert web.get("/api/picks/fanduel").status_code == 503
+    assert web.get("/api/board/fanduel").status_code == 503
     assert web.get("/api/status").json()["problem"] == "getting ready"
+
+
+def test_another_site_cannot_pose_as_this_app(client):
+    web, _ = client
+    assert web.get("/api/status").headers["content-security-policy"].startswith("default-src")
+    assert AnyClient(web.app, base_url="http://evil.example").get("/api/status").status_code == 403
+
+
+def test_any_failure_is_shown(monkeypatch):
+    monkeypatch.setattr(Live, "_rate", lambda self, now: 1 / 0)
+    live = Live(Settings(_env_file=None))
+    live.refresh()
+    assert "something went wrong" in live.problem
+
+
+def test_only_the_apps_own_buttons_start_a_job(tmp_path):
+    started = []
+    jobs = Jobs(lambda: [], lambda: False, lambda name: not started.append(name))
+    live = Live(Settings(data_dir=tmp_path, _env_file=None))
+    web = TestClient(create_app(live, jobs=jobs))
+    assert web.post("/api/run/train").status_code == 403  # as another website would ask
+    assert web.post("/api/run/train", headers={"X-App": "1"}).status_code == 200
+    assert started == ["train"]
+
+
+def test_forecasts_are_compared_with_what_happened(connection, forecast):
+    star = offer_star(connection, forecast)
+    board = read_board(connection, forecast, NOW)
+    rated = [pick for picks in rate_board(forecast, board).values() for pick in picks]
+    day = forecast.day.isoformat()
+    assert log_forecasts(connection, day, board, rated, NOW) == 1
+    assert log_forecasts(connection, day, board, rated, NOW) == 1  # replaced, not repeated
+    assert morning(connection).waiting == 1
+    done = finished(star, forecast)
+    assert grade_forecasts(connection, done, NOW) == 1
+    assert grade_forecasts(connection, done, NOW) == 0
+    result = morning(connection)
+    assert (result.waiting, result.total.lines) == (0, 1)
+    assert result.total.miss > 0 and list(result.days) == [day]
 
 
 def test_only_a_phone_with_the_private_link_gets_in(tmp_path):

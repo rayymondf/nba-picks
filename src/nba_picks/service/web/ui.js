@@ -33,7 +33,7 @@ export function icon(name) {
 export async function api(path, body) {
   const options = body && {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "X-App": "1" },
     body: JSON.stringify(body),
   };
   let reply;
@@ -47,7 +47,10 @@ export async function api(path, body) {
   throw new Error(typeof data.detail === "string" ? data.detail : "That bet could not be read.");
 }
 
-const defaults = { books: ["fanduel", "thescorebet", "bet365"], odds: "decimal", theme: "", bankroll: "" };
+const defaults = {
+  books: ["fanduel", "thescorebet", "bet365"], odds: "decimal", theme: "", bankroll: "",
+  minChance: 0.4, minReturn: 0, sort: "score", stats: [], passing: true,
+};
 export const settings = { ...defaults, ...JSON.parse(localStorage.getItem("settings") || "{}") };
 export function saveSettings(changes) {
   Object.assign(settings, changes);
@@ -71,50 +74,100 @@ export function clock(hour) {
 }
 export const dayName = (day) =>
   new Date(`${day}T12:00`).toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric" });
-const short = (team) => (team.endsWith("Trail Blazers") ? "Trail Blazers" : team.split(" ").pop());
+export const short = (team) => (team.endsWith("Trail Blazers") ? "Trail Blazers" : team.split(" ").pop());
 export const matchup = (game) => `${short(game.away_name)} at ${short(game.home_name)}, ${clock(game.tip_hour)}`;
 export const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
+export const shortDay = (day) =>
+  new Date(`${day}T12:00`).toLocaleDateString("en-CA", { month: "short", day: "numeric" });
+
+// How long ago, in words.
+export function ago(stamp) {
+  const minutes = (Date.now() - new Date(stamp)) / 60000;
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${Math.round(minutes)} min ago`;
+  if (minutes < 36 * 60) return `${Math.round(minutes / 60)} h ago`;
+  return `${Math.round(minutes / 1440)} days ago`;
+}
+
+// Each stat keeps its color on every screen.
+export const STATS = {
+  player_points: { key: "pts", name: "Points", color: "var(--points)" },
+  player_rebounds: { key: "reb", name: "Rebounds", color: "var(--rebounds)" },
+  player_assists: { key: "ast", name: "Assists", color: "var(--assists)" },
+  player_threes: { key: "fg3m", name: "Threes", color: "var(--threes)" },
+  player_points_rebounds: { key: "pts_reb", name: "Points + rebounds", color: "var(--combined)", combined: true },
+  player_points_assists: { key: "pts_ast", name: "Points + assists", color: "var(--combined)", combined: true },
+  player_rebounds_assists: { key: "reb_ast", name: "Rebounds + assists", color: "var(--combined)", combined: true },
+  player_points_rebounds_assists: { key: "pts_reb_ast", name: "Points + rebounds + assists", color: "var(--combined)", combined: true },
+};
+// The kinds of bet a person can filter by.
+export const KINDS = [
+  ...Object.entries(STATS).filter(([, stat]) => !stat.combined).map(([key, stat]) => ({ key, name: stat.name, color: stat.color })),
+  { key: "combined", name: "Combined stats", color: "var(--combined)" },
+  { key: "games", name: "Game lines", color: "var(--on-surface-variant)" },
+];
+export const kindOf = (market) => (!STATS[market] ? "games" : STATS[market].combined ? "combined" : market);
+export const LINES = { h2h: "To win", spreads: "Spread", totals: "Total points" };
+export const marketName = (market) => STATS[market]?.name || LINES[market];
+export const dot = (color) => h("span", { class: "dot", style: { background: color || "var(--on-surface-variant)" } });
+
 export function chips(label, options, isOn, choose, kind = "radio") {
-  return h(
-    "div",
-    { class: "chips", role: kind === "radio" ? "radiogroup" : "group", "aria-label": label },
-    options.map(({ key, name, note }) => {
+  return h("div", { class: "chips", role: kind === "radio" ? "radiogroup" : "group", "aria-label": label },
+    options.map(({ key, name, note, color }) => {
       const on = isOn(key);
       const state = kind === "radio" ? { role: "radio", "aria-checked": String(on) } : { "aria-pressed": String(on) };
-      return h(
-        "button",
-        { type: "button", class: "chip", "data-id": `${label} ${key}`, ...state, onclick: () => choose(key) },
-        on && icon("check"), name, note && h("span", { class: "chip-note" }, note),
-      );
-    }),
-  );
+      return h("button", { type: "button", class: "chip", "data-id": `${label} ${key}`, ...state, onclick: () => choose(key) },
+        color ? dot(color) : on && icon("check"), name, note && h("span", { class: "chip-note" }, note));
+    }));
 }
 
-// Our chance against the chance the price needs just to break even.
-export function chanceBar(chance, price) {
-  const needed = 1 / price;
-  const text = `Our chance ${percent(chance)}. This price needs ${percent(needed)} to break even.`;
-  return h(
-    "div",
-    { class: `chance ${chance > needed ? "above" : "below"}`, role: "img", "aria-label": text },
-    h("div", { class: "track" },
-      h("div", { class: "fill", style: { width: percent(chance, 1) } }),
-      h("div", { class: "needed", style: { left: percent(needed, 1) } })),
-    h("div", { class: "ends" },
-      h("span", {}, h("strong", {}, percent(chance)), " our chance"),
-      h("span", {}, `needs ${percent(needed)} to break even`)),
-  );
+// Material 3 connected buttons: a row of choices where one is always on.
+export function segments(label, options, value, choose) {
+  const group = h("div", { class: "segments", role: "radiogroup", "aria-label": label },
+    options.map(({ key, name }) => h("button", { type: "button", role: "radio", "data-id": `${label} ${key}`,
+      "aria-checked": String(key === value), onclick: (event) => {
+        for (const other of group.children) other.setAttribute("aria-checked", String(other === event.currentTarget));
+        choose(key);
+      } }, name)));
+  return group;
 }
 
-export function score(rating) {
-  return h("div", { class: `score grade-${rating.grade}`, role: "img",
-    "aria-label": `Score ${rating.score} out of 100, grade ${rating.grade}` },
-  h("span", { class: "number" }, rating.score), h("span", { class: "letter" }, rating.grade));
+// A Material 3 slider with its label and current value above it. `show` puts the value in words.
+export function slider({ label, min, max, step, value, show, change, hint }) {
+  const output = h("output", {}, show(value));
+  const paint = (input) => input.style.setProperty("--fill", percent((input.value - min) / (max - min || 1), 1));
+  const input = h("input", { type: "range", min, max, step, "aria-label": label, "data-id": label,
+    oninput: () => {
+      output.textContent = show(Number(input.value));
+      input.setAttribute("aria-valuetext", output.textContent);
+      paint(input);
+      change(Number(input.value));
+    } });
+  input.value = value;
+  input.setAttribute("aria-valuetext", output.textContent);
+  paint(input);
+  const node = h("div", { class: "slider" },
+    h("div", { class: "row" }, h("span", { class: "label" }, label), output), input,
+    hint && h("p", { class: "quiet" }, hint));
+  node.set = (next) => { input.value = next; output.textContent = show(next); paint(input); };
+  return node;
 }
+
+export const toggle = (label, on, change) => h("label", { class: "toggle" }, h("span", {}, label),
+  h("input", { type: "checkbox", role: "switch", checked: on, "data-id": label, onchange: (event) => change(event.target.checked) }));
+
+export const button = (kind, text, onclick, symbol) =>
+  h("button", { type: "button", class: `button ${kind}`, onclick }, symbol && icon(symbol), text);
 
 export const notice = (kind, name, ...content) =>
   h("div", { class: `notice ${kind}` }, icon(name), h("div", {}, ...content));
+
+export function grade(rating) {
+  return h("span", { class: `grade grade-${rating.grade}`, role: "img",
+    "aria-label": `Score ${rating.score} out of 100, grade ${rating.grade}` },
+  h("b", {}, rating.grade), rating.score);
+}
 
 export function openDialog(title, content, wide = false) {
   const dialog = document.getElementById("dialog");
@@ -123,8 +176,7 @@ export function openDialog(title, content, wide = false) {
     h("header", {},
       h("button", { type: "button", class: "icon-button", "aria-label": "Close", onclick: () => dialog.close() }, icon("close")),
       h("h2", {}, title)),
-    h("div", { class: "dialog-body" }, content),
-  );
+    h("div", { class: "dialog-body" }, content));
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }

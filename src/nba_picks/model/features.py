@@ -15,6 +15,14 @@ from nba_picks.model.arenas import TABLE, distance_km
 from nba_picks.model.history import Floats, Ints, past_sums, shrink
 
 STATS = ["pts", "reb", "ast", "fg3m"]
+# Bets on several stats added together.
+COMBOS = {
+    "pts_reb": ("pts", "reb"),
+    "pts_ast": ("pts", "ast"),
+    "reb_ast": ("reb", "ast"),
+    "pts_reb_ast": ("pts", "reb", "ast"),
+}
+ALL_STATS = (*STATS, *COMBOS)
 # How quickly old games fade. Chosen on 2023-24 and 2024-25, see docs/EXPERIMENTS.md.
 CARRY = 0.3
 MINUTES_HALF_LIFE = 5.0
@@ -30,6 +38,13 @@ GROUPS = {"PG": 0, "SG": 0, "G": 0, "SF": 1, "PF": 1, "F": 1, "C": 2}
 class Features:
     players: pl.DataFrame  # everyone available: identifiers, results and x_ columns
     games: pl.DataFrame  # one row per team per game, with t_ columns
+
+
+def with_combos(box: pl.DataFrame) -> pl.DataFrame:
+    """Add a column for each combined stat."""
+    return box.with_columns(
+        [pl.sum_horizontal(parts).alias(name) for name, parts in COMBOS.items()]
+    )
 
 
 def _ints(frame: pl.DataFrame, name: str) -> Ints:
@@ -253,7 +268,7 @@ def build(box: pl.DataFrame, shots: pl.DataFrame, schedule: pl.DataFrame) -> Fea
         .sort("game_date", "game_id", "team_id", "player_id")
     )
     columns = _player_history(rows)
-    columns |= _opponent_results(rows, columns) | _workload(rows)
+    columns |= _opponent_results(rows, columns) | _workload(rows) | _chances(rows)
     rows = rows.with_columns([pl.Series(name, value) for name, value in columns.items()])
     rows = _add_competition(_add_games(rows, games))
     x = rows.select(pl.col("^x_.*$").cast(pl.Float64))
@@ -350,6 +365,97 @@ def _player_history(rows: pl.DataFrame) -> dict[str, Floats]:
     return out
 
 
+def _chances(rows: pl.DataFrame) -> dict[str, Floats]:
+    """How much of what is there to take a player takes, and how much there usually is.
+
+    An assist needs a teammate's basket and a rebound needs a miss, so a player's share of
+    those says more about his next game than his plain rate does.
+    """
+    side = ["game_id", "team_id"]
+    counted = ["fgm", "fga", "reb", "ast", "minutes"]
+    totals = rows.group_by(side).agg(pl.col(counted).sum().cast(pl.Float64))
+    pairs = rows.select(*side, "opponent_id", "game_date", "season").unique(
+        side, keep="first", maintain_order=True
+    )
+    theirs = totals.rename({"team_id": "opponent_id"} | {c: f"opp_{c}" for c in counted})
+    teams = pairs.join(totals, on=side, how="left", maintain_order="left").join(
+        theirs, on=["game_id", "opponent_id"], how="left", maintain_order="left"
+    )
+    teams = teams.with_columns(pl.col(counted + [f"opp_{c}" for c in counted]).fill_null(0.0))
+    here = rows.select(side).join(teams, on=side, how="left", maintain_order="left")
+
+    player, day, season = _ints(rows, "player_id"), _ints(rows, "game_date"), _ints(rows, "season")
+    minutes, assists, rebounds, baskets = (
+        rows[name].to_numpy().astype(float) for name in ("minutes", "ast", "reb", "fgm")
+    )
+    on_court = 5 * minutes / np.maximum(here["minutes"].to_numpy(), 1)
+    values = np.column_stack(
+        [
+            assists,
+            np.maximum(here["fgm"].to_numpy() - baskets, 0) * on_court,
+            rebounds,
+            (here["reb"] + here["opp_reb"]).to_numpy() * on_court,
+        ]
+    )
+    everyone = np.zeros_like(player)
+    league = np.maximum(past_sums(everyone, day, everyone, values, 80.0, 1.0), 1e-9)
+    out: dict[str, Floats] = {}
+    for half in (12, 40):
+        own = past_sums(player, day, season, values, float(half), CARRY)
+        usual = league[:, 0] / league[:, 1], league[:, 2] / league[:, 3]
+        out[f"x_ast_share_{half}"] = shrink(own[:, 0], own[:, 1], usual[0], 40)
+        out[f"x_reb_share_{half}"] = shrink(own[:, 2], own[:, 3], usual[1], 150)
+
+    recent = rows.select("player_id", "game_date", "played", *STATS).with_row_index("row")
+    recent = recent.sort("player_id", "game_date").with_columns(
+        [
+            pl.when("played").then(pl.col(stat).cast(pl.Float64)).shift(1)
+            .rolling_median(10, min_samples=1).over("player_id").alias(stat)
+            for stat in ("pts", "reb", "ast")
+        ]
+    ).sort("row")  # fmt: skip
+    for stat in ("pts", "reb", "ast"):
+        out[f"x_{stat}_middle"] = recent[stat].fill_null(0.0).to_numpy()
+
+    environment = _shooting(teams)
+    here = rows.select(side).join(environment, on=side, how="left", maintain_order="left")
+    return out | {name: here[name].to_numpy() for name in environment.columns if name[:2] == "x_"}
+
+
+def _shooting(teams: pl.DataFrame) -> pl.DataFrame:
+    """The baskets and misses to expect from both teams, from their last 20 or so games."""
+    team, day, season = _ints(teams, "team_id"), _ints(teams, "game_date"), _ints(teams, "season")
+    made, tried, assists, allowed, faced = (
+        teams[name].to_numpy() for name in ("fgm", "fga", "ast", "opp_fgm", "opp_fga")
+    )
+    values = np.column_stack(
+        [made, tried - made, allowed, faced - allowed, assists, np.ones_like(made)]
+    )
+    everyone = np.zeros_like(team)
+    own = past_sums(team, day, season, values, TEAM_HALF_LIFE, CARRY)
+    league = np.maximum(past_sums(everyone, day, everyone, values, 80.0, 1.0), 1e-9)
+
+    def usual(at: int) -> Floats:
+        return shrink(own[:, at], own[:, 5], league[:, at] / league[:, 5], 4)
+
+    known = teams.select("game_id", "team_id", "opponent_id").with_columns(
+        makes=usual(0), misses=usual(1), makes_against=usual(2), misses_against=usual(3),
+        x_chances_assisted=shrink(own[:, 4], own[:, 0], league[:, 4] / league[:, 0], 80),
+    )  # fmt: skip
+    names = ["makes", "misses", "makes_against", "misses_against"]
+    other = known.select(
+        "game_id",
+        pl.col("team_id").alias("opponent_id"),
+        *[pl.col(n).alias(f"o_{n}") for n in names],
+    )
+    return known.join(other, on=["game_id", "opponent_id"], how="left").select(
+        "game_id", "team_id", "x_chances_assisted",
+        x_chances_makes=(pl.col("makes") + pl.col("o_makes_against")) / 2,
+        x_chances_own_misses=(pl.col("misses") + pl.col("o_misses_against")) / 2,
+        x_chances_opp_misses=(pl.col("o_misses") + pl.col("misses_against")) / 2,
+    )  # fmt: skip
+
+
 def _workload(rows: pl.DataFrame) -> dict[str, Floats]:
     """Minutes played over the last days, before the game's own day."""
     ordered = rows.select("player_id", "game_date", "minutes").with_row_index("row")
@@ -411,7 +517,16 @@ def _add_competition(rows: pl.DataFrame) -> pl.DataFrame:
         x_facing_centers=minutes.filter(pl.col("group") == 2).sum(),
     )
     rows = rows.join(opponents, on=["game_id", "opponent_id"], how="left", maintain_order="left")
+    # Baskets other than free throws and threes come at two points each.
+    baskets = (
+        minutes
+        * (pl.col("x_pts_rate") - pl.col("x_fta_rate") * pl.col("x_ft_pct") - pl.col("x_fg3m_rate"))
+        / 2
+    )
+    threes = minutes * pl.col("x_fg3a_rate")
     return rows.with_columns(
+        x_crowd_makes=baskets.sum().over(side) - baskets,
+        x_crowd_threes=threes.sum().over(side) - threes,
         x_crowd_minutes=minutes.sum().over(side) - minutes,
         x_crowd_position=minutes.sum().over([*side, "group"]) - minutes,
         x_crowd_shots=shots.sum().over(side) - shots,

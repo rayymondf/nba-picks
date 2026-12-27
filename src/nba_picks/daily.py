@@ -13,6 +13,7 @@ from nba_picks.stats import quality, tables
 from nba_picks.stats.hoopr import current_season
 from nba_picks.stats.refresh import refresh_stats
 from nba_picks.storage import database
+from nba_picks.tracking.forecasts import grade_forecasts
 from nba_picks.tracking.grade import grade
 
 log = logging.getLogger(__name__)
@@ -62,9 +63,21 @@ def make_forecast(settings: Settings, day: date, news: News | None = None) -> Fo
     return forecast(settings.data_dir, seasons, day, news or read_news(settings, day), behind)
 
 
+def days_behind(settings: Settings) -> int:
+    """How many days of finished games the stats are still missing."""
+    day = today()
+    path = tables.table_path(settings.data_dir, "schedule", current_season(day))
+    if not path.exists():
+        return 1
+    schedule = tables.load(settings.data_dir, "schedule", [current_season(day)])
+    return quality.stale_days(schedule, day)
+
+
 def refresh_and_grade(settings: Settings) -> None:
     """Fetch new box scores, then settle the picks they decide."""
     refresh_stats(settings)
     box = tables.load(settings.data_dir, "player_games", [current_season(today())])
     with database.opened(settings.database) as connection:
-        log.info("graded %s picks", grade(connection, box, datetime.now(UTC)))
+        now = datetime.now(UTC)
+        picks, forecasts = grade(connection, box, now), grade_forecasts(connection, box, now)
+        log.info("graded %s picks and %s forecasts", picks, forecasts)

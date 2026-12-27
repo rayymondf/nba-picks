@@ -1,0 +1,69 @@
+// Every forecast against what happened, then the picks that passed every rule.
+import { calibration, columns, interval, meter } from "./charts.js";
+import { fact } from "./details.js";
+import { STATS, api, capital, dayName, dot, fill, h, notice, percent, segments, shortDay, signed } from "./ui.js";
+
+const NEEDED = 300;
+const range = (value, error) => (value === null ? "Not yet" : `${signed(value)}%${error ? ` \u00b1 ${(error * 200).toFixed(1)}` : ""}`);
+
+function against(accuracy) {
+  if (accuracy.gain === null) return "There were no sportsbook prices to compare with.";
+  if (Math.abs(accuracy.gain) < 2 * accuracy.gain_error) return "Too close to call against the sportsbooks so far.";
+  return accuracy.gain > 0 ? "Our chances have been closer to what happened than the sportsbooks'." : "The sportsbooks' chances have been closer to what happened than ours.";
+}
+
+function night(day, accuracy) {
+  const expected = accuracy.expected_right / accuracy.lines;
+  const share = accuracy.right / accuracy.lines;
+  return [h("p", { class: "figure" }, h("strong", {}, `${accuracy.right} of ${accuracy.lines}`), h("span", {}, "lines went the way we thought")),
+    h("p", { class: "quiet" }, `That is ${percent(share)}. Our chances said to expect ${percent(expected)}. On average we missed by ${accuracy.miss.toFixed(1)}, and the sportsbooks' line by ${accuracy.line_miss.toFixed(1)}.`)];
+}
+
+function forecasts(results) {
+  const { total } = results;
+  if (!total) {
+    return h("section", { class: "card hero-card" }, h("h2", {}, "The first results arrive tomorrow morning"),
+      h("p", {}, `${results.waiting} forecasts are saved and waiting for their games to finish. Each morning they are compared with the box scores here.`));
+  }
+  const days = Object.entries(results.days);
+  const [lastDay, last] = days[days.length - 1];
+  const body = h("div", { class: "stack tight" });
+  const show = (which) => fill(body, which === "last" ? night(lastDay, last) : night("", total));
+  show("last");
+  return [
+    h("section", { class: "card hero-card" }, h("div", { class: "row wrap" }, h("h2", {}, dayName(lastDay)),
+      segments("Period", [{ key: "last", name: "Last night" }, { key: "all", name: "All so far" }], "last", show)), body,
+      h("p", {}, against(total)),
+      total.gain !== null && [interval(total.gain, total.gain_error, 0.1), h("p", { class: "ends" }, h("span", {}, "Sportsbooks closer"), h("span", {}, "We are closer"))]),
+    h("section", { class: "card" }, h("h2", {}, "Each night"),
+      columns(days.map(([day, each]) => ({ value: each.right / each.lines, on: each.right >= each.expected_right, label: days.length < 9 ? shortDay(day) : "",
+        text: `${shortDay(day)}: ${each.right} of ${each.lines} right, ${percent(each.expected_right / each.lines)} expected` })),
+      { most: 0.8, line: 0.5, lineText: "coin toss", name: "Share of lines we had right each night", rest: "Blue nights did at least as well as our chances said." })),
+    h("section", { class: "card" }, h("h2", {}, "Are the chances honest?"), calibration(results.bands)),
+    h("section", { class: "card" }, h("h2", {}, "By stat"), h("ul", { class: "meters" }, Object.entries(results.markets).map(([market, each]) =>
+      meter([dot(STATS[market].color), STATS[market].name], each.right / each.lines, `${percent(each.right / each.lines)} of ${each.lines}`, STATS[market].color, each.expected_right / each.lines))),
+      h("p", { class: "quiet" }, "The mark on each bar is what our chances said to expect.")),
+    results.surprises.length > 0 && h("section", { class: "card" }, h("h2", {}, "Last night's biggest surprises"),
+      h("ul", { class: "surprises" }, results.surprises.map((each) => h("li", {}, dot(STATS[each.market].color),
+        h("div", {}, h("strong", {}, each.player), h("p", { class: "quiet" }, `We expected ${each.expected.toFixed(1)} ${STATS[each.market].name.toLowerCase()} against a line of ${each.line}. The result was ${each.actual}.`)))))),
+  ];
+}
+
+export async function resultsScreen(status) {
+  const names = Object.fromEntries(status.books.map((book) => [book.key, book.name]));
+  const [results, record] = await Promise.all([api("results"), api("record")]);
+  const records = Object.entries(record);
+  const [, all] = records[0];
+  const content = h("div", { class: "dashboard" }, forecasts(results),
+    h("section", { class: "card wide" }, h("h2", {}, all.settled < NEEDED ? "Picks are still being tested" : capital(all.verdict)),
+      h("p", {}, all.settled < NEEDED
+        ? `${all.settled} of ${NEEDED} picks that passed every rule have a result. Until then nobody knows if they beat the sportsbooks, so don't bet real money on them.`
+        : "Compared with the last price before tip-off, which is the hardest price to beat."),
+      h("span", { class: "track big-track" }, h("i", { style: { width: percent(Math.min(1, all.settled / NEEDED), 1) } })),
+      records.map(([name, each]) => h("details", { open: name === records[0][0] }, h("summary", {}, names[name] || name),
+        each.picks === 0 ? h("p", { class: "quiet" }, "No picks saved yet.") : h("dl", { class: "facts" }, fact("Saved", each.picks), fact("Waiting for a result", each.waiting), fact("Won", `${each.won} of ${each.settled}`), fact("Wins we expected", each.expected_wins.toFixed(1)),
+          fact("Return at equal stakes", range(each.roi, each.roi_error)), fact("Return at the closing price", range(each.closing_value, each.closing_value_error)),
+          fact("Took a better price than the close", each.beat_close === null ? "Not yet" : percent(each.beat_close)), fact("Ties and cancelled", each.ties_and_voids))))),
+    notice("plain", "info", "Forecasts and picks are saved only while the app is running. Keep it open on game days until the last tip-off."));
+  return { title: "Results", subtitle: "Saved before tip-off, checked against the box scores each morning", content };
+}

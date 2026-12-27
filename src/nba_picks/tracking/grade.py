@@ -5,6 +5,7 @@ from typing import Any
 
 import polars as pl
 
+from nba_picks.model.features import with_combos
 from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import american_to_decimal, fair_chances
 from nba_picks.rating.board import OPPOSITE
@@ -23,6 +24,7 @@ def grade(connection: Connection, box: pl.DataFrame, now: datetime) -> int:
     )
     names = [column[0] for column in cursor.description]
     open_picks = [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]
+    box = with_combos(box)
     games = {
         key[0]: rows
         for key, rows in box.filter(
@@ -94,8 +96,27 @@ def closing(
             return None
         return row[0], row[1]
 
+    def last_extra(side: Side) -> tuple[float | None, int] | None:
+        """The price of this exact line, if the book's main line has moved away from it."""
+        row = connection.execute(
+            "SELECT line, american, min(last_polled, seen_at) FROM extra_lines "
+            "WHERE source = ? AND region = ? AND event_id = ? AND book = ? AND market = ? "
+            "AND side = ? AND player = ? AND line = ?",
+            [
+                pick["source"], pick["region"], pick["event_id"], pick["book"], pick["market"],
+                side.value, pick["feed_player"], pick["line"],
+            ],
+        ).fetchone()  # fmt: skip
+        if row is None or datetime.fromisoformat(row[2]) < start - CLOSE_WINDOW:
+            return None
+        return row[0], row[1]
+
     side, market = Side(pick["side"]), Market(pick["market"])
     ours, theirs = last(side), last(OPPOSITE[side])
+    if market in STAT_OF and (ours is None or ours[0] != pick["line"]):
+        exact = last_extra(side)
+        if exact:
+            ours, theirs = exact, last_extra(OPPOSITE[side])
     if ours is None:
         return None, None, None
     line, price = ours[0], american_to_decimal(ours[1])

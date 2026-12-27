@@ -13,6 +13,7 @@ from nba_picks.model.players import recency_weights
 EDGES = ["net", "talent", "talent_change", "plus_minus", "rest", "busy", "travel", "altitude"]
 LEVELS = ["points", "power", "pace", "talent", "talent_change", "rest", "busy"]
 RIDGE = 30.0
+HALF_LIFE_DAYS = 730.0  # a game this old counts half as much in training
 # How far one game moves a team's power rating, and how much of it lasts to next season.
 POWER_STEP = 0.03
 POWER_CARRY = 0.75

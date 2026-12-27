@@ -14,6 +14,7 @@ from nba_picks.odds.feed import Poll
 from nba_picks.odds.models import InjuryStatus, LineupSpot
 
 Connection = sqlite3.Connection
+KEEP_EXTRAS = timedelta(days=3)  # long enough to grade picks against their last price
 
 
 @dataclass(frozen=True)
@@ -141,7 +142,8 @@ def save_poll(connection: Connection, poll: Poll, polled_at: datetime) -> int:
     a lineup change. Only books present in this poll are judged, so an outage at
     one book is not mistaken for withdrawn bets.
     """
-    rows = [quote.model_dump() for quote in poll.quotes]
+    save_extras(connection, poll, polled_at)
+    rows = [quote.model_dump() for quote in poll.quotes if not quote.extra]
     offered = {tuple(row[k] for k in QUOTES.key) for row in rows}
     boards = {(row["source"], row["region"], row["event_id"], row["book"]) for row in rows}
     columns = [*QUOTES.key, *QUOTES.values, *QUOTES.carried]
@@ -158,6 +160,27 @@ def save_poll(connection: Connection, poll: Poll, polled_at: datetime) -> int:
                 if not unsure and tuple(row[k] for k in QUOTES.key) not in offered:
                     rows.append({**row, "suspended": True})
         return save(connection, QUOTES, rows, polled_at)
+
+
+def save_extras(connection: Connection, poll: Poll, polled_at: datetime) -> None:
+    """Keep the last price of every extra line. One that is gone simply stops being updated."""
+    now = stamp(polled_at)
+    rows = [
+        (
+            quote.source, quote.region, quote.event_id, stamp(quote.commence_time),
+            quote.home_team, quote.away_team, quote.book, quote.market.value, quote.side.value,
+            quote.player, quote.line, quote.american, stamp(quote.seen_at), now,
+        )
+        for quote in poll.quotes
+        if quote.extra and not quote.suspended
+    ]  # fmt: skip
+    with transaction(connection):
+        connection.execute(
+            "DELETE FROM extra_lines WHERE commence_time < ?", [stamp(polled_at - KEEP_EXTRAS)]
+        )
+        connection.executemany(
+            f"INSERT OR REPLACE INTO extra_lines VALUES ({', '.join('?' * 14)})", rows
+        )
 
 
 def save_injuries(connection: Connection, injuries: list[InjuryStatus], polled_at: datetime) -> int:

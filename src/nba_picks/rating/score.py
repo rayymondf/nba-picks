@@ -7,6 +7,8 @@ paper trading gives evidence to change them.
 from dataclasses import dataclass
 from math import prod
 
+from scipy.special import expit, logit
+
 from nba_picks.odds.models import Market
 from nba_picks.odds.pricing import kelly_stake
 from nba_picks.rating.judge import Bet, Judgment
@@ -18,6 +20,9 @@ MIN_CHANCE = 0.40
 MAX_AGE_MINUTES = 5.0
 MIN_BOOKS = 2
 MAX_MARKET_GAP = 0.12
+# How much of our disagreement with the sportsbooks has turned out to be right. Measured on
+# 6,881 real lines, see docs/EXPERIMENTS.md.
+TRUST = 0.39
 FACTOR = 0.01
 MAJOR = 0.03
 MAX_LEGS = 3
@@ -25,6 +30,8 @@ GRADES = ((70, "A"), (55, "B"), (40, "C"))
 # Game lines: past closing spreads beat the model, and its totals came out too high in the
 # final test, see docs/EXPERIMENTS.md. They are rated but not recommended for now.
 HELD_BACK = "our model has not shown it can beat sportsbooks on game lines"
+ONE_SIDED = "no sportsbook prices both sides of it, so its price cannot be checked"
+TOO_SMALL = "at real prices, an edge this small has lost money"
 UNPROVEN = {Market.SPREAD, Market.MONEYLINE, Market.TOTAL}
 
 
@@ -46,6 +53,9 @@ class Rating:
     grade: str
     value: float  # average profit per dollar
     cautious_value: float
+    # What such bets have really returned: our edge, cut to the share that proved right. It
+    # needs the books' prices, so it is only used to hold bets back and to size stakes.
+    realistic: float | None
     stake: float  # share of the bankroll
     parts: dict[str, float]
     broken: list[str]  # rules this bet breaks; empty for a recommended pick
@@ -66,6 +76,15 @@ def _ramp(value: float, zero: float, full: float) -> float:
 
 def value_of(chance: float, push: float, price: float) -> float:
     return chance * price + push - 1
+
+
+def realistic_chance(judgment: Judgment, offer: Offer) -> float | None:
+    """Between the sportsbooks' chance and ours, as far towards ours as the past supports."""
+    if offer.market_chance is None:
+        return None
+    ours = judgment.chance / (1 - judgment.push)
+    a, b = (float(logit(min(0.999, max(0.001, each)))) for each in (offer.market_chance, ours))
+    return float(expit(a + TRUST * (b - a))) * (1 - judgment.push)
 
 
 def _parts(
@@ -110,7 +129,9 @@ def _leg_problems(market: Market, judgment: Judgment, offer: Offer) -> list[str]
     if offer.books < MIN_BOOKS:
         broken.append("no second sportsbook has this exact bet")
     # Comparing with the market only holds a bet back. It never changes the chance.
-    if offer.market_chance is not None:
+    if offer.market_chance is None:
+        broken.append(ONE_SIDED)
+    else:
         ours = judgment.chance / (1 - judgment.push)
         if abs(ours - offer.market_chance) > MAX_MARKET_GAP:
             broken.append("far from every sportsbook, so check the news first")
@@ -129,12 +150,15 @@ def rate(market: Market, judgment: Judgment, offer: Offer) -> Rating:
         broken.append(f"expected return is {value:+.1%}, below +{MIN_VALUE:.0%}")
     elif cautious < 0:
         broken.append("the cautious estimate loses money")
+    likely = realistic_chance(judgment, offer)
+    realistic = None if likely is None else value_of(likely, judgment.push, offer.price)
+    if realistic is not None and realistic < 0:
+        broken.append(TOO_SMALL)
     if judgment.chance < MIN_CHANCE:
         broken.append(f"a long shot at {judgment.chance:.0%}")
     score, grade = _grade(parts)
-    settled = judgment.chance / (1 - judgment.push)
-    stake = 0.0 if broken else kelly_stake(settled, offer.price)
-    return Rating(score, grade, value, cautious, stake, parts, broken)
+    stake = 0.0 if broken or not likely else kelly_stake(likely / (1 - judgment.push), offer.price)
+    return Rating(score, grade, value, cautious, realistic, stake, parts, broken)
 
 
 @dataclass(frozen=True)
@@ -196,8 +220,16 @@ def rate_parlay(legs: list[Leg], price: float | None = None) -> Rating:
         broken.append(f"expected return is {value:+.1%}, below +{MIN_PARLAY_VALUE:.0%}")
     elif cautious_value < 0:
         broken.append("the cautious estimate loses money")
+    known = [each for leg in legs if (each := realistic_chance(leg.judgment, leg.offer))]
+    likely = None
+    if len(known) == len(legs):
+        homes = {leg.bet.player_id: bool(leg.at_home) for leg in legs if leg.bet.player_id}
+        likely = chance_together([leg.bet for leg in legs], known, homes)
+    realistic = None if likely is None else value_at(likely, known)
+    if realistic is not None and realistic < 0:
+        broken.append(TOO_SMALL)
     if chance < MIN_CHANCE:
         broken.append(f"a long shot at {chance:.0%}")
     score, grade = _grade(parts)
-    stake = 0.0 if broken else kelly_stake(chance, payout)
-    return Rating(score, grade, value, cautious_value, stake, parts, broken)
+    stake = 0.0 if broken or likely is None else kelly_stake(likely, payout)
+    return Rating(score, grade, value, cautious_value, realistic, stake, parts, broken)

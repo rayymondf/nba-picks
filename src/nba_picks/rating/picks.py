@@ -5,12 +5,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from itertools import combinations
 
-import polars as pl
-
 from nba_picks.model.tonight import Forecast
 from nba_picks.odds.models import Market, Side
-from nba_picks.rating.board import Board
-from nba_picks.rating.judge import STAT_OF, Bet, Judgment, judge, stat_name
+from nba_picks.rating.board import REFERENCE, Board
+from nba_picks.rating.judge import STAT_OF, Bet, Judgment, judge, prepare, stat_name
 from nba_picks.rating.score import MAX_LEGS, Leg, Offer, Rating, rate, rate_parlay
 
 
@@ -35,20 +33,16 @@ class Parlay:
 
 
 def label(forecast: Forecast, bet: Bet) -> str:
-    games = forecast.schedule.filter(pl.col("game_id") == bet.game_id)
-    if games.is_empty():
+    game = forecast.matchups.get(bet.game_id)
+    if game is None:
         raise ValueError("that game is not on this day's schedule")
-    game = games.row(0, named=True)
     matchup = f"{game['away_name']} at {game['home_name']}"
     side = bet.side.value
     if bet.market in STAT_OF:
-        found = forecast.players.filter(
-            pl.col("player_id") == bet.player_id, pl.col("game_id") == bet.game_id
-        )
-        if found.is_empty():
+        found = forecast.people.get((bet.game_id, bet.player_id or 0))
+        if found is None:
             raise ValueError("that player is out or not expected to play")
-        name = found.item(0, "player_name")
-        return f"{name} {side} {bet.line:g} {stat_name(bet.market)}"
+        return f"{found[1]['player_name']} {side} {bet.line:g} {stat_name(bet.market)}"
     if bet.market is Market.TOTAL:
         return f"{matchup}: {side} {bet.line:g} points"
     team = game["home_name"] if bet.side is Side.HOME else game["away_name"]
@@ -58,14 +52,17 @@ def label(forecast: Forecast, bet: Bet) -> str:
 def at_home(forecast: Forecast, bet: Bet) -> bool | None:
     if bet.player_id is None:
         return None
-    player = (pl.col("player_id") == bet.player_id) & (pl.col("game_id") == bet.game_id)
-    return bool(forecast.players.filter(player).item(0, "is_home"))
+    return bool(forecast.people[bet.game_id, bet.player_id][1]["is_home"])
 
 
 def rate_board(forecast: Forecast, board: Board) -> dict[str, list[Pick]]:
     """Every bet at every sportsbook, best first. Each bet is judged once for all books."""
+    prepare(forecast, board.offers)
     picks = defaultdict(list)
-    for bet, offers in board.offers.items():
+    for bet, every in board.offers.items():
+        offers = {book: offer for book, offer in every.items() if book not in REFERENCE}
+        if not offers:
+            continue
         judgment, name = judge(forecast, bet), label(forecast, bet)
         for book, offer in offers.items():
             rating = rate(bet.market, judgment, offer)

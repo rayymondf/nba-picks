@@ -16,10 +16,11 @@ from nba_picks.rating.board import OPPOSITE, Board, nickname, read_board
 from nba_picks.rating.judge import STAT_OF, Bet, Factor, Judgment, judge
 from nba_picks.rating.picks import rate_board, rate_own, top_parlays, top_picks
 from nba_picks.rating.score import Leg, Offer, rate, rate_parlay
-from nba_picks.rating.together import chance_together
+from nba_picks.rating.together import chance_together, link
 from nba_picks.storage import database
 
 DAY = START + timedelta(days=2 * DAYS)
+BASIC = [Market.POINTS, Market.REBOUNDS, Market.ASSISTS, Market.THREES]
 GOOD = [Factor("Pace", 0.02), Factor("Teammates out", 0.03)]
 
 
@@ -52,6 +53,28 @@ def test_market_opinion_holds_a_bet_back_but_never_changes_its_numbers():
     far = rate(Market.POINTS, judged(), offer(market_chance=0.40))
     assert near.recommended and not far.recommended
     assert (near.score, near.value, near.parts) == (far.score, far.value, far.parts)
+
+
+def test_only_part_of_an_edge_is_trusted():
+    rating = rate(Market.POINTS, judged(), offer())
+    assert rating.realistic is not None and 0 < rating.realistic < rating.value
+    small = rate(Market.POINTS, judged(0.58, 0.57), offer(market_chance=0.53))
+    assert not small.recommended and any("this small" in rule for rule in small.broken)
+    unchecked = rate(Market.POINTS, judged(), offer(market_chance=None))
+    assert unchecked.realistic is None and not unchecked.recommended and unchecked.stake == 0
+
+
+def test_judging_many_bets_at_once_changes_nothing(forecast):
+    bets = [
+        Bet(row["game_id"], market, side, line, row["player_id"])
+        for row in forecast.players.head(4).iter_rows(named=True)
+        for market in STAT_OF
+        for side in (Side.OVER, Side.UNDER)
+        for line in (6.5, 9.0)
+    ]
+    alone = [judge(replace(forecast, known={}), bet) for bet in bets[:12]]
+    judging.prepare(forecast, bets)
+    assert [judge(forecast, bet) for bet in bets[:12]] == alone
 
 
 @pytest.mark.parametrize(
@@ -183,7 +206,7 @@ def test_outcomes_of_linked_bets_add_up_to_one():
 
 
 def test_every_mix_of_six_legs_has_a_chance():
-    everything = [Bet(1, market, Side.OVER, 5.5, 11) for market in STAT_OF]
+    everything = [Bet(1, market, Side.OVER, 5.5, 11) for market in BASIC]
     everything += [Bet(1, Market.MONEYLINE, Side.HOME), Bet(1, Market.TOTAL, Side.OVER, 220.5)]
     for sides in product((1, -1), repeat=6):
         flipped = [
@@ -191,6 +214,19 @@ def test_every_mix_of_six_legs_has_a_chance():
             for bet, keep in zip(everything, sides, strict=True)
         ]
         assert 0 <= together(*flipped) <= 0.5
+
+
+def test_combined_stats_are_linked_with_their_parts():
+    both = replace(POINTS, market=Market.POINTS_REBOUNDS)
+    rebounds = replace(POINTS, market=Market.REBOUNDS)
+    homes = {POINTS.player_id: True}
+    assert 0.9 < link(POINTS, both, homes) < 1
+    assert link(rebounds, both, homes) > link(rebounds, POINTS, homes)
+    for first, second in product(STAT_OF, repeat=2):
+        if first != second:
+            pair = replace(POINTS, market=first), replace(POINTS, market=second)
+            assert 0 < link(*pair, homes) < 1
+    assert 0 <= together(POINTS, rebounds, both) <= 0.5
 
 
 def test_two_bets_on_one_result_are_refused():

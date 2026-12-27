@@ -6,15 +6,19 @@ import pickle
 import unicodedata
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
+from functools import cached_property
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import polars as pl
 
 from nba_picks.model import factors, players
 from nba_picks.model import games as game_model
-from nba_picks.model.features import STATS, Features, build
+from nba_picks.model import recipe as recipes
+from nba_picks.model.features import ALL_STATS, Features, build
 from nba_picks.model.history import Floats
+from nba_picks.model.recipe import Recipe
 from nba_picks.stats import tables
 
 log = logging.getLogger(__name__)
@@ -42,6 +46,7 @@ class News:
 # Extra models, each trained on a random half of the games. How much they disagree with
 # the full model shows how far it can be trusted.
 HALVES = 8
+CORES = os.cpu_count() or 1
 
 
 @dataclass(frozen=True)
@@ -50,6 +55,7 @@ class Models:
     players: players.PlayerModel
     margin: game_model.Line
     total: game_model.Line
+    recipe: Recipe
     halves: list["Models"] = field(default_factory=list)
 
 
@@ -69,11 +75,28 @@ class Forecast:
     expected: dict[str, Floats]
     half_expected: list[dict[str, Floats]]
     without: dict[str, dict[str, Floats]]
+    # Chances already worked out, by row of `players`, stat and whole number to go over.
+    # Prices change every few minutes but these do not, so each is worked out only once.
+    known: dict[tuple[int, str, int], Floats] = field(default_factory=dict, compare=False)
+
+    @cached_property
+    def people(self) -> dict[tuple[int, int], tuple[int, dict[str, Any]]]:
+        """Each player's row number and facts, by game and player."""
+        facts = ["game_id", "player_id", "player_name", "plain", "is_home", "x_games"]
+        rows = self.players.select(*facts, *[f"expected_{name}" for name in self.expected])
+        return {
+            (row["game_id"], row["player_id"]): (number, row)
+            for number, row in enumerate(rows.iter_rows(named=True))
+        }
+
+    @cached_property
+    def matchups(self) -> dict[int, dict[str, Any]]:
+        return {row["game_id"]: row for row in self.schedule.iter_rows(named=True)}
 
     def player_chance(self, player_id: int, stat: str, line: float) -> float:
         """Chance of going over, if the player plays."""
         row = self.players.filter(pl.col("player_id") == player_id)
-        expected = {name: row[f"expected_{name}"].to_numpy() for name in ("minutes", *STATS)}
+        expected = {name: row[f"expected_{name}"].to_numpy() for name in ("minutes", *ALL_STATS)}
         return float(self.models.players.chance_over(stat, np.array([line]), expected)[0])
 
     def home_wins_by_more_than(self, game_id: int, points: float) -> float:
@@ -85,25 +108,28 @@ class Forecast:
         return float(self.models.total.chance_above(np.array([line]), row)[0])
 
 
-def train(features: Features) -> Models:
+def train(features: Features, recipe: Recipe) -> Models:
     games = game_model.build(features).filter(pl.col("t_game_number") >= 5)
-    full = _train(features.players, games)
+    full = _train(features.players, games, recipe)
+    # One set of trees is enough to see how much the forecast hangs on which games it saw.
+    quick = replace(recipe, trees=recipe.trees[:1])
     ids = games["game_id"].unique().sort()
+
     halves = []
     for seed in range(HALVES):
-        half = ids.sample(fraction=0.5, seed=seed).to_list()
-        chosen = pl.col("game_id").is_in(half)
-        halves.append(_train(features.players.filter(chosen), games.filter(chosen)))
+        chosen = pl.col("game_id").is_in(ids.sample(fraction=0.5, seed=seed).to_list())
+        halves.append(_train(features.players.filter(chosen), games.filter(chosen), quick))
     return replace(full, halves=halves)
 
 
-def _train(rows: pl.DataFrame, games: pl.DataFrame) -> Models:
-    half_life = players.TRAINING_HALF_LIFE_DAYS
+def _train(rows: pl.DataFrame, games: pl.DataFrame, recipe: Recipe) -> Models:
+    half_life = game_model.HALF_LIFE_DAYS
     return Models(
         trained_through=rows["game_date"].max(),  # type: ignore[arg-type]
-        players=players.train(rows, threads=os.cpu_count() or 1),
+        players=players.train(rows, recipe, threads=CORES),
         margin=game_model.fit(games, "margin", game_model.MARGIN_FEATURES, half_life),
         total=game_model.fit(games, "total", game_model.TOTAL_FEATURES, half_life),
+        recipe=recipe,
     )
 
 
@@ -173,7 +199,7 @@ def forecast(
         features.games.filter(pl.col("game_date") < day),
     )
     newest: date = box["game_date"].max()  # type: ignore[assignment]
-    models = _saved_or_trained(data_dir / "models" / f"{newest}.pkl", past)
+    models = _saved_or_trained(data_dir / "models" / f"{newest}.pkl", past, recipes.load(data_dir))
     rows = features.players.filter(pl.col("game_date") == day).with_columns(
         plain=pl.col("player_name").map_elements(plain_name, return_dtype=pl.String)
     )
@@ -197,16 +223,17 @@ def forecast(
     )
 
 
-def _saved_or_trained(path: Path, past: Features) -> Models:
-    """Training takes under a minute, so it is done once for each day of new results."""
+def _saved_or_trained(path: Path, past: Features, recipe: Recipe) -> Models:
+    """Train again only for new results or a new recipe. It takes about a minute."""
     if path.exists():
         saved: Models = pickle.loads(path.read_bytes())
         if (
-            saved.players.features == players.feature_names(past.players)
+            getattr(saved, "recipe", None) == recipe
+            and saved.players.features == players.feature_names(past.players)
             and len(saved.halves) == HALVES
         ):
             return saved
-    models = train(past)
+    models = train(past, recipe)
     path.parent.mkdir(parents=True, exist_ok=True)
     for old in path.parent.glob("*.pkl"):
         old.unlink()

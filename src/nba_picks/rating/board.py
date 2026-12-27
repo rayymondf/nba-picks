@@ -3,6 +3,8 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
+from functools import lru_cache
+from statistics import median
 from zoneinfo import ZoneInfo
 
 from nba_picks.model.tonight import Forecast, plain_name
@@ -16,6 +18,12 @@ OPPOSITE = {
     Side.HOME: Side.AWAY, Side.AWAY: Side.HOME, Side.OVER: Side.UNDER, Side.UNDER: Side.OVER,
 }  # fmt: skip
 
+# Read only to check other prices against. Nobody in Ontario can use the last two, and the
+# feed has no player bets for Pinnacle.
+REFERENCE = {"pinnacle", "novig", "prophetx"}
+# An extra line that has not come back in this long is taken to be gone.
+EXTRAS_FOR = timedelta(minutes=10)
+
 
 @dataclass(frozen=True)
 class Origin:
@@ -26,6 +34,7 @@ class Origin:
     event_id: str
     player: str
     commence_time: datetime
+    main: bool = True  # the book's main line for this stat
 
 
 @dataclass(frozen=True)
@@ -42,13 +51,20 @@ def nickname(team: str) -> str:
 
 def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Board:
     midnight = datetime.combine(forecast.day, time(), ZoneInfo("America/New_York"))
+    columns = (
+        "home_team, away_team, book, market, side, player, line, american, "
+        "min(last_polled, seen_at) AS seen, source, region, event_id, commence_time"
+    )
+    hours = [stamp(now), stamp(midnight + timedelta(days=1))]
     rows = connection.execute(
-        "SELECT home_team, away_team, book, market, side, player, line, american, "
-        "min(last_polled, seen_at), source, region, event_id, commence_time FROM odds_quotes "
+        f"SELECT * FROM (SELECT {columns}, 1 AS main FROM odds_quotes "
         "WHERE is_current AND NOT suspended AND commence_time > ? AND commence_time < ? "
-        # If two feeds have the same book, the price stated to be Ontario's comes last and wins.
-        "ORDER BY region = 'ON', seen_at",
-        [stamp(now), stamp(midnight + timedelta(days=1))],
+        f"UNION ALL SELECT {columns}, 0 FROM extra_lines "
+        "WHERE commence_time > ? AND commence_time < ? AND last_polled > ?) "
+        # The same bet can come twice. The main line, then the price stated to be Ontario's,
+        # comes last and wins.
+        "ORDER BY main, region = 'ON', seen",
+        [*hours, *hours, stamp(now - EXTRAS_FOR)],
     ).fetchall()
     games = {
         (nickname(home), nickname(away)): game
@@ -65,7 +81,7 @@ def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Boa
     prices: dict[Bet, dict[str, tuple[float, datetime]]] = defaultdict(dict)
     origins = {}
     unmatched = set()
-    for home, away, book, market, side, player, line, american, seen, *origin in rows:
+    for home, away, book, market, side, player, line, american, seen, *origin, main in rows:
         game = games.get((nickname(home), nickname(away)))
         if game is None:
             unmatched.add(f"{away} at {home}")
@@ -77,7 +93,9 @@ def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Boa
         bet = Bet(game, Market(market), Side(side), line, player_id)
         prices[bet][book] = (american_to_decimal(american), datetime.fromisoformat(seen))
         source, region, event, start = origin
-        origins[bet, book] = Origin(source, region, event, player, datetime.fromisoformat(start))
+        origins[bet, book] = Origin(
+            source, region, event, player, datetime.fromisoformat(start), bool(main)
+        )
     return Board({bet: _offers(prices, bet, now) for bet in list(prices)}, origins, unmatched)
 
 
@@ -88,15 +106,20 @@ def other_side(bet: Bet) -> Bet:
     return Bet(bet.game_id, bet.market, OPPOSITE[bet.side], line, bet.player_id)
 
 
+@lru_cache(maxsize=20_000)
+def _fair(price: float, opposite: float) -> float:
+    return fair_chances([price, opposite])[0]
+
+
 def _offers(
     prices: dict[Bet, dict[str, tuple[float, datetime]]], bet: Bet, now: datetime
 ) -> dict[str, Offer]:
     here, opposite = prices[bet], prices.get(other_side(bet), {})
     fair = [
-        fair_chances([price, opposite[book][0]])[0]
-        for book, (price, _) in here.items()
-        if book in opposite
+        _fair(price, opposite[book][0]) for book, (price, _) in here.items() if book in opposite
     ]
+    # The middle one, so that one strange price does not move it.
+    market = median(fair) if fair else None
     best = max(price for price, _ in here.values())
     return {
         book: Offer(
@@ -105,7 +128,7 @@ def _offers(
             age_minutes=(now - seen).total_seconds() / 60,
             books=len(here),
             best_price=best,
-            market_chance=sum(fair) / len(fair) if fair else None,
+            market_chance=market,
         )
         for book, (price, seen) in here.items()
     }

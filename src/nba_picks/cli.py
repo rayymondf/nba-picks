@@ -1,25 +1,27 @@
 """Command line: `uv run nba-picks --help`."""
 
 import logging
-from datetime import UTC, date, datetime
+import os
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import polars as pl
 import typer
 
-from nba_picks import daily
+from nba_picks import collect, daily
 from nba_picks.config import Settings
-from nba_picks.model import evaluate
+from nba_picks.model import evaluate, improve
 from nba_picks.model.tonight import plain_name
-from nba_picks.odds import collect, price_check
 from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import decimal_to_american, read_price
 from nba_picks.odds.propline import PropLine
 from nba_picks.rating.board import read_board
 from nba_picks.rating.judge import Bet
 from nba_picks.rating.picks import Pick, rate_board, rate_own, top_parlays, top_picks
+from nba_picks.stats.hoopr import current_season
 from nba_picks.stats.refresh import refresh_stats
 from nba_picks.storage import database
+from nba_picks.tracking import price_check
 from nba_picks.tracking.record import report
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
@@ -158,6 +160,21 @@ def test_model(seasons: list[int]) -> None:
     with pl.Config(tbl_rows=-1, tbl_hide_dataframe_shape=True, tbl_hide_column_data_types=True):
         typer.echo(result.summary())
         typer.echo(result.calibration())
+
+
+@app.command()
+def train(
+    hours: float = typer.Option(1.0, help="How long to keep trying."),
+    workers: int = typer.Option(0, help="Processor cores to use. Default: about half."),
+) -> None:
+    """Try changed versions of the model and keep one that is proven better."""
+    settings, day = Settings(), daily.today()
+    cores = workers or min(4, max(1, (os.cpu_count() or 2) // 2))
+    result = improve.train_until(
+        settings.data_dir, settings.first_season, current_season(day), day,
+        datetime.now(UTC) + timedelta(hours=hours), cores,
+    )  # fmt: skip
+    typer.echo(f"{result['tested']} versions tested, now using {result['name']}")
 
 
 @app.command()

@@ -1,13 +1,17 @@
 // Loads the current ratings, draws the chosen screen, and redraws when new ratings arrive.
 import { buildScreen, count } from "./build.js";
+import { gamesScreen } from "./games.js";
+import { modelScreen } from "./model.js";
 import { picksScreen } from "./picks.js";
-import { recordScreen } from "./record.js";
-import { api, chips, h, icon, notice, openDialog, saveSettings, settings } from "./ui.js";
+import { resultsScreen } from "./results.js";
+import { ago, api, chips, h, icon, notice, openDialog, saveSettings, segments, settings } from "./ui.js";
 
 const SCREENS = {
-  picks: { name: "Picks", icon: "local_fire_department", draw: picksScreen, live: true },
+  picks: { name: "Today", icon: "local_fire_department", draw: picksScreen, live: true },
+  games: { name: "Games", icon: "sports_basketball", draw: gamesScreen, live: true },
   build: { name: "My bet", icon: "stylus_note", draw: buildScreen, live: true },
-  record: { name: "Record", icon: "leaderboard", draw: recordScreen },
+  results: { name: "Results", icon: "leaderboard", draw: resultsScreen },
+  model: { name: "Model", icon: "neurology", draw: modelScreen },
 };
 const main = document.getElementById("main");
 const here = () => (location.hash.slice(1) in SCREENS ? location.hash.slice(1) : "picks");
@@ -19,12 +23,6 @@ function drawNav() {
     h("a", { href: `#${key}`, "aria-current": key === here() ? "page" : undefined },
       h("span", { class: "indicator" }, icon(screen.icon), key === "build" && count() > 0 && h("span", { class: "badge" }, count())),
       screen.name)));
-}
-
-function updated() {
-  if (!status.updated_at) return "";
-  const time = new Date(status.updated_at).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" });
-  return `Prices from ${time}`;
 }
 
 function warnings() {
@@ -61,7 +59,8 @@ async function draw(keepPlace = false) {
   document.title = `${page.title} · NBA picks`;
   main.replaceChildren(
     h("header", { class: "app-bar" },
-      h("div", {}, h("h1", {}, page.title), h("p", { class: "quiet" }, [page.subtitle, screen.live && updated()].filter(Boolean).join(" · "))),
+      h("div", {}, h("h1", {}, page.title), page.subtitle && h("p", { class: "quiet" }, page.subtitle)),
+      status.updated_at && h("a", { class: "fresh", href: "#model" }, icon("bolt"), h("span", {}, "Prices ", h("span", { "data-stamp": status.updated_at }, ago(status.updated_at)))),
       h("button", { type: "button", class: "icon-button", "aria-label": "Settings", onclick: openSettings }, icon("settings"))),
     ...[screen.live && warnings(), page.content].filter(Boolean));
   scrollTo(0, keepPlace ? place : 0);
@@ -87,9 +86,9 @@ function openSettings() {
       change({ books: settings.books.includes(key) ? settings.books.filter((book) => book !== key) : [...settings.books, key] }), "check"),
     h("p", { class: "quiet" }, "bet365 has no free price feed, so you type its prices in on My bet."),
     h("h3", {}, "Odds"),
-    chips("Odds", [{ key: "decimal", name: "Decimal (1.91)" }, { key: "american", name: "American (\u2212110)" }], (key) => key === settings.odds, (key) => change({ odds: key })),
+    segments("Odds", [{ key: "decimal", name: "Decimal (1.91)" }, { key: "american", name: "American (\u2212110)" }], settings.odds, (key) => change({ odds: key })),
     h("h3", {}, "Look"),
-    chips("Look", [{ key: "", name: "Same as my computer" }, { key: "light", name: "Light" }, { key: "dark", name: "Dark" }], (key) => key === settings.theme, (key) => change({ theme: key })),
+    segments("Look", [{ key: "", name: "Automatic" }, { key: "light", name: "Light" }, { key: "dark", name: "Dark" }], settings.theme, (key) => change({ theme: key })),
     h("h3", {}, "Bankroll"),
     h("label", { class: "field" }, h("span", {}, "Money set aside for betting, in dollars (optional)"),
       h("input", { type: "number", min: "0", inputmode: "decimal", value: settings.bankroll, onchange: (event) => { saveSettings({ bankroll: event.target.value }); draw(true); } })),
@@ -128,4 +127,7 @@ addEventListener("redraw", () => draw(true));
 addEventListener("slip", () => { drawNav(); if (here() === "build") buildScreen.refresh?.(); });
 matchMedia("(min-width: 1100px)").addEventListener("change", () => status && draw(true));
 await refresh(true);
-setInterval(refresh, 20000);
+setInterval(() => {
+  refresh();
+  for (const node of document.querySelectorAll("[data-stamp]")) node.textContent = ago(node.dataset.stamp);
+}, 20000);

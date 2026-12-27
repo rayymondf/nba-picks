@@ -1,78 +1,132 @@
-// The day's best bets at one sportsbook, with the full reasoning beside or over the list.
+// The day's bets at one sportsbook. Sliders filter them, and each opens its full reasoning.
 import { add } from "./build.js";
+import { columns, ring } from "./charts.js";
 import { pickDetails } from "./details.js";
-import { api, capital, chanceBar, chips, dayName, h, icon, matchup, notice, odds, openDialog, percent, saveSettings, score, settings, signed } from "./ui.js";
+import { KINDS, STATS, api, button, capital, chips, dayName, dot, fill, grade, h, icon, kindOf, marketName, matchup, notice, odds, openDialog, percent, saveSettings, segments, settings, signed, slider, toggle } from "./ui.js";
 
 const wide = matchMedia("(min-width: 1100px)");
-const keyOf = (pick) => [pick.game_id, pick.market, pick.side, pick.line, pick.player_id].join("|");
+const roomy = matchMedia("(min-width: 840px)");
+const LOWEST = -0.1;
+const keyOf = (pick) => [pick.game_id, pick.market, pick.player_id].join("|");
+// What a bet has really been worth: our edge, cut to the share that proved right before.
+const realistic = (pick) => pick.rating.realistic ?? -1;
+const SORTS = {
+  score: { name: "Best score", by: (pick) => pick.rating.score },
+  chance: { name: "Safest", by: (pick) => pick.chance },
+  value: { name: "Biggest return", by: realistic },
+};
+
+export const betName = (bet) => {
+  const side = bet.side === "over" ? "Over" : "Under";
+  if (STATS[bet.market]) return `${side} ${bet.line} ${marketName(bet.market).toLowerCase()}`;
+  return bet.label;
+};
+export const whoOf = (bet) => (STATS[bet.market] ? bet.label.split(/ (?:over|under) /)[0] : marketName(bet.market));
 
 export async function picksScreen(status, games) {
   const free = status.books.filter((book) => !book.typed_only);
   const mine = free.filter((book) => settings.books.includes(book.key));
   const shown = mine.length ? mine : free;
   const book = shown.find((each) => each.key === settings.book) || shown[0];
-  const page = await api(`picks/${book.key}`);
+  const page = await api(`board/${book.key}`);
   const matchups = new Map(games.map((game) => [game.game_id, matchup(game)]));
-  const pane = h("aside", { class: "pane", "aria-label": "Selected pick" });
-  const cards = [];
+  const pane = h("aside", { class: "pane", "aria-label": "Selected bet" });
+  const list = h("div", { class: "cards" });
+  const heading = h("div", { class: "row wrap" });
+  const passing = page.bets.filter((pick) => pick.rating.recommended).length;
+  let cards = [];
 
   function select(pick, card, asked = true) {
     const details = () => pickDetails(pick, matchups.get(pick.game_id), add);
     if (wide.matches) {
       cards.forEach((other) => other.setAttribute("aria-current", String(other === card)));
-      pane.replaceChildren(details());
+      fill(pane, details());
       pane.scrollTop = 0;
-    } else if (asked) openDialog("Pick details", details(), true);
+    } else if (asked) openDialog("Bet details", details(), true);
     if (asked) settings.open = keyOf(pick);
   }
 
-  function whyNot(broken) {
-    // The bar at the top already covers a problem that every pick has.
-    const own = broken.filter((rule) => !rule.startsWith("last night"));
-    const [first, ...rest] = own.length ? own : broken;
-    return h("span", { class: "why-not" }, icon("warning"),
-      h("span", {}, capital(first), rest.length > 0 && `, and ${rest.length} more`));
+  function lately(pick) {
+    if (!pick.recent?.length) return null;
+    const wins = (value) => (pick.side === "over" ? value > pick.line : value < pick.line);
+    const most = Math.max(pick.line, ...pick.recent) * 1.05;
+    return h("span", { class: "lately" },
+      h("span", { class: "spark", style: { "--color": STATS[pick.market].color, "--line": percent(pick.line / most, 1) }, "aria-hidden": "true" },
+        pick.recent.map((value) => h("i", { class: wins(value) ? "on" : "", style: { height: percent(Math.max(0.04, value / most), 1) } }))),
+      h("span", { class: "quiet" }, `Won ${pick.recent.filter(wins).length} of last ${pick.recent.length}`));
   }
 
-  function pickCard(pick) {
-    const card = h("button", { type: "button", class: "card", onclick: () => select(pick, card) },
-      score(pick.rating),
-      h("span", { class: "card-text" },
-        h("span", { class: "title" }, pick.label),
-        h("span", { class: "quiet" }, matchups.get(pick.game_id))),
-      h("span", { class: "price" }, odds(pick.price),
-        h("span", { class: "quiet" }, `${signed(pick.rating.value)}% return`)),
-      chanceBar(pick.chance, pick.price),
-      !pick.rating.recommended && whyNot(pick.rating.broken));
-    card.pick = pick;
-    cards.push(card);
-    return card;
+  function card(pick) {
+    const broken = pick.rating.broken.filter((rule) => !rule.startsWith("last night"));
+    const node = h("button", { type: "button", class: "card pick", onclick: () => select(pick, node) },
+      h("span", { class: "pick-top" }, h("span", { class: "tag" }, dot(STATS[pick.market]?.color), marketName(pick.market)), grade(pick.rating)),
+      h("span", { class: "pick-main" },
+        h("span", { class: "pick-text" }, h("span", { class: "who" }, whoOf(pick)), h("span", { class: "bet" }, betName(pick)),
+          h("span", { class: "quiet" }, matchups.get(pick.game_id))),
+        ring(pick.chance, 1 / pick.price)),
+      lately(pick),
+      h("span", { class: "pick-foot" }, h("span", { class: "odds" }, odds(pick.price)),
+        h("span", { class: realistic(pick) > 0 ? "return up" : "return" }, pick.rating.realistic === null ? "Price can't be checked" : `${signed(realistic(pick))}% realistic return`)),
+      !pick.rating.recommended && broken.length > 0 && h("span", { class: "why-not" }, icon("warning"),
+        h("span", {}, capital(broken[0]), broken.length > 1 && `, and ${broken.length - 1} more`)));
+    node.pick = pick;
+    return node;
   }
 
-  const parlayCard = (parlay) => h("div", { class: "card parlay" }, score(parlay.rating),
-    h("ul", { class: "card-text legs" }, parlay.legs.map((leg) => h("li", {}, leg.label, " ", h("span", { class: "quiet" }, odds(leg.price))))),
-    h("span", { class: "price" }, odds(parlay.legs.reduce((total, leg) => total * leg.price, 1)),
-      h("span", { class: "quiet" }, `${signed(parlay.rating.value)}% return`)),
-    chanceBar(parlay.legs.reduce((total, leg) => total * leg.chance, 1),
-      parlay.legs.reduce((total, leg) => total * leg.price, 1)));
+  function show() {
+    const wanted = page.bets.filter((pick) =>
+      pick.chance >= settings.minChance && (pick.rating.realistic === null ? settings.minReturn <= LOWEST : realistic(pick) >= settings.minReturn)
+      && (!settings.stats.length || settings.stats.includes(kindOf(pick.market)))
+      && (!settings.passing || !passing || pick.rating.recommended))
+      .sort((a, b) => SORTS[settings.sort].by(b) - SORTS[settings.sort].by(a));
+    const visible = wanted.slice(0, 60);
+    cards = visible.map(card);
+    fill(heading, h("h2", {}, `${wanted.length} ${wanted.length === 1 ? "bet" : "bets"}`),
+      h("p", { class: "quiet" }, `${page.rated} prices checked at ${book.name}. ${passing} ${passing === 1 ? "bet passes" : "bets pass"} every rule.`));
+    fill(list, cards.length ? cards : h("div", { class: "empty" }, h("h3", {}, page.rated ? "Nothing matches these settings" : "No prices yet"),
+      h("p", {}, page.rated ? "Move the sliders left, or allow bets that break a rule." : `${book.name} usually puts player lines up on game day.`)));
+    const open = cards.find((each) => keyOf(each.pick) === settings.open) || cards[0];
+    if (open) select(open.pick, open, false);
+    else fill(pane, h("p", { class: "quiet" }, "Choose a bet to see why it is rated the way it is."));
+  }
+  const change = (key) => (value) => { saveSettings({ [key]: value }); show(); };
 
-  const list = h("div", { class: "list" },
-    chips("Sportsbook", shown, (key) => key === book.key, (key) => {
-      saveSettings({ book: key });
-      dispatchEvent(new Event("redraw"));
-    }),
-    !book.ontario_price && notice("plain", "info",
-      `${book.name}'s prices here may come from outside Ontario. Check the price in your app before you use it.`),
-    page.picks.length
-      ? [h("h2", {}, "Top picks"), page.picks.map(pickCard)]
-      : h("div", { class: "empty" }, h("h2", {}, "No picks pass every rule right now"),
-        h("p", {}, page.rated
-          ? `${page.rated} bets at ${book.name} were checked. The closest are below, with what holds each one back.`
-          : `${book.name} has no prices up for these games yet. They usually appear on game day.`)),
-    page.parlays.length > 0 && [h("h2", {}, "Top parlays"), page.parlays.map(parlayCard)],
-    page.closest.length > 0 && [h("h2", {}, page.picks.length ? "Other high scores" : "Closest"), page.closest.map(pickCard)]);
+  const stats = h("div", {});
+  const drawStats = () => fill(stats, chips("Kinds of bet",
+    KINDS,
+    (key) => settings.stats.includes(key), (key) => {
+      saveSettings({ stats: settings.stats.includes(key) ? settings.stats.filter((each) => each !== key) : [...settings.stats, key] });
+      drawStats();
+      show();
+    }, "check"));
+  drawStats();
 
-  const open = cards.find((card) => keyOf(card.pick) === settings.open) || cards[0];
-  if (open) select(open.pick, open, false);
-  return { title: "Top picks", subtitle: dayName(page.day), content: h("div", { class: "two-pane" }, list, cards.length > 0 && pane) };
+  const filters = h("section", { class: "filters", "aria-label": "Filters" },
+    segments("Sportsbook", shown, book.key, (key) => { saveSettings({ book: key }); dispatchEvent(new Event("redraw")); }),
+    h("details", { class: "more-filters", open: roomy.matches }, h("summary", {}, "Filters"), h("div", {},
+      h("div", { class: "filter-grid" },
+      slider({ label: "Chance of winning, at least", min: 0, max: 0.9, step: 0.05, value: settings.minChance, show: (value) => percent(value), change: change("minChance") }),
+      slider({ label: "Realistic return, at least", min: LOWEST, max: 0.1, step: 0.01, value: settings.minReturn, show: (value) => `${signed(value, 0)}%`, change: change("minReturn") })),
+    stats,
+    h("div", { class: "row wrap" },
+      segments("Sort by", Object.entries(SORTS).map(([key, sort]) => ({ key, name: sort.name })), settings.sort, change("sort")),
+      passing > 0 && toggle("Only bets that pass every rule", settings.passing, change("passing"))))));
+
+  const parlay = (each) => {
+    const price = each.legs.reduce((total, leg) => total * leg.price, 1);
+    const chance = each.legs.reduce((total, leg) => total * leg.chance, 1);
+    return h("article", { class: "card parlay" },
+      h("div", { class: "pick-top" }, h("span", { class: "tag" }, `${each.legs.length}-leg parlay`), grade(each.rating)),
+      h("div", { class: "pick-main" }, h("ul", { class: "legs" }, each.legs.map((leg) => h("li", {}, dot(STATS[leg.market]?.color), h("span", {}, leg.label)))), ring(chance, 1 / price)),
+      h("div", { class: "pick-foot" }, h("span", { class: "odds" }, odds(price)), h("span", { class: "return up" }, each.rating.realistic === null ? "" : `${signed(each.rating.realistic)}% realistic return`),
+        button("tonal", "Use it", () => each.legs.forEach(add), "add")));
+  };
+
+  show();
+  return { title: "Today's bets", subtitle: dayName(page.day), content: h("div", { class: "two-pane" },
+    h("div", { class: "stack" }, filters,
+      !book.ontario_price && notice("plain", "info", `${book.name}'s prices here may come from outside Ontario. Check the price in your app before you use it.`),
+      heading, list,
+      page.parlays.length > 0 && [h("h2", {}, "Parlays built from these"), h("div", { class: "cards" }, page.parlays.map(parlay))]),
+    pane) };
 }

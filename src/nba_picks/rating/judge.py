@@ -1,12 +1,13 @@
 """Step 1: how likely is this bet to win? Nothing in this file knows any sportsbook price."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
+from math import floor
 
 import numpy as np
 import polars as pl
 
 from nba_picks.model import games as game_model
-from nba_picks.model.features import STATS
 from nba_picks.model.history import Floats
 from nba_picks.model.tonight import Forecast
 from nba_picks.odds.models import Market, Side
@@ -16,6 +17,20 @@ STAT_OF = {
     Market.REBOUNDS: "reb",
     Market.ASSISTS: "ast",
     Market.THREES: "fg3m",
+    Market.POINTS_REBOUNDS: "pts_reb",
+    Market.POINTS_ASSISTS: "pts_ast",
+    Market.REBOUNDS_ASSISTS: "reb_ast",
+    Market.POINTS_REBOUNDS_ASSISTS: "pts_reb_ast",
+}
+STAT_NAMES = {
+    "pts": "points",
+    "reb": "rebounds",
+    "ast": "assists",
+    "fg3m": "threes",
+    "pts_reb": "points + rebounds",
+    "pts_ast": "points + assists",
+    "reb_ast": "rebounds + assists",
+    "pts_reb_ast": "points + rebounds + assists",
 }
 # One in ten estimates falls more than this many standard errors below the middle.
 CAUTION = 1.28
@@ -83,21 +98,16 @@ def _finish(
     )
 
 
-def _judge_player(forecast: Forecast, bet: Bet) -> Judgment:
-    if bet.line is None:
-        raise ValueError("a player bet needs a line")
-    stat = STAT_OF[bet.market]
-    rows = forecast.players.with_row_index("row").filter(
-        (pl.col("player_id") == bet.player_id) & (pl.col("game_id") == bet.game_id)
-    )
-    if rows.is_empty():
-        raise ValueError("this player is ruled out or not on a roster in this game")
-    row = rows.row(0, named=True)
-    at = slice(row["row"], row["row"] + 1)
-
-    def one(expected: dict[str, Floats]) -> dict[str, Floats]:
-        return {name: values[at] for name, values in expected.items()}
-
+def prepare(forecast: Forecast, bets: Iterable[Bet]) -> None:
+    """Work out the chances behind many player bets at once, which is far quicker."""
+    wanted: dict[str, set[tuple[int, int]]] = {}
+    for bet in bets:
+        found = forecast.people.get((bet.game_id, bet.player_id or 0))
+        if bet.market in STAT_OF and bet.line is not None and found:
+            stat, row = STAT_OF[bet.market], found[0]
+            for number in _numbers(bet.line):
+                if (row, stat, number) not in forecast.known:
+                    wanted.setdefault(stat, set()).add((row, number))
     model = forecast.models.players
     cases = [(model, forecast.expected)]
     cases += [
@@ -105,14 +115,39 @@ def _judge_player(forecast: Forecast, bet: Bet) -> Judgment:
         for half, expected in zip(forecast.models.halves, forecast.half_expected, strict=True)
     ]
     cases += [(model, expected) for expected in forecast.without.values()]
-
-    def above(line: float) -> Floats:
-        return np.array(
-            [m.chance_over(stat, np.array([line]), one(expected))[0] for m, expected in cases]
+    for stat, pairs in wanted.items():
+        ordered = sorted(pairs)
+        rows, numbers = (np.array(each) for each in zip(*ordered, strict=True))
+        chances = np.array(
+            [
+                case.chance_over(
+                    stat,
+                    numbers + 0.5,
+                    {"minutes": expected["minutes"][rows], stat: expected[stat][rows]},
+                )
+                for case, expected in cases
+            ]
         )
+        for at, (row, number) in enumerate(ordered):
+            forecast.known[row, stat, number] = chances[:, at]
 
-    over = above(bet.line)
-    tie = above(bet.line - 0.5) - over if float(bet.line).is_integer() else np.zeros_like(over)
+
+def _numbers(line: float) -> list[int]:
+    """To win an over the result must be above the first. A second is needed for a tie."""
+    return [int(line), int(line) - 1] if float(line).is_integer() else [floor(line)]
+
+
+def _judge_player(forecast: Forecast, bet: Bet) -> Judgment:
+    if bet.line is None:
+        raise ValueError("a player bet needs a line")
+    found = forecast.people.get((bet.game_id, bet.player_id or 0))
+    if found is None:
+        raise ValueError("this player is ruled out or not on a roster in this game")
+    prepare(forecast, [bet])
+    number, row = found
+    stat = STAT_OF[bet.market]
+    over, *reached = (forecast.known[number, stat, least] for least in _numbers(bet.line))
+    tie = reached[0] - over if reached else np.zeros_like(over)
     problems = _source_problems(forecast)
     if row["plain"] in forecast.news.uncertain:
         problems.append("listed as questionable")
@@ -178,5 +213,4 @@ def _judge_game(forecast: Forecast, bet: Bet) -> Judgment:
 
 
 def stat_name(market: Market) -> str:
-    names = dict(zip(STATS, ("points", "rebounds", "assists", "threes"), strict=True))
-    return names[STAT_OF[market]]
+    return STAT_NAMES[STAT_OF[market]]

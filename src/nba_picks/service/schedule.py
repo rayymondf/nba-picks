@@ -2,23 +2,27 @@
 
 import logging
 from collections.abc import Callable
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
+from nba_picks import collect
 from nba_picks.config import Settings
-from nba_picks.daily import refresh_and_grade
-from nba_picks.odds import collect
+from nba_picks.daily import days_behind, refresh_and_grade
 from nba_picks.odds.propline import PropLine
 from nba_picks.odds.the_odds_api import TheOddsApi
 from nba_picks.service.live import Live
+from nba_picks.service.trainer import Trainer
 from nba_picks.storage import database
 
 log = logging.getLogger(__name__)
 EASTERN = "America/New_York"
+TRAIN_UNTIL = 7  # AM
 
 
-def build(settings: Settings, live: Live) -> BackgroundScheduler:
+def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundScheduler:
     """Every job of the day, plus a catch-up run right away for whatever was missed."""
     if settings.propline_api_key is None:
         raise ValueError("PROPLINE_API_KEY is not set in .env")
@@ -55,18 +59,45 @@ def build(settings: Settings, live: Live) -> BackgroundScheduler:
             minute="2",
         )
 
-    # The source publishes last night's games around 7:30. The afternoon run picks up
-    # late files and corrections before the evening's games.
+    # The source publishes last night's games once a day, around 7:30. Asking until they
+    # are there gets them within minutes. The afternoon run picks up late corrections.
     def stats() -> None:
         refresh_and_grade(settings)
         live.refresh()
 
+    def wait_for_stats() -> None:
+        if days_behind(settings):
+            stats()
+
+    scheduler.add_job(
+        wait_for_stats,
+        CronTrigger(hour="6-12", minute="*/20", timezone=EASTERN),
+        id="new results",
+        name="new results",
+        misfire_grace_time=1200,
+    )
     scheduler.add_job(
         stats,
-        CronTrigger(hour="8,15", minute=0, timezone=EASTERN),
+        CronTrigger(hour=15, minute=0, timezone=EASTERN),
         id="stats",
-        name="stats",
+        name="results check",
         misfire_grace_time=6 * 3600,
+    )
+
+    # Late games are over and nobody is likely to need the computer. It ends before the
+    # new results arrive, because the model is then trained on them.
+    def train() -> None:
+        left = datetime.now(ZoneInfo(EASTERN)).replace(hour=TRAIN_UNTIL, minute=0)
+        hours = (left - datetime.now(ZoneInfo(EASTERN))).total_seconds() / 3600
+        if hours > 0.5:
+            trainer.start(hours)
+
+    scheduler.add_job(
+        train,
+        CronTrigger(hour=2, minute=0, timezone=EASTERN),
+        id="train",
+        name="training",
+        misfire_grace_time=3 * 3600,
     )
 
     def catch_up() -> None:
@@ -76,6 +107,7 @@ def build(settings: Settings, live: Live) -> BackgroundScheduler:
             collect.collect_injuries(connection, propline)
             collect.collect_lineups(connection, propline)
             prices(connection)
+        train()  # does nothing in the daytime
 
     scheduler.add_job(catch_up, id="catch up", name="catch up", misfire_grace_time=None)
     return scheduler

@@ -5,12 +5,14 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import asdict
 from datetime import UTC, datetime
+from ipaddress import ip_address
 from math import prod
 from pathlib import Path
 from typing import Annotated, Any
 
 import polars as pl
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -21,9 +23,11 @@ from nba_picks.rating.judge import Bet, judge
 from nba_picks.rating.picks import Pick, at_home, label, rate_own, top_parlays, top_picks
 from nba_picks.rating.score import Leg, Rating, rate_parlay
 from nba_picks.rating.together import chance_together
+from nba_picks.service import explore
 from nba_picks.service.live import Live, Snapshot
 from nba_picks.service.phone import Phone
 from nba_picks.storage import database
+from nba_picks.tracking.forecasts import morning
 from nba_picks.tracking.record import report
 
 # Windows can report .js files as plain text, which browsers refuse to run.
@@ -37,6 +41,10 @@ BOOKS = {
     "betmgm": "BetMGM",
     "thescorebet": "theScore Bet",
     "betrivers": "BetRivers",
+    "bet99": "BET99",
+    "hardrock": "Hard Rock Bet",
+    "ballybet": "Bally Bet",
+    "tonybet": "TonyBet",
 }
 NAMES = {**BOOKS, **TYPED_ONLY}
 WEB = Path(__file__).parent / "web"
@@ -65,6 +73,32 @@ class TypedPrices(BaseModel):
 class RateRequest(BaseModel):
     legs: list[BetRequest] = Field(min_length=1, max_length=6)
     books: dict[str, TypedPrices] = Field(min_length=1, max_length=8)
+
+
+# The screens use nothing from other sites, so the browser is told to refuse all of it.
+HEADERS = {
+    "Cache-Control": "no-cache",
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; "
+    "style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
+
+
+def _own_address(host: str | None) -> bool:
+    """Only an address like 127.0.0.1. Another site could point its own name at this app."""
+    if host == "localhost":
+        return True
+    try:
+        return host is not None and bool(ip_address(host))
+    except ValueError:
+        return False
+
+
+def _asked_here(x_app: Annotated[str | None, Header()] = None) -> None:
+    """Browsers let any site send a plain request here, but not one with this header."""
+    if x_app is None:
+        raise HTTPException(403, "only the app's own buttons can do this")
 
 
 def _rating(rating: Rating) -> dict[str, Any]:
@@ -97,12 +131,13 @@ def create_app(
     live: Live,
     lifespan: Callable[[FastAPI], AbstractAsyncContextManager[None]] | None = None,
     phone: Phone | None = None,
+    jobs: explore.Jobs | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def nothing(app: FastAPI) -> AsyncIterator[None]:
         yield
 
-    app = FastAPI(title="NBA picks", lifespan=lifespan or nothing)
+    app = FastAPI(title="NBA picks", lifespan=lifespan or nothing, docs_url=None, redoc_url=None)
 
     def current() -> Snapshot:
         if live.snapshot is None:
@@ -133,35 +168,75 @@ def create_app(
             "unmatched": sorted(snapshot.board.unmatched) if snapshot else [],
         }
 
-    @app.get("/api/picks/{book}")
-    def picks(book: str, count: int = 10) -> dict[str, Any]:
-        """Top picks and parlays. If nothing passes, `closest` holds the best of the rest."""
+    @app.get("/api/board/{book}")
+    def board(book: str) -> dict[str, Any]:
+        """The best-scored bet for each player and stat, and each game line, best first."""
         snapshot, now = current(), datetime.now(UTC)
         if book not in NAMES:
             raise HTTPException(404, "unknown sportsbook")
         rated = snapshot.rated.get(book, [])
-        best = top_picks(rated, max(1, min(count, 50)))
-        others = [pick for pick in rated if pick not in best][:10]
+        best: dict[tuple[int, Market, int | None], Pick] = {}
+        # Bets that pass every rule come first, whatever a rejected one scores.
+        for pick in sorted(rated, key=lambda each: not each.rating.recommended):
+            best.setdefault((pick.bet.game_id, pick.bet.market, pick.bet.player_id), pick)
+        lately = explore.recent(live.settings.data_dir, snapshot.forecast)
         return {
             "updated_at": snapshot.made_at,
             "day": snapshot.forecast.day,
             "rated": len(rated),
-            "picks": [show(pick, now, snapshot.made_at) for pick in best],
-            "closest": [show(pick, now, snapshot.made_at) for pick in others],
+            "bets": [
+                {
+                    **show(pick, now, snapshot.made_at),
+                    "recent": lately.get(pick.bet.player_id, {}).get(pick.bet.market),
+                }
+                for pick in best.values()
+            ],
             "parlays": [
                 {
                     "legs": [show(leg, now, snapshot.made_at) for leg in parlay.legs],
                     "rating": _rating(parlay.rating),
                 }
-                for parlay in top_parlays(best)
+                for parlay in top_parlays(top_picks(rated))
             ],
         }
+
+    @app.get("/api/player/{game_id}/{player_id}")
+    def player(game_id: int, player_id: int) -> dict[str, Any]:
+        """Recent games, and our chance at every line, for the chart and the line slider."""
+        try:
+            return explore.player(
+                live.settings.data_dir, current().forecast, current().board, game_id, player_id
+            )
+        except ValueError as error:
+            raise HTTPException(404, str(error)) from None
+
+    @app.get("/api/results")
+    def results() -> dict[str, Any]:
+        """Every forecast compared with what happened."""
+        with database.opened(live.settings.database) as connection:
+            return asdict(morning(connection))
+
+    @app.get("/api/model")
+    def model() -> dict[str, Any]:
+        """How fresh everything is, what runs next, and how the nightly training went."""
+        with database.opened(live.settings.database) as connection:
+            fresh = explore.freshness(live.settings.data_dir, connection)
+        return {**fresh, "jobs": jobs.upcoming() if jobs else [],
+                "training": explore.training(live.settings.data_dir),
+                "running": jobs.running() if jobs else False}  # fmt: skip
+
+    @app.post("/api/run/{job}", dependencies=[Depends(_asked_here)])
+    def run(job: str) -> dict[str, bool]:
+        """Start an update or a training session now."""
+        if jobs is None or not jobs.start(job):
+            raise HTTPException(409, "that is already running or cannot run right now")
+        return {"started": True}
 
     @app.get("/api/games")
     def games() -> list[dict[str, Any]]:
         """The day's games and everyone expected to play, for building a bet."""
         forecast = current().forecast
-        columns = ["player_id", "player_name", "team", "position", "expected_minutes",
+        columns = ["player_id", "player_name", "team", "is_home", "position", "expected_minutes",
                    "expected_pts", "expected_reb", "expected_ast", "expected_fg3m"]  # fmt: skip
         result = []
         for game in forecast.schedule.sort("tip_hour").iter_rows(named=True):
@@ -171,22 +246,13 @@ def create_app(
                 {
                     **{name: game[name] for name in shown},
                     "home_wins": forecast.home_wins_by_more_than(game["game_id"], 0),
+                    **explore.game(forecast, game["game_id"]),
                     "players": players.select(columns)
                     .sort("expected_minutes", descending=True)
                     .to_dicts(),
                 }
             )
         return result
-
-    @app.get("/api/lines/{game_id}")
-    def lines(game_id: int, player_id: int | None = None) -> list[dict[str, Any]]:
-        """Every line on offer for a game or one player, with each sportsbook's price."""
-        offers = current().board.offers
-        found = [bet for bet in offers if (bet.game_id, bet.player_id) == (game_id, player_id)]
-        return [
-            {**asdict(bet), "prices": {book: offer.price for book, offer in offers[bet].items()}}
-            for bet in sorted(found, key=lambda bet: (bet.market, bet.side, bet.line or 0))
-        ]
 
     @app.post("/api/rate")
     def rate_mine(request: RateRequest) -> dict[str, Any]:
@@ -267,11 +333,13 @@ def create_app(
         return phone.invite() if phone else None
 
     @app.middleware("http")
-    async def always_fresh(
+    async def protect(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
+        if not _own_address(request.url.hostname):
+            return PlainTextResponse("Open the app at http://127.0.0.1 instead.", 403)
         response = await call_next(request)
-        response.headers["Cache-Control"] = "no-cache"
+        response.headers.update(HEADERS)
         return response
 
     if phone:

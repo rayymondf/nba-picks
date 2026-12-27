@@ -8,12 +8,15 @@ from pathlib import Path
 
 from nba_picks import daily
 from nba_picks.config import Settings
+from nba_picks.model import recipe as recipes
+from nba_picks.model.recipe import Recipe
 from nba_picks.model.tonight import Forecast, News
 from nba_picks.rating.board import Board, read_board
 from nba_picks.rating.picks import Pick, rate_board
 from nba_picks.stats import tables
 from nba_picks.stats.hoopr import current_season
 from nba_picks.storage import database
+from nba_picks.tracking.forecasts import log_forecasts
 from nba_picks.tracking.log import log_picks
 
 log = logging.getLogger(__name__)
@@ -35,7 +38,7 @@ class Live:
         self.snapshot: Snapshot | None = None
         self.problem: str | None = "getting ready"
         self._lock = threading.Lock()
-        self._basis: tuple[date, News, float] | None = None
+        self._basis: tuple[date, News, float, Recipe] | None = None
         self._forecast: Forecast | None = None
 
     def refresh(self) -> None:
@@ -47,6 +50,10 @@ class Live:
             except (ValueError, FileNotFoundError) as error:
                 self.problem = str(error)
                 log.warning("no new ratings: %s", error)
+            except Exception:
+                # Whatever went wrong, the screens must not pass off old ratings as new.
+                self.problem = "something went wrong while rating; see data/app.log"
+                log.exception("no new ratings")
 
     def _rate(self, now: datetime) -> Snapshot:
         season = current_season(daily.today())
@@ -58,15 +65,16 @@ class Live:
         with database.opened(self.settings.database) as connection:
             board = read_board(connection, forecast, now)
             rated = rate_board(forecast, board)
-            every = (pick for picks in rated.values() for pick in picks)
+            every = [pick for picks in rated.values() for pick in picks]
             saved = log_picks(connection, day.isoformat(), board, every, now)
+            log_forecasts(connection, day.isoformat(), board, every, now)
         log.info("rated %s bets, logged %s new picks", sum(map(len, rated.values())), saved)
         return Snapshot(now, forecast, board, rated)
 
     def _current_forecast(self, day: date, schedule: Path) -> Forecast:
-        """The forecast takes seconds, so it is redone only for new stats or new news."""
+        """The forecast takes seconds, so it is redone only for new stats, news or recipe."""
         news = daily.read_news(self.settings, day)
-        basis = (day, news, schedule.stat().st_mtime)
+        basis = (day, news, schedule.stat().st_mtime, recipes.load(self.settings.data_dir))
         if self._forecast is None or basis != self._basis:
             self._forecast = daily.make_forecast(self.settings, day, news)
             self._basis = basis

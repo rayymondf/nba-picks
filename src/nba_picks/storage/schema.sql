@@ -28,6 +28,26 @@ CREATE UNIQUE INDEX IF NOT EXISTS odds_quotes_current
 CREATE INDEX IF NOT EXISTS odds_quotes_event ON odds_quotes (event_id, market, player);
 CREATE INDEX IF NOT EXISTS odds_quotes_start ON odds_quotes (commence_time) WHERE is_current;
 
+-- Every other line a book offers: moved up or down, or "20 or more". There are about
+-- 20,000 of them and they change all day, so only the last price of each is kept.
+CREATE TABLE IF NOT EXISTS extra_lines (
+    source        text    NOT NULL,
+    region        text    NOT NULL,
+    event_id      text    NOT NULL,
+    commence_time text    NOT NULL,
+    home_team     text    NOT NULL,
+    away_team     text    NOT NULL,
+    book          text    NOT NULL,
+    market        text    NOT NULL,
+    side          text    NOT NULL,
+    player        text    NOT NULL,
+    line          real    NOT NULL,
+    american      integer NOT NULL,
+    seen_at       text    NOT NULL,
+    last_polled   text    NOT NULL,
+    PRIMARY KEY (source, region, event_id, book, market, side, player, line)
+) WITHOUT ROWID;
+
 CREATE TABLE IF NOT EXISTS injury_history (
     id              INTEGER PRIMARY KEY,
     player          text        NOT NULL,
@@ -107,3 +127,23 @@ CREATE TABLE IF NOT EXISTS picks (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS picks_once
     ON picks (day, book, game_id, market, coalesce(player_id, 0));
+
+-- Our forecast of every player line on the board, recommended or not, to compare with the
+-- result the next morning. The row is refreshed until tip-off, so it ends as the last word.
+CREATE TABLE IF NOT EXISTS forecasts (
+    day           text    NOT NULL,
+    game_id       integer NOT NULL,
+    player_id     integer NOT NULL,
+    market        text    NOT NULL,
+    player        text    NOT NULL,
+    version       text    NOT NULL,
+    made_at       text    NOT NULL,
+    commence_time text    NOT NULL,
+    line          real    NOT NULL,
+    chance        real    NOT NULL,  -- of going over, if it does not end in a tie
+    market_chance real,              -- the same, from the books' prices without their margin
+    expected      real    NOT NULL,
+    actual        real,              -- empty if the player sat out
+    graded_at     text,
+    PRIMARY KEY (day, game_id, player_id, market)
+);
