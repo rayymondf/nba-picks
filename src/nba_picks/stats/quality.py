@@ -36,6 +36,14 @@ def check_season(
     both = _share(sides, pl.col("n") == 2)
     checks.append(Check("both teams present", both == 1.0, f"{both:.2%}"))
 
+    # Five players are on court, so a team's plus-minus adds up to five times its margin.
+    margins = games.group_by("game_id", "team_id").agg(
+        (pl.col("plus_minus").sum() / 5).alias("on_court"),
+        (pl.col("team_score") - pl.col("opponent_score")).first().alias("margin"),
+    )
+    agree = _share(margins, (pl.col("on_court") - pl.col("margin")).abs() <= 1)
+    checks.append(Check("plus-minus adds up to the margin", agree >= 0.98, f"{agree:.2%}"))
+
     # Yesterday's games may not be published yet, so allow one day of delay.
     due = schedule.filter(pl.col("completed") & (pl.col("game_date") < today - timedelta(days=1)))
     for name, table in (("box scores", games), ("shots", shots)):

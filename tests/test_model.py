@@ -24,7 +24,9 @@ def league(seed=1):
         for home, away in ((order[0], order[3]), (order[1], order[4]), (order[2], order[5])):
             game = number * 10 + int(home)
             season = 2026
-            schedule.append((game, season, 2, day, int(home), int(away), False, True))
+            schedule.append(
+                (game, season, 2, day, int(home), int(away), False, True, 19.5, number % 3 == 0)
+            )
             sides = {int(home): [], int(away): []}
             for team in sides:
                 for slot in range(1, 9):
@@ -51,7 +53,7 @@ def league(seed=1):
                             "oreb": 1, "dreb": int(counts[1]), "reb": int(counts[1]) + 1,
                             "ast": int(counts[2]), "stl": 1, "blk": 1, "tov": 1, "pf": 2,
                             "pts": points, "team_score": score, "opponent_score": allowed,
-                            "complete": True,
+                            "plus_minus": float(score - allowed), "complete": True,
                         }
                     )  # fmt: skip
                     for zone in ("rim", "paint_short", "mid", "three"):
@@ -65,7 +67,7 @@ def league(seed=1):
                             }
                         )  # fmt: skip
     names = ["game_id", "season", "season_type", "game_date", "home_id", "away_id",
-             "neutral_site", "completed"]  # fmt: skip
+             "neutral_site", "completed", "tip_hour", "national_tv"]  # fmt: skip
     return pl.DataFrame(box), pl.DataFrame(shots), pl.DataFrame(schedule, names, orient="row")
 
 
@@ -76,7 +78,7 @@ def data():
 
 @pytest.fixture(scope="module")
 def built(data):
-    return build(data[0], data[1])
+    return build(*data)
 
 
 def test_past_sums_fade_and_never_include_the_same_day():
@@ -94,15 +96,16 @@ def test_shrink_moves_small_samples_toward_the_prior():
 
 
 def test_later_results_never_reach_earlier_features(data, built):
-    box, shots, _ = data
+    box, shots, schedule = data
     cut = START + timedelta(days=60)
     late = pl.col("game_date") >= cut
     changed = box.with_columns(
         [pl.when(late).then(pl.col(c) * 3 + 1).otherwise(pl.col(c)).alias(c)
-         for c in ("minutes", "pts", "reb", "ast", "fg3m", "fga", "tov", "team_score")]
+         for c in ("minutes", "pts", "reb", "ast", "fg3m", "fga", "tov", "plus_minus", "team_score",
+                   "opponent_score")]
     )  # fmt: skip
     changed_shots = shots.with_columns(made=pl.when(late).then(True).otherwise(pl.col("made")))
-    again = build(changed, changed_shots)
+    again = build(changed, changed_shots, schedule)
     known = pl.col("game_date") <= cut  # the cut day itself must not see its own results
     x = pl.col("^x_.*$")
     assert again.players.filter(known).select(x).equals(built.players.filter(known).select(x))
@@ -114,10 +117,10 @@ def test_later_results_never_reach_earlier_features(data, built):
 
 
 def test_a_missing_regular_is_counted(data):
-    box, shots, _ = data
+    box, shots, schedule = data
     last = box["game_date"].max()
     without = box.filter(~((pl.col("player_id") == 11) & (pl.col("game_date") == last)))
-    team = build(without, shots).games.filter(
+    team = build(without, shots, schedule).games.filter(
         (pl.col("team_id") == 1) & (pl.col("game_date") == last)
     )
     usual = box.filter((pl.col("player_id") == 11) & (pl.col("game_date") < last)).tail(10)
@@ -125,11 +128,13 @@ def test_a_missing_regular_is_counted(data):
 
 
 def test_benched_by_the_coach_is_not_an_absence_and_is_not_dropped(data):
-    box, shots, _ = data
+    box, shots, schedule = data
     last = box["game_date"].max()
     benched = (pl.col("player_id") == 11) & (pl.col("game_date") == last)
     result = build(
-        box.with_columns(minutes=pl.when(benched).then(0.0).otherwise(pl.col("minutes"))), shots
+        box.with_columns(minutes=pl.when(benched).then(0.0).otherwise(pl.col("minutes"))),
+        shots,
+        schedule,
     )
     assert result.games.filter(pl.col("game_date") == last)["out_minutes"].sum() == 0
     row = result.players.filter(benched)

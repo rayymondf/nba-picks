@@ -30,6 +30,38 @@ ROUNDS = 120
 # Games by newcomers are too unusual to learn from.
 MIN_GAMES = 5
 TRAINING_HALF_LIFE_DAYS = 730.0
+# How much of each stat's forecast comes from the simple model.
+SIMPLE_SHARE = 0.3
+SIMPLE_RIDGE = 300.0
+
+
+@dataclass(frozen=True)
+class Simple:
+    """A Poisson regression: straight-line effects only, so it errs differently."""
+
+    center: Floats
+    scale: Floats
+    slopes: Floats
+
+    def correction(self, x: Floats) -> Floats:
+        """What to multiply the starting point by."""
+        z = np.clip((x - self.center) / self.scale, -4, 4)
+        result: Floats = np.exp(np.clip(self.slopes[0] + z @ self.slopes[1:], -2, 2))
+        return result
+
+
+def fit_simple(x: Floats, actual: Floats, start: Floats, weights: Floats) -> Simple:
+    center, scale = x.mean(axis=0), np.maximum(x.std(axis=0), 1e-6)
+    z = np.column_stack([np.ones(len(x)), np.clip((x - center) / scale, -4, 4)])
+    slopes = np.zeros(z.shape[1])
+    penalty = SIMPLE_RIDGE * np.eye(len(slopes))
+    penalty[0, 0] = 0
+    for _ in range(6):
+        mean = start * np.exp(np.clip(z @ slopes, -2, 2))
+        gradient = z.T @ (weights * (actual - mean)) - penalty @ slopes
+        curvature = (z * (weights * mean)[:, None]).T @ z + penalty
+        slopes = slopes + np.linalg.solve(curvature, gradient)
+    return Simple(center, scale, slopes)
 
 
 @dataclass(frozen=True)
@@ -37,6 +69,7 @@ class PlayerModel:
     features: list[str]
     minutes: lgb.Booster
     stats: dict[str, lgb.Booster]
+    simple: dict[str, Simple]
     spreads: dict[str, Spread]
     playing_time: PlayingTime
 
@@ -46,7 +79,7 @@ class PlayerModel:
         usual = rows["x_minutes_in_role"].to_numpy()
         expected = {"minutes": np.clip(usual + _raw(self.minutes, x), 1, 46)}
         for stat, booster in self.stats.items():
-            expected[stat] = starting_point(rows, stat) * np.exp(_raw(booster, x))
+            expected[stat] = starting_point(rows, stat) * _blend(booster, self.simple[stat], x)
         return expected
 
     def chance_over(self, stat: str, line: Floats, expected: dict[str, Floats]) -> Floats:
@@ -57,6 +90,11 @@ class PlayerModel:
 
 def _raw(booster: lgb.Booster, x: Floats) -> Floats:
     return np.asarray(booster.predict(x, raw_score=True), dtype=float)
+
+
+def _blend(booster: lgb.Booster, simple: Simple, x: Floats) -> Floats:
+    trees: Floats = np.exp(_raw(booster, x))
+    return (1 - SIMPLE_SHARE) * trees + SIMPLE_SHARE * simple.correction(x)
 
 
 def starting_point(rows: pl.DataFrame, stat: str) -> Floats:
@@ -94,16 +132,18 @@ def train(rows: pl.DataFrame, half_life_days: float = TRAINING_HALF_LIFE_DAYS) -
     regular = rows["x_minutes_recent"].to_numpy() >= 15
     playing_time = fit_playing_time(played[regular], expected_minutes[regular])
     outcomes = playing_time.outcomes(expected_minutes[regular])
-    stats, spreads = {}, {}
+    stats, simple, spreads = {}, {}, {}
     for stat in STATS:
         actual, start = rows[stat].to_numpy().astype(float), starting_point(rows, stat)
         stats[stat] = fit(actual, np.log(start), "poisson")
-        expected = start * np.exp(_raw(stats[stat], x))
+        simple[stat] = fit_simple(x, actual, start, weights)
+        expected = start * _blend(stats[stat], simple[stat], x)
         spreads[stat] = fit_spread(actual[regular], expected[regular], weights[regular], outcomes)
     return PlayerModel(
         features=features,
         minutes=minutes,
         stats=stats,
+        simple=simple,
         spreads=spreads,
         playing_time=playing_time,
     )

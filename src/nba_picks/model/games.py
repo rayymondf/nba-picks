@@ -10,9 +10,12 @@ from nba_picks.model.features import CARRY, TEAM_HALF_LIFE, Features
 from nba_picks.model.history import Floats, past_sums, shrink
 from nba_picks.model.players import recency_weights
 
-EDGES = ["net", "talent", "talent_change", "rest", "busy", "travel", "altitude"]
-LEVELS = ["points", "pace", "talent", "talent_change", "rest", "busy"]
+EDGES = ["net", "talent", "talent_change", "plus_minus", "rest", "busy", "travel", "altitude"]
+LEVELS = ["points", "power", "pace", "talent", "talent_change", "rest", "busy"]
 RIDGE = 30.0
+# How far one game moves a team's power rating, and how much of it lasts to next season.
+POWER_STEP = 0.03
+POWER_CARRY = 0.75
 
 
 def lineup_talent(players: pl.DataFrame) -> pl.DataFrame:
@@ -28,9 +31,50 @@ def lineup_talent(players: pl.DataFrame) -> pl.DataFrame:
     minutes = x("x_minutes_in_role") * x("x_play_rate")
     return (
         players.group_by("game_id", "team_id")
-        .agg(talent=(value * minutes).sum() / minutes.sum() * 240)
+        .agg(
+            talent=(value * minutes).sum() / minutes.sum() * 240,
+            plus_minus=(x("x_plus_minus") * minutes).sum() / minutes.sum() * 5,
+        )
         .sort("game_id", "team_id")
     )
+
+
+def power_ratings(games: pl.DataFrame) -> Floats:
+    """Offence and defence of both teams before each game, adjusted for past opponents.
+
+    Points per 100 possessions against the league average, updated after each day by a
+    small share of the miss, as in Elo. Columns: home offence, home points allowed, away
+    offence, away points allowed. `games` holds one home row per game, in date order.
+    """
+    attack: dict[int, float] = {}
+    allow: dict[int, float] = {}
+    seen: dict[int, int] = {}
+    result = np.zeros((len(games), 4))
+    updates: list[tuple[int, int, float, float]] = []
+    league, home_edge, today = 113.0, 2.2, None
+    columns = ("game_date", "season", "team_id", "opponent_id", "score", "allowed", "poss")
+    for row, (day, season, home, away, score, allowed, poss) in enumerate(
+        games.select(columns).iter_rows()
+    ):
+        if day != today:
+            for h, a, home_miss, away_miss in updates:
+                attack[h] += POWER_STEP * home_miss
+                allow[a] += POWER_STEP * home_miss
+                attack[a] += POWER_STEP * away_miss
+                allow[h] += POWER_STEP * away_miss
+                league += 0.005 * (home_miss + away_miss)
+            updates, today = [], day
+        for team in (home, away):
+            if seen.get(team) != season:
+                attack[team] = attack.get(team, 0.0) * POWER_CARRY
+                allow[team] = allow.get(team, 0.0) * POWER_CARRY
+                seen[team] = season
+        result[row] = attack[home], allow[home], attack[away], allow[away]
+        if poss > 0:
+            home_miss = 100 * score / poss - (league + home_edge / 2 + attack[home] + allow[away])
+            away_miss = 100 * allowed / poss - (league - home_edge / 2 + attack[away] + allow[home])
+            updates.append((home, away, home_miss, away_miss))
+    return result
 
 
 def build(features: Features) -> pl.DataFrame:
@@ -53,6 +97,7 @@ def build(features: Features) -> pl.DataFrame:
         "pace": pl.col("t_pace"),
         "talent": pl.col("talent"),
         "talent_change": pl.col("talent_change"),
+        "plus_minus": pl.col("plus_minus"),
         "rest": pl.col("t_rest").clip(0, 3).cast(pl.Float64),
         "busy": pl.col("t_busy").cast(pl.Float64),
         "travel": pl.col("t_travel") / 1000,
@@ -60,7 +105,7 @@ def build(features: Features) -> pl.DataFrame:
     }
     side = teams.select(
         "game_id", "game_date", "season", "season_type", "team_id", "opponent_id", "is_home",
-        "score", "allowed", "t_game_number", **keep,
+        "score", "allowed", "poss", "t_game_number", **keep,
     )  # fmt: skip
     home = side.filter(pl.col("is_home"))
     away = side.filter(pl.col("is_home").not_()).select(
@@ -68,6 +113,7 @@ def build(features: Features) -> pl.DataFrame:
     )
     games = home.join(away, on="game_id")
     games = games.sort("game_date", "game_id")
+    power = power_ratings(games).sum(axis=1)
     points = (games["score"] + games["allowed"]).to_numpy().astype(float)
     today = games["game_date"].cast(pl.Int64).to_numpy()
     everyone = np.zeros_like(today)
@@ -76,7 +122,8 @@ def build(features: Features) -> pl.DataFrame:
     )
     return games.with_columns(
         *[(pl.col(c) - pl.col(f"away_{c}")).alias(f"edge_{c}") for c in EDGES],
-        *[(pl.col(c) + pl.col(f"away_{c}")).alias(f"level_{c}") for c in LEVELS],
+        *[(pl.col(c) + pl.col(f"away_{c}")).alias(f"level_{c}") for c in LEVELS if c != "power"],
+        level_power=pl.Series(power),
         # Scoring across the league drifts, sometimes quickly, as officiating changes.
         league_points=pl.Series(shrink(lately[:, 0], lately[:, 1], 225.0, 10)),
         level_playoffs=(pl.col("season_type") != 2).cast(pl.Float64),

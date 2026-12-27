@@ -37,6 +37,7 @@ def raw_box(home_points=(60, 40), home_minutes=(120, 120)):
                     "team_score": score,
                     "opponent_team_score": 190 - score,
                     "points": pts,
+                    "plus_minus": "+10" if side == "home" else "-10",
                     **{
                         name: 1
                         for name in [

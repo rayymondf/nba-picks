@@ -10,6 +10,8 @@ from nba_picks.stats.hoopr import raw_path
 COMPETITIVE = [2, 3, 5]
 # The 30 franchises use ESPN team ids 1-30; All-Star teams use others.
 NBA_TEAM = pl.col("team_id").is_between(1, 30)
+# Channels shown across the United States. NBA TV mostly shares local broadcasts.
+NATIONAL_TV = "ABC|ESPN|TNT|NBC|Prime|Peacock"
 
 
 def team_adds_up(pts: pl.Expr, minutes: pl.Expr, team_score: pl.Expr) -> pl.Expr:
@@ -69,6 +71,12 @@ def build_player_games(raw: pl.LazyFrame) -> pl.DataFrame:
                 pl.col(source).cast(pl.Int32).fill_null(0).alias(name)
                 for source, name in counts.items()
             ],
+            # Points by which the team outscored its opponent with the player on court.
+            pl.col("plus_minus")
+            .cast(pl.String)
+            .str.strip_prefix("+")
+            .cast(pl.Float64, strict=False)
+            .fill_null(0.0),
             pl.col("team_score").cast(pl.Int32),
             pl.col("opponent_team_score").cast(pl.Int32).alias("opponent_score"),
         )
@@ -168,6 +176,10 @@ def build_schedule(raw: pl.LazyFrame) -> pl.DataFrame:
             pl.col("home_id").cast(pl.Int64),
             pl.col("away_id").cast(pl.Int64),
             pl.col("neutral_site").cast(pl.Boolean),
+            (pl.col("game_date_time").dt.hour() + pl.col("game_date_time").dt.minute() / 60).alias(
+                "tip_hour"
+            ),
+            pl.col("broadcast").str.contains(NATIONAL_TV).fill_null(False).alias("national_tv"),
             pl.col("status_type_completed").cast(pl.Boolean).alias("completed"),
         )
         .unique("game_id", keep="last")

@@ -58,7 +58,7 @@ def _shots_by(shots: pl.DataFrame, keys: list[str]) -> pl.DataFrame:
     return shots.filter(pl.col("heave").not_()).group_by(keys).agg(*counts, *makes, *styles)
 
 
-def team_features(box: pl.DataFrame, shots: pl.DataFrame) -> pl.DataFrame:
+def team_features(box: pl.DataFrame, shots: pl.DataFrame, schedule: pl.DataFrame) -> pl.DataFrame:
     """Pace, strength, defensive style and schedule for each team before each game."""
     totals = box.group_by("game_id", "season", "game_date", "team_id", "opponent_id").agg(
         pl.col("is_home").first(),
@@ -127,7 +127,19 @@ def team_features(box: pl.DataFrame, shots: pl.DataFrame) -> pl.DataFrame:
         share = mean[f"s_{style}"] / league_attempts
         columns[f"t_allows_{style}"] = shrink(past[f"s_{style}"], attempts, share, 300)
 
+    # The record this season only: a team out of the race plays its regulars less.
+    won = (games["score"] > games["allowed"]).to_numpy().astype(float)
+    record = past_sums(team, day, season, np.column_stack([won, values[:, 0]]), 1e9, 0.0)
+    columns["t_win_rate"] = shrink(record[:, 0], record[:, 1], 0.5, 8)
+
     games = games.with_columns([pl.Series(name, value) for name, value in columns.items()])
+    games = games.join(
+        schedule.select(
+            "game_id", t_hour="tip_hour", t_national_tv=pl.col("national_tv").cast(pl.Float64)
+        ),
+        on="game_id",
+        how="left",
+    )
     return _with_schedule(games).select(
         "game_id", "season", "season_type", "game_date", "team_id", "opponent_id", "is_home",
         "score", "allowed", "poss", "^t_.*$",
@@ -221,12 +233,14 @@ def absences(box: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def build(box: pl.DataFrame, shots: pl.DataFrame) -> Features:
+def build(box: pl.DataFrame, shots: pl.DataFrame, schedule: pl.DataFrame) -> Features:
     """Features for every player who took part, or is expected to."""
     box = box.with_columns(
         group=pl.col("position").replace_strict(GROUPS, default=1, return_dtype=pl.Int64)
     )
-    games = team_features(box, shots).join(absences(box), on=["game_id", "team_id"], how="left")
+    games = team_features(box, shots, schedule).join(
+        absences(box), on=["game_id", "team_id"], how="left"
+    )
     games = games.with_columns(pl.col("^out_.*$").fill_null(0.0))
     rows = (
         box.filter(AVAILABLE)
@@ -239,7 +253,7 @@ def build(box: pl.DataFrame, shots: pl.DataFrame) -> Features:
         .sort("game_date", "game_id", "team_id", "player_id")
     )
     columns = _player_history(rows)
-    columns |= _opponent_results(rows, columns)
+    columns |= _opponent_results(rows, columns) | _workload(rows)
     rows = rows.with_columns([pl.Series(name, value) for name, value in columns.items()])
     rows = _add_games(rows, games)
     return Features(_add_competition(rows), games)
@@ -252,6 +266,7 @@ def _player_history(rows: pl.DataFrame) -> dict[str, Floats]:
         "played", "minutes", "pts", "reb", "ast", "fg3m", "oreb", "fga", "fg3a", "fta", "ftm",
         "tov", "stl", "blk", "pf", "fgm",
         *[f"a_{z}" for z in ZONES], *[f"m_{z}" for z in ZONES], *[f"s_{s}" for s in STYLES],
+        "plus_minus",
     ]  # fmt: skip
     values = rows.select(names).to_numpy().astype(float)
     # The minutes a player gets when starting and when not are different habits.
@@ -267,7 +282,7 @@ def _player_history(rows: pl.DataFrame) -> dict[str, Floats]:
     out: dict[str, Floats] = {}
     sums = {
         half: past_sums(player, day, season, values, half, CARRY)
-        for half in (2.0, MINUTES_HALF_LIFE, 12.0, 20.0, 40.0)
+        for half in (2.0, MINUTES_HALF_LIFE, 10.0, 12.0, 20.0, 40.0, 80.0)
     }
 
     def rate(name: str, half: float, strength: float) -> Floats:
@@ -296,7 +311,13 @@ def _player_history(rows: pl.DataFrame) -> dict[str, Floats]:
     for name in ("oreb", "fga", "fg3a", "fta", "tov", "stl", "blk", "pf"):
         out[f"x_{name}_rate"] = rate(name, 20.0, 100)
     out["x_fga_rate_recent"] = rate("fga", MINUTES_HALF_LIFE, 60)
+    # Form changes at different speeds for different players, so the model sees several.
+    for name in (*STATS, "fga"):
+        out[f"x_{name}_rate_10"] = rate(name, 10.0, 120)
+        out[f"x_{name}_rate_80"] = rate(name, 80.0, 120)
     table = sums[40.0]
+    # Points the team gains on its opponent per 48 minutes with him on court.
+    out["x_plus_minus"] = 48 * shrink(table[:, at["plus_minus"]], table[:, 1], 0.0, 600)
     out["x_fg3_pct"] = shrink(table[:, at["fg3m"]], table[:, at["fg3a"]], 0.36, 150)
     out["x_ft_pct"] = shrink(table[:, at["ftm"]], table[:, at["fta"]], 0.78, 40)
     attempts = np.sum([table[:, at[f"a_{z}"]] for z in ZONES], axis=0)
@@ -325,6 +346,26 @@ def _player_history(rows: pl.DataFrame) -> dict[str, Floats]:
     return out
 
 
+def _workload(rows: pl.DataFrame) -> dict[str, Floats]:
+    """Minutes played over the last days, before the game's own day."""
+    ordered = rows.select("player_id", "game_date", "minutes").with_row_index("row")
+    ordered = ordered.sort("player_id", "game_date")
+    names = {f"x_minutes_{days}_days": days for days in (4, 7, 14)}
+    ordered = ordered.with_columns(
+        *[
+            pl.col("minutes")
+            .rolling_sum_by("game_date", f"{days}d", closed="left")
+            .over("player_id")
+            .alias(name)
+            for name, days in names.items()
+        ],
+        x_minutes_last_game=pl.col("minutes").shift(1).over("player_id"),
+    ).sort("row")
+    return {
+        name: ordered[name].fill_null(0.0).to_numpy() for name in (*names, "x_minutes_last_game")
+    }
+
+
 def _opponent_results(rows: pl.DataFrame, known: dict[str, Floats]) -> dict[str, Floats]:
     """How players did against this opponent, compared with their own usual rates."""
     day, season, group = _ints(rows, "game_date"), _ints(rows, "season"), _ints(rows, "group")
@@ -351,10 +392,21 @@ def _opponent_results(rows: pl.DataFrame, known: dict[str, Floats]) -> dict[str,
 
 
 def _add_competition(rows: pl.DataFrame) -> pl.DataFrame:
-    """How many minutes and shots tonight's available teammates usually take."""
+    """How many minutes and shots tonight's available teammates usually take.
+
+    Also what the available opponents bring: size, shot blocking, steals and fouls.
+    """
     side = ["game_id", "team_id"]
     minutes = pl.col("x_minutes_in_role") * pl.col("x_play_rate")
     shots = minutes * pl.col("x_fga_rate")
+    opponents = rows.group_by("game_id", opponent_id=pl.col("team_id")).agg(
+        *[
+            (minutes * pl.col(f"x_{name}_rate")).sum().alias(f"x_facing_{name}")
+            for name in ("blk", "stl", "reb", "pf")
+        ],
+        x_facing_centers=minutes.filter(pl.col("group") == 2).sum(),
+    )
+    rows = rows.join(opponents, on=["game_id", "opponent_id"], how="left", maintain_order="left")
     return rows.with_columns(
         x_crowd_minutes=minutes.sum().over(side) - minutes,
         x_crowd_position=minutes.sum().over([*side, "group"]) - minutes,
@@ -409,4 +461,4 @@ def _add_games(rows: pl.DataFrame, games: pl.DataFrame) -> pl.DataFrame:
         .when(pl.col("group") == 1)
         .then(pl.col("x_own_out_minutes_1"))
         .otherwise(pl.col("x_own_out_minutes_2")),
-    ).drop("^x_(own|opp)_league_.*$", "^x_own_allows_.*$")
+    ).drop("^x_(own|opp)_league_.*$", "^x_own_allows_.*$", "x_opp_hour", "x_opp_national_tv")

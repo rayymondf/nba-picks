@@ -138,7 +138,7 @@ def forecast(data_dir: Path, seasons: list[int], day: date, news: News) -> Forec
     coming = expected_box(box, schedule, day, news)
     if coming.is_empty():
         raise ValueError(f"no NBA games on {day}")
-    features = build(pl.concat([box, coming]), shots)
+    features = build(pl.concat([box, coming]), shots, schedule)
     past = Features(
         features.players.filter(pl.col("game_date") < day),
         features.games.filter(pl.col("game_date") < day),
