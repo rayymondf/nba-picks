@@ -400,6 +400,20 @@ Tried at the same time and left out: the same idea for points, rebounds, assists
 worse), for single teams, and for home advantage; one-sided games; the start and end of the season. The
 spread around a forecast margin or total is already right.
 
+### Adding up the players
+
+Every player's forecast points were added up, scaled to a full game of 240 minutes and mixed into the
+game forecast. The weight was learned from earlier unseen games only. 3,552 games since November 2023.
+
+| Bet | Result | By season, 2023-24 to 2026-27 |
+| --- | --- | --- |
+| Winners and spreads | +0.25% ± 0.10 | +0.46%, +0.04%, +0.24%, +0.27% |
+| Game totals | +0.27% ± 0.20 | -0.05%, +0.66%, +0.34%, -0.32% |
+
+**Not added yet.** It is the most promising idea left for winners and spreads, but it does not win by
+three times its margin of error. This test also knew who really played, which the app only knows from
+injury reports. To be tested again when this season has more games.
+
 ### How steady each player is
 
 Every player got his own spread of results or of minutes, learned from his past games. Tested on 52,793
