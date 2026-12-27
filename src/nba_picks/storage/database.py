@@ -9,7 +9,8 @@ from typing import Any
 import psycopg
 from psycopg import sql
 
-from nba_picks.odds.models import InjuryStatus, LineupSpot, Quote
+from nba_picks.odds.feed import Poll
+from nba_picks.odds.models import InjuryStatus, LineupSpot
 
 Connection = psycopg.Connection[tuple[Any, ...]]
 
@@ -42,6 +43,11 @@ LINEUPS = History(
     values=["role", "status"],
     carried=["event_id", "player_id"],
 )
+
+
+def connect(url: str) -> Connection:
+    """Autocommit, so each job's transaction is saved on its own as soon as it ends."""
+    return psycopg.connect(url, autocommit=True)
 
 
 def create_schema(connection: Connection) -> None:
@@ -104,17 +110,19 @@ def save(
             ).format(**names),
             [polled_at, polled_at],
         )
-        return cursor.rowcount
+        changed = cursor.rowcount
+        cursor.execute("DROP TABLE polled")
+        return changed
 
 
-def save_quotes(connection: Connection, quotes: list[Quote], polled_at: datetime) -> int:
+def save_poll(connection: Connection, poll: Poll, polled_at: datetime) -> int:
     """Save prices, and mark bets the feed no longer offers as suspended.
 
     A missing bet is news in itself: books pull a player's props when they expect
     a lineup change. Only books present in this poll are judged, so an outage at
     one book is not mistaken for withdrawn bets.
     """
-    rows = [quote.model_dump(mode="json") for quote in quotes]
+    rows = [quote.model_dump(mode="json") for quote in poll.quotes]
     offered = {tuple(row[k] for k in QUOTES.key) for row in rows}
     boards = {(row["source"], row["region"], row["event_id"], row["book"]) for row in rows}
     columns = [*QUOTES.key, *QUOTES.values, *QUOTES.carried]
@@ -129,7 +137,8 @@ def save_quotes(connection: Connection, quotes: list[Quote], polled_at: datetime
             ).fetchall()
             for values in current:
                 row = dict(zip(columns, values, strict=True))
-                if tuple(row[k] for k in QUOTES.key) not in offered:
+                unsure = (event_id, book, row["market"]) in poll.unreadable
+                if not unsure and tuple(row[k] for k in QUOTES.key) not in offered:
                     rows.append({**row, "suspended": True})
         return save(connection, QUOTES, rows, polled_at)
 

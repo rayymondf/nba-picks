@@ -8,6 +8,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import psycopg
+
 from nba_picks.odds.feed import FeedError, OddsFeed
 from nba_picks.odds.propline import PropLine
 from nba_picks.storage import database
@@ -26,15 +28,16 @@ def archive(data_dir: Path, name: str, polled_at: datetime, payload: Any) -> Non
 def _run(
     connection: database.Connection, job: str, work: Callable[[datetime], tuple[int, int]]
 ) -> int:
-    """Run one job. Failures are logged to the database and do not stop other jobs."""
+    """Run one job. A failure undoes that job only, is recorded, and does not raise."""
     polled_at = datetime.now(UTC)
     try:
         with connection.transaction():
             received, changed = work(polled_at)
-    except (FeedError, KeyError, TypeError, ValueError) as error:
+    except (FeedError, KeyError, TypeError, ValueError, psycopg.Error) as error:
         # KeyError, TypeError and ValueError mean the feed changed its format.
         log.error("%s failed: %s: %s", job, type(error).__name__, error)
-        database.log_poll(connection, job, polled_at, 0, f"{type(error).__name__}: {error}")
+        if not connection.broken:
+            database.log_poll(connection, job, polled_at, 0, f"{type(error).__name__}: {error}")
         return 0
     log.info("%s: %s rows received, %s new or changed", job, received, changed)
     database.log_poll(connection, job, polled_at, received)
@@ -43,12 +46,10 @@ def _run(
 
 def collect_odds(connection: database.Connection, feed: OddsFeed, data_dir: Path) -> int:
     def work(polled_at: datetime) -> tuple[int, int]:
-        try:
-            quotes = feed.quotes()
-        finally:
-            if feed.last_payload is not None:
-                archive(data_dir, feed.name, polled_at, feed.last_payload)
-        return len(quotes), database.save_quotes(connection, quotes, polled_at)
+        payload = feed.fetch()
+        archive(data_dir, feed.name, polled_at, payload)
+        poll = feed.parse(payload)
+        return len(poll.quotes), database.save_poll(connection, poll, polled_at)
 
     return _run(connection, f"odds:{feed.name}", work)
 

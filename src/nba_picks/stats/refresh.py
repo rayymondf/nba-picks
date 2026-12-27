@@ -21,6 +21,8 @@ def refresh_stats(settings: Settings, all_seasons: bool = False) -> dict[int, li
         built = tables.table_path(settings.data_dir, "player_games", season).exists()
         if built and season != current and not all_seasons:
             continue
+        if not all(hoopr.raw_path(settings.data_dir, d, season).exists() for d in hoopr.DATASETS):
+            continue
         season_tables = tables.build_season(settings.data_dir, season)
         checks = quality.check_season(season_tables, today)
         results[season] = checks

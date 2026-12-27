@@ -2,6 +2,7 @@
 
 import logging
 import time
+from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 import httpx
@@ -15,11 +16,22 @@ class FeedError(RuntimeError):
     """A feed could not be read. The message never contains the API key."""
 
 
+@dataclass
+class Poll:
+    """The prices in one reply."""
+
+    quotes: list[Quote] = field(default_factory=list)
+    # (event, book, market) groups with rows that could not be read. A bet missing
+    # from one of these may still be on offer, so it must not be called withdrawn.
+    unreadable: set[tuple[str, str, str]] = field(default_factory=set)
+
+
 class OddsFeed(Protocol):
     name: str
-    last_payload: Any
 
-    def quotes(self) -> list[Quote]: ...
+    def fetch(self) -> Any: ...
+
+    def parse(self, payload: Any) -> Poll: ...
 
 
 def get_json(

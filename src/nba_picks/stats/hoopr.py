@@ -71,5 +71,12 @@ def update(data_dir: Path, seasons: list[int], current: int) -> None:
     with httpx.Client(transport=transport, follow_redirects=True, timeout=120) as client:
         for season in seasons:
             for dataset in DATASETS:
-                if season == current or not raw_path(data_dir, dataset, season).exists():
+                if season != current and raw_path(data_dir, dataset, season).exists():
+                    continue
+                try:
                     download(client, data_dir, dataset, season)
+                except httpx.HTTPStatusError as error:
+                    # A new season's files appear some days after it starts.
+                    if season != current or error.response.status_code != 404:
+                        raise
+                    log.warning("%s for season %s is not published yet", dataset, season)

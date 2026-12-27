@@ -48,10 +48,14 @@ def check_season(
 
     # Since 2025-26, missed end-of-period heaves do not count against the player.
     counted = shots.filter(pl.col("heave").fill_null(False).not_() | pl.col("made"))
-    per_player = counted.group_by("game_id", "player_id").len("shots")
+    per_player = counted.group_by("game_id", "player_id").agg(
+        pl.len().alias("shots"), pl.col("is_three").sum().alias("threes")
+    )
     compared = games.filter(pl.col("fga") > 0).join(
         per_player, on=["game_id", "player_id"], how="left"
     )
+    threes = _share(compared, (pl.col("threes").cast(pl.Int32) - pl.col("fg3a")).abs() <= 1)
+    checks.append(Check("threes agree with box score", threes >= 0.98, f"{threes:.2%} within one"))
     close = _share(compared, (pl.col("shots").cast(pl.Int32) - pl.col("fga")).abs() <= 1)
     checks.append(Check("shot log agrees with box score", close >= 0.98, f"{close:.2%} within one"))
     return checks

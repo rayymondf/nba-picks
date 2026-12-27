@@ -8,8 +8,9 @@ import logging
 from typing import Any
 
 import httpx
+from pydantic import ValidationError
 
-from nba_picks.odds.feed import get_json
+from nba_picks.odds.feed import Poll, get_json
 from nba_picks.odds.models import GAME_MARKETS, Market, Quote, Side
 
 log = logging.getLogger(__name__)
@@ -29,9 +30,8 @@ class TheOddsApi:
         self._client = httpx.Client(
             base_url="https://api.the-odds-api.com/v4", timeout=30, transport=transport
         )
-        self.last_payload: Any = None
 
-    def quotes(self) -> list[Quote]:
+    def fetch(self) -> Any:
         payload, headers = get_json(
             self._client,
             "/sports/basketball_nba/odds",
@@ -43,12 +43,14 @@ class TheOddsApi:
             },
         )
         log.info("the_odds_api: %s credits left", headers.get("x-requests-remaining"))
-        self.last_payload = payload
+        return payload
+
+    def parse(self, payload: Any) -> Poll:
         return parse_odds(payload)
 
 
-def parse_odds(events: list[dict[str, Any]]) -> list[Quote]:
-    quotes = []
+def parse_odds(events: list[dict[str, Any]]) -> Poll:
+    poll = Poll()
     for event in events:
         sides = {
             event["home_team"]: Side.HOME,
@@ -64,8 +66,8 @@ def parse_odds(events: list[dict[str, Any]]) -> list[Quote]:
                 if market["key"] not in GAME_MARKETS:
                     continue
                 for outcome in market["outcomes"]:
-                    quotes.append(
-                        Quote(
+                    try:
+                        quote = Quote(
                             source=TheOddsApi.name,
                             event_id=event["id"],
                             commence_time=event["commence_time"],
@@ -79,5 +81,9 @@ def parse_odds(events: list[dict[str, Any]]) -> list[Quote]:
                             american=outcome["price"],
                             seen_at=market.get("last_update") or book_row["last_update"],
                         )
-                    )
-    return quotes
+                    except (KeyError, ValidationError):
+                        log.warning("the_odds_api: skipped an unreadable %s row", market["key"])
+                        poll.unreadable.add((event["id"], book, market["key"]))
+                        continue
+                    poll.quotes.append(quote)
+    return poll

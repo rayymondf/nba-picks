@@ -1,10 +1,9 @@
-"""The daily timetable. Runs until stopped with Ctrl+C."""
+"""The daily timetable."""
 
 import logging
 from collections.abc import Callable
 
-import psycopg
-from apscheduler.schedulers.blocking import BlockingScheduler
+from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from nba_picks.config import Settings
@@ -18,18 +17,18 @@ log = logging.getLogger(__name__)
 EASTERN = "America/New_York"
 
 
-def build(settings: Settings) -> BlockingScheduler:
+def build(settings: Settings) -> BackgroundScheduler:
     if settings.propline_api_key is None:
         raise ValueError("PROPLINE_API_KEY is not set in .env")
     propline = PropLine(settings.propline_api_key.get_secret_value())
-    scheduler = BlockingScheduler(
+    scheduler = BackgroundScheduler(
         timezone=EASTERN,
         job_defaults={"coalesce": True, "max_instances": 1, "misfire_grace_time": 300},
     )
 
     def every(job: Callable[[database.Connection], object], name: str, **when: str) -> None:
         def run() -> None:
-            with psycopg.connect(settings.database_url.get_secret_value()) as connection:
+            with database.connect(settings.database_url.get_secret_value()) as connection:
                 job(connection)
 
         scheduler.add_job(run, CronTrigger(timezone=EASTERN, **when), id=name, name=name)

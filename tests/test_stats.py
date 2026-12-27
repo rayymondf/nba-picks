@@ -84,6 +84,10 @@ def raw_plays(**changes):
         "is_transition": False,
         "is_garbage_time": False,
         "is_end_period_heave": False,
+        "text": "makes layup",
+        "score_value": 2,
+        "coordinate_x": 40.0,
+        "coordinate_y": 0.0,
     }
     return pl.LazyFrame([{**play, **changes}])
 
@@ -143,3 +147,21 @@ def test_a_missing_game_fails_the_checks():
     failed = {c.name for c in quality.check_season(season, TODAY) if not c.passed}
     assert "box scores for finished games" in failed
     assert "shots for finished games" in failed
+
+
+@pytest.mark.parametrize(
+    ("shot", "expected"),
+    [
+        ({"is_made_shot": True, "score_value": 3}, True),
+        ({"text": "misses 26-foot three point jumper"}, True),
+        ({"text": "misses 23-foot two point shot", "shot_distance": 23.6}, False),
+        ({"text": "misses 27-foot step back jumpshot", "shot_distance": 27.0}, True),
+        ({"text": "misses 22-foot jumper", "shot_distance": 22.0, "coordinate_y": -22.0}, True),
+        ({"text": "misses 22-foot jumper", "shot_distance": 22.0, "coordinate_x": 20.0}, False),
+    ],
+    ids=["made", "text says three", "text says two", "deep", "corner", "long two"],
+)
+def test_threes_in_files_that_do_not_label_them(shot, expected):
+    miss = {"points_attempted": None, "is_made_shot": False, "score_value": 0}
+    plays = raw_plays(**{**miss, **shot}).with_columns(pl.col("points_attempted").cast(pl.Int32))
+    assert tables.build_shots(plays).item(0, "is_three") is expected

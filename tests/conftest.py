@@ -1,6 +1,5 @@
 import os
 
-import psycopg
 import pytest
 
 from nba_picks.storage import database
@@ -12,7 +11,7 @@ def connection():
     url = os.environ.get("TEST_DATABASE_URL")
     if not url:
         pytest.skip("TEST_DATABASE_URL is not set")
-    with psycopg.connect(url, autocommit=True) as conn:
+    with database.connect(url) as conn:
         conn.execute("DROP SCHEMA IF EXISTS test_nba_picks CASCADE")
         conn.execute("CREATE SCHEMA test_nba_picks")
         conn.execute("SET search_path TO test_nba_picks")

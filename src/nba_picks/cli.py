@@ -1,10 +1,10 @@
 """Command line: `uv run nba-picks --help`."""
 
 import logging
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-import psycopg
 import typer
 
 from nba_picks.config import Settings
@@ -40,7 +40,7 @@ def stats(rebuild: bool = typer.Option(False, help="Rebuild every season's table
 @app.command()
 def init_db() -> None:
     """Create the database tables. Safe to run again."""
-    with psycopg.connect(Settings().database_url.get_secret_value()) as connection:
+    with database.connect(Settings().database_url.get_secret_value()) as connection:
         database.create_schema(connection)
     typer.echo("Database ready.")
 
@@ -53,7 +53,7 @@ def poll() -> None:
         typer.echo("Add your PropLine key to .env as PROPLINE_API_KEY first.", err=True)
         raise typer.Exit(1)
     feed = PropLine(settings.propline_api_key.get_secret_value())
-    with psycopg.connect(settings.database_url.get_secret_value()) as connection:
+    with database.connect(settings.database_url.get_secret_value()) as connection:
         odds = collect.collect_odds(connection, feed, settings.data_dir)
         injuries = collect.collect_injuries(connection, feed)
         lineups = collect.collect_lineups(connection, feed)
@@ -67,14 +67,25 @@ def run() -> None:
     """Collect on a timetable until stopped with Ctrl+C."""
     from nba_picks.schedule import build
 
-    build(Settings()).start()
+    scheduler = build(Settings())
+    scheduler.start()
+    typer.echo("Collecting. Press Ctrl+C to stop.")
+    try:
+        while True:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        typer.echo("Stopping.")
+    finally:
+        scheduler.shutdown(wait=False)
 
 
 @app.command()
-def price_sheet(path: Path = Path("price-check.csv")) -> None:
+def price_sheet(folder: Path = Path("price-checks")) -> None:
     """Write a list of bets to look up in your betting apps."""
-    with psycopg.connect(Settings().database_url.get_secret_value()) as connection:
-        count = price_check.write_sheet(connection, path, datetime.now(UTC))
+    now = datetime.now(UTC)
+    path = folder / f"{now.astimezone():%Y-%m-%d-%H%M}.csv"
+    with database.connect(Settings().database_url.get_secret_value()) as connection:
+        count = price_check.write_sheet(connection, path, now)
     if not count:
         typer.echo("No fresh prices. Run `nba-picks poll` on a day with games first.", err=True)
         raise typer.Exit(1)
@@ -82,11 +93,16 @@ def price_sheet(path: Path = Path("price-check.csv")) -> None:
 
 
 @app.command()
-def price_score(path: Path = Path("price-check.csv")) -> None:
-    """Compare the prices you typed in with the feed's."""
-    for result in price_check.score_sheet(path):
+def price_score(folder: Path = Path("price-checks")) -> None:
+    """Compare all the prices you typed in with the feed's."""
+    try:
+        results = price_check.score_sheets(sorted(folder.glob("*.csv")))
+    except ValueError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from None
+    for result in results:
         typer.echo(
-            f"{'PASS' if result.passed else 'FAIL'} {result.book}: {result.compared} checked, "
+            f"{result.verdict:<9} {result.book}: {result.compared} checked, {result.blank} blank, "
             f"{result.same_line} on the same line, {result.same_price} at the same price, "
             f"average payout gap {result.average_gap:.1f}%"
         )

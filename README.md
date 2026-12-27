@@ -32,9 +32,9 @@ Collects NBA stats and betting odds, and will rate bets by risk and reward. Phas
 | `uv run nba-picks stats` | Downloads new games and checks them |
 | `uv run nba-picks poll` | Collects odds, injuries and lineups once |
 | `uv run nba-picks run` | Collects all day on a timetable; Ctrl+C stops it |
-| `uv run nba-picks price-sheet` | Writes `price-check.csv`, a list of bets to look up |
+| `uv run nba-picks price-sheet` | Writes a list of bets to look up, in the `price-checks` folder |
 | `uv run nba-picks price-score` | Compares the prices you typed in with the feed's |
 
-For the price check, open `price-check.csv` right after making it, since prices move. For
-each bet, type the line and price your app shows into `app_line` and `app_price`. American
+For the price check, open the new file right after making it, since prices move. Make a new
+one each day for a week; `price-score` reads them all. For each bet, type the line and price your app shows into `app_line` and `app_price`. American
 (-110) and decimal (1.91) prices both work. Leave a row blank if you cannot find the bet.

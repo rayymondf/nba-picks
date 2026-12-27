@@ -1,13 +1,13 @@
 """PropLine feed: odds, injuries and lineups. Field names follow its official client."""
 
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 import httpx
 from pydantic import ValidationError
 
-from nba_picks.odds.feed import get_json
+from nba_picks.odds.feed import Poll, get_json
 from nba_picks.odds.models import (
     GAME_MARKETS,
     PLAYER_MARKETS,
@@ -43,23 +43,23 @@ class PropLine:
             timeout=30,
             transport=transport,
         )
-        self.last_payload: Any = None
 
     def _get(self, path: str, params: dict[str, str] | None = None) -> Any:
         payload, headers = get_json(self._client, f"/sports/{SPORT}/{path}", params or {})
         log.info("propline %s: %s requests left today", path, headers.get("x-daily-remaining"))
         return payload
 
-    def quotes(self) -> list[Quote]:
-        """Main lines for every upcoming game, in one request."""
-        payload = self._get(
+    def fetch(self) -> Any:
+        """Every upcoming game, in one request."""
+        return self._get(
             "odds",
             {
                 "markets": ",".join([*GAME_MARKETS, *PLAYER_MARKETS]),
                 "bookmakers": ",".join(BOOK_REGIONS),
             },
         )
-        self.last_payload = payload
+
+    def parse(self, payload: Any) -> Poll:
         return parse_odds(payload)
 
     def injuries(self) -> list[InjuryStatus]:
@@ -102,9 +102,23 @@ def _side(market: Market, outcome: dict[str, Any], home: str, away: str) -> Side
     return {"over": Side.OVER, "under": Side.UNDER}.get(name.lower())
 
 
-def parse_odds(events: list[dict[str, Any]]) -> list[Quote]:
-    """Convert a response, skipping (and counting) rows that do not make sense."""
-    quotes, skipped = [], 0
+def _withdrawn(market: dict[str, Any], outcome: dict[str, Any]) -> bool:
+    """Whether the book has stopped offering this selection.
+
+    PropLine keeps sending a bet for a while after a book drops it; then the bet's
+    `last_seen_at` falls behind its market's `last_update`.
+    """
+    if market.get("suspended_at") is not None:
+        return True
+    seen, updated = outcome.get("last_seen_at"), market.get("last_update")
+    if seen is None or updated is None:
+        return False
+    return _utc(updated) - _utc(seen) > timedelta(minutes=1)
+
+
+def parse_odds(events: list[dict[str, Any]]) -> Poll:
+    """Convert a response to main lines, setting aside rows that do not make sense."""
+    poll, skipped = Poll(), 0
     for event in events:
         home, away = event["home_team"], event["away_team"]
         for book in event["bookmakers"]:
@@ -132,6 +146,7 @@ def parse_odds(events: list[dict[str, Any]]) -> list[Quote]:
                         or seen is None
                     ):
                         skipped += 1
+                        poll.unreadable.add((str(event["id"]), book["key"], market))
                         continue
                     try:
                         quote = Quote(
@@ -148,16 +163,17 @@ def parse_odds(events: list[dict[str, Any]]) -> list[Quote]:
                             player_id=outcome.get("player_id"),
                             line=line if needs_line else None,
                             american=outcome["price"],
-                            suspended=market_row.get("suspended_at") is not None,
+                            suspended=_withdrawn(market_row, outcome),
                             seen_at=_utc(seen),
                         )
                     except ValidationError:
                         skipped += 1
+                        poll.unreadable.add((str(event["id"]), book["key"], market))
                         continue
-                    quotes.append(quote)
+                    poll.quotes.append(quote)
     if skipped:
         log.warning("propline: skipped %s rows that could not be read", skipped)
-    return quotes
+    return poll
 
 
 def _utc(value: str) -> datetime:
