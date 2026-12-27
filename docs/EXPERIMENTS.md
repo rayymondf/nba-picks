@@ -558,6 +558,18 @@ games of deflections usually bring. The finished code gives +0.22% ± 0.07: +0.3
 spring 2026 and +0.16% on the latest 45 days. Feeding deflections to the trees did about the same (+0.28% ±
 0.08) but would need two seasons of history first. The app collects the details by itself from now on.
 
+Two more stretches, November 2025 and February to April 2026, were kept aside until the choice was made.
+Each number is how much better the forecasts get:
+
+| Detail, and how far to go | November 2025 | January 2026 | February to April 2026 | Spring 2026 | Latest 45 days | Together |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Deflections, 30%** | +0.22% | +0.30% | +0.22% | +0.12% | +0.16% | **+0.22% ± 0.05** |
+| Potential assists, 15% | +0.16% | +0.13% | -0.01% | -0.13% | +0.17% | +0.07% ± 0.03 |
+
+Deflections held again. Potential assists look useful until February and not after it, and without the
+latest games they miss the bar of three margins of error. **Left out for now.** The app keeps
+collecting them, so this can be tested again on more games.
+
 ### Also tested that day
 
 | Idea | Result |
