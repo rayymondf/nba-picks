@@ -93,8 +93,10 @@ chance by 1 point or more. Three points or more against is major.
 | Confidence (chance minus cautious chance) | 15 | 0 points | 10 points |
 | Payout against other books | 10 | Best available | 2% worse payout |
 
-Grades: A 70+, B 55-69, C 40-54, lower is not shown. Parlays have at most three legs,
-one per player, from different games by default. Stakes are a quarter of Kelly, at most
+Grades: A 70+, B 55-69, C 40-54, lower is not shown. Parlays have at most three legs.
+The app only suggests parlays with one leg per game. Your own parlay can use one game: legs
+are combined with measured links between results, and rated at the whole price your app shows.
+Stakes are a quarter of Kelly, at most
 1% of the bankroll.
 
 Limits and weights are starting values. They stay locked during paper trading and

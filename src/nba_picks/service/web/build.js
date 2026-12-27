@@ -105,17 +105,20 @@ export async function buildScreen(status, games) {
     h("input", { value: value || "", placeholder: "1.91 or -110", maxlength: "10", "data-id": id,
       oninput: (event) => change(event.target.value.trim() || null), onchange: rate }));
 
-  function bookCard(book, result, judged) {
+  function bookCard(book, result, { judged, chance, same_game }) {
     const mine = (typed[book] ||= { legs: [], parlay: null });
     const isParlay = judged.length > 1;
     const complete = result.legs.length > 0 && result.legs.every(Boolean);
     const rating = isParlay ? result.parlay : complete && result.legs[0].rating;
     const price = isParlay ? result.parlay?.price : complete && result.legs[0].price;
-    const chance = judged.reduce((total, leg) => total * leg.chance, 1);
     const waiting = result.legs.length ? result.legs.flatMap((leg, at) => (leg ? [] : [at])) : [];
-    const reason = result.problem
+    const reason = same_game && !mine.parlay
+      ? "Type the price your app shows for the whole parlay."
+      : result.problem
       ? `${capital(result.problem)}.`
-      : `The feed has no price for ${isParlay ? `${waiting.length} of ${judged.length} legs` : "this bet"}. Type the one in your app.`;
+      : isParlay
+        ? `The feed has no price for ${waiting.length} of ${judged.length} legs. Type what your app shows for the whole parlay, or for each leg.`
+        : "The feed has no price for this bet. Type the one in your app.";
     const open = waiting.length > 0 || mine.legs.some(Boolean) || result.problem;
     return h("article", { class: "card book" },
       rating && score(rating),
@@ -125,11 +128,19 @@ export async function buildScreen(status, games) {
       rating && chanceBar(chance, price),
       rating && rules(rating), rating && stake(rating),
       h("details", { open: Boolean(open) }, h("summary", {}, "Prices"), h("div", { class: "prices" },
-        judged.map((leg, at) => priceField(`${book} ${at}`,
+        isParlay && priceField(`${book} parlay`, same_game ? "Whole parlay" : "Whole parlay, if your app differs", mine.parlay, (value) => { mine.parlay = value; }),
+        !same_game && judged.map((leg, at) => priceField(`${book} ${at}`,
           result.legs[at] && !mine.legs[at] ? `${leg.label} (feed: ${odds(result.legs[at].price)})` : leg.label,
-          mine.legs[at], (value) => { mine.legs[at] = value; })),
-        rating && isParlay && priceField(`${book} parlay`, "Whole parlay, if your app differs", mine.parlay, (value) => { mine.parlay = value; }))),
+          mine.legs[at], (value) => { mine.legs[at] = value; })))),
       rating && h("details", { "data-id": `${book} score` }, h("summary", {}, "Score"), parts(rating)));
+  }
+
+  function together({ judged, chance }) {
+    const apart = judged.reduce((total, leg) => total * leg.chance, 1);
+    return h("div", { class: "together" },
+      h("p", {}, h("strong", {}, percent(chance)), " chance that all of them win. ",
+        `The price has to pay more than ${odds(1 / chance)} to be worth it.`),
+      h("p", { class: "quiet" }, `Results in one game affect each other. If they didn't, the chance would be ${percent(apart)}.`));
   }
 
   let asked = 0;
@@ -143,7 +154,7 @@ export async function buildScreen(status, games) {
     }, "check");
     if (!slip.length) {
       return redraw(results, heading, h("div", { class: "empty" }, h("p", {},
-        "Add a bet to see its rating. Add more from other games to make a parlay.")));
+        "Add a bet to see its rating. Add more, from the same game or others, to make a parlay.")));
     }
     let reply = { judged: [], books: {} };
     let problem;
@@ -170,8 +181,9 @@ export async function buildScreen(status, games) {
           judgment && h("details", { "data-id": `why ${JSON.stringify(leg)}` }, h("summary", {}, "Why"), factorList(judgment.factors)));
       })),
       problem && notice("bad", "warning", capital(problem)),
+      reply.same_game && together(reply),
       h("p", { class: "label" }, "Rate it at"), apps,
-      ...(books.length ? order.map(([book, result]) => bookCard(book, result, reply.judged)) : [h("p", {}, "Choose at least one sportsbook.")]));
+      ...(books.length ? order.map(([book, result]) => bookCard(book, result, reply)) : [h("p", {}, "Choose at least one sportsbook.")]));
   }
 
   if (!games.some((game) => game.game_id === form.game_id)) {

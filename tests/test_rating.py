@@ -1,7 +1,10 @@
 import ast
 import inspect
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from itertools import product
 
+import numpy as np
 import pytest
 from test_database import quote
 from test_model import DAYS, START, league, save
@@ -9,10 +12,11 @@ from test_model import DAYS, START, league, save
 from nba_picks.model import tonight
 from nba_picks.odds.models import Market, Side
 from nba_picks.rating import judge as judging
-from nba_picks.rating.board import Board, nickname, read_board
-from nba_picks.rating.judge import Bet, Factor, Judgment, judge
+from nba_picks.rating.board import OPPOSITE, Board, nickname, read_board
+from nba_picks.rating.judge import STAT_OF, Bet, Factor, Judgment, judge
 from nba_picks.rating.picks import rate_board, rate_own, top_parlays, top_picks
 from nba_picks.rating.score import Leg, Offer, rate, rate_parlay
+from nba_picks.rating.together import chance_together
 from nba_picks.storage import database
 
 DAY = START + timedelta(days=2 * DAYS)
@@ -95,12 +99,14 @@ def test_a_tie_returns_the_stake():
     assert rating.value == pytest.approx(0.1)
 
 
-def leg(game, judgment=None, **changes):
+def leg(
+    game, judgment=None, player=None, market=Market.POINTS, side=Side.OVER, home=True, **changes
+):
     return Leg(
-        game,
-        Market.POINTS,
+        Bet(game, market, side, 20.5, player or game),
         judgment or judged(0.70, 0.68),
         offer(1.6, market_chance=0.65, **changes),
+        home,
     )
 
 
@@ -118,11 +124,80 @@ def test_parlay_leg_that_ties_drops_out():
     assert rating.value == pytest.approx((0.5 * 1.6 + 0.1) * (0.7 * 1.6) - 1)
 
 
-def test_parlays_refuse_the_same_game_and_mixed_books():
-    with pytest.raises(ValueError, match="same game"):
-        rate_parlay([leg(1), leg(1)])
+def test_same_game_parlay_uses_the_link_and_the_whole_price():
+    points, threes = leg(1), leg(1, market=Market.THREES)
+    with pytest.raises(ValueError, match="type the price"):
+        rate_parlay([points, threes])
+    rating = rate_parlay([points, threes], price=2.0)
+    assert rating.value > 0.49 * 2.0 - 1 + 0.1
+    assert rating.value < 0.70 * 2.0 - 1  # never likelier than its least likely leg
+    assert rating.parts["Payout against other books"] == 0
+    with pytest.raises(ValueError, match="cannot tie"):
+        rate_parlay([leg(1, judged(push=0.1)), threes], price=2.0)
     with pytest.raises(ValueError, match="same sportsbook"):
         rate_parlay([leg(1), leg(2, book="betmgm")])
+
+
+POINTS = Bet(1, Market.POINTS, Side.OVER, 20.5, 11)
+HOMES = {11: True, 12: True, 21: False}
+
+
+def together(*bets, chance=0.5):
+    return chance_together(bets, [chance] * len(bets), HOMES)
+
+
+def test_two_even_bets_match_the_known_formula():
+    rebounds = Bet(1, Market.REBOUNDS, Side.OVER, 7.5, 11)
+    assert together(POINTS, rebounds) == pytest.approx(0.25 + np.arcsin(0.28) / (2 * np.pi))
+
+
+def test_links_point_the_right_way():
+    def bet(market, side, player=None, line=5.5):
+        return Bet(1, market, side, line, player)
+
+    threes = bet(Market.THREES, Side.OVER, 11)
+    assert together(POINTS, threes) > 0.35
+    assert together(POINTS, bet(Market.THREES, Side.UNDER, 11)) < 0.15
+    assert together(POINTS, bet(Market.POINTS, Side.OVER, 12)) < 0.25
+    assert together(POINTS, bet(Market.POINTS, Side.OVER, 21)) == 0.25
+    assert together(POINTS, bet(Market.MONEYLINE, Side.HOME)) > 0.25
+    assert together(POINTS, bet(Market.MONEYLINE, Side.AWAY)) < 0.25
+    visitor = bet(Market.POINTS, Side.OVER, 21)
+    assert together(visitor, bet(Market.SPREAD, Side.AWAY)) > 0.25
+    assert together(POINTS, bet(Market.TOTAL, Side.UNDER)) < 0.25
+    assert together(POINTS, replace(threes, game_id=2)) == 0.25
+
+
+def test_outcomes_of_linked_bets_add_up_to_one():
+    chances = {Side.OVER: 0.62, Side.UNDER: 0.38}
+    total = 0.0
+    for sides in product(chances, repeat=3):
+        bets = [
+            Bet(1, market, side, 5.5, 11)
+            for market, side in zip(
+                (Market.POINTS, Market.REBOUNDS, Market.THREES), sides, strict=True
+            )
+        ]
+        total += chance_together(bets, [chances[side] for side in sides], HOMES)
+    assert total == pytest.approx(1, abs=1e-4)
+
+
+def test_every_mix_of_six_legs_has_a_chance():
+    everything = [Bet(1, market, Side.OVER, 5.5, 11) for market in STAT_OF]
+    everything += [Bet(1, Market.MONEYLINE, Side.HOME), Bet(1, Market.TOTAL, Side.OVER, 220.5)]
+    for sides in product((1, -1), repeat=6):
+        flipped = [
+            bet if keep == 1 else replace(bet, side=OPPOSITE[bet.side])
+            for bet, keep in zip(everything, sides, strict=True)
+        ]
+        assert 0 <= together(*flipped) <= 0.5
+
+
+def test_two_bets_on_one_result_are_refused():
+    with pytest.raises(ValueError, match="same stat"):
+        together(POINTS, replace(POINTS, line=25.5))
+    with pytest.raises(ValueError, match="same result"):
+        together(Bet(1, Market.MONEYLINE, Side.HOME), Bet(1, Market.SPREAD, Side.HOME, -4.5))
 
 
 def test_both_sides_of_a_bet_add_up(forecast):

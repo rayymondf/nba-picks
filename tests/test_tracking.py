@@ -251,9 +251,8 @@ def test_service_explains_what_it_cannot_rate(client):
     junk = rate_at(web, [leg_of(star)], bet365={"legs": ["abc"]}, fanduel={})["books"]
     assert "abc" in junk["bet365"]["problem"]
     assert junk["fanduel"]["problem"] is None
-    twice = rate_at(web, [leg_of(star), leg_of(star)], fanduel={})["books"]["fanduel"]
-    assert twice["parlay"] is None
-    assert "same game" in twice["problem"]
+    twice = {"legs": [leg_of(star), leg_of(star, line=22.5)], "books": {"fanduel": {}}}
+    assert "same stat" in web.post("/api/rate", json=twice).json()["detail"]
     unknown = {"legs": [leg_of(star)], "books": {"nowhere": {}}}
     assert web.post("/api/rate", json=unknown).status_code == 404
     stranger = {"legs": [leg_of(star, player_id=1)], "books": {"fanduel": {}}}
@@ -271,6 +270,19 @@ def test_service_rates_a_parlay_at_the_typed_price(client):
     chance = book["legs"][0]["chance"] * book["legs"][1]["chance"]
     assert book["parlay"]["price"] == 3.5
     assert book["parlay"]["value"] == pytest.approx(3.5 * chance - 1)
+
+
+def test_service_rates_a_same_game_parlay_from_its_whole_price(client):
+    web, star = client
+    threes = leg_of(star, market="player_threes", line=1.5)
+    reply = rate_at(web, [leg_of(star), threes], bet365={"parlay": "2.60"}, fanduel={})
+    apart = reply["judged"][0]["chance"] * reply["judged"][1]["chance"]
+    assert reply["same_game"]
+    assert reply["chance"] > apart
+    mine = reply["books"]["bet365"]
+    assert mine["parlay"]["value"] == pytest.approx(2.6 * reply["chance"] - 1)
+    assert mine["legs"] == [None, None]  # no single prices were typed or listed
+    assert reply["books"]["fanduel"]["parlay"] is None
 
 
 def test_service_lists_lines_and_screens(client):

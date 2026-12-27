@@ -17,8 +17,9 @@ from pydantic import BaseModel, Field
 from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import decimal_to_american, read_price
 from nba_picks.rating.judge import Bet, judge
-from nba_picks.rating.picks import Pick, label, rate_own, top_parlays, top_picks
-from nba_picks.rating.score import Rating, rate_parlay
+from nba_picks.rating.picks import Pick, at_home, label, rate_own, top_parlays, top_picks
+from nba_picks.rating.score import Leg, Rating, rate_parlay
+from nba_picks.rating.together import chance_together
 from nba_picks.service.live import Live, Snapshot
 from nba_picks.service.phone import Phone
 from nba_picks.storage import database
@@ -203,36 +204,40 @@ def create_app(
                 raise HTTPException(422, f"bet {number}: {error}") from None
             judged.append({**asdict(bet), "label": name, **asdict(judgment)})
 
+        homes = {
+            bet.player_id: bool(at_home(snapshot.forecast, bet)) for bet in bets if bet.player_id
+        }
+        try:
+            together = chance_together(bets, [single["chance"] for single in judged], homes)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+
         def at(book: str, typed: TypedPrices) -> dict[str, Any]:
             prices = [*typed.legs, *[None] * len(bets)]
-            picks: list[Pick | None] = []
-            for bet, price in zip(bets, prices, strict=False):
-                listed = book in snapshot.board.offers.get(bet, {})
-                picks.append(
-                    rate_own(
-                        snapshot.forecast,
-                        snapshot.board,
-                        bet,
-                        book,
-                        read_price(price) if price else None,
-                    )
-                    if price or listed
-                    else None
-                )
-            legs = [pick.leg for pick in picks if pick]
+            total = read_price(typed.parlay) if typed.parlay else None
+            shown: list[dict[str, Any] | None] = []
+            legs: list[Leg] = []
+            for bet, text, single in zip(bets, prices, judged, strict=False):
+                price = read_price(text) if text else None
+                known = price or book in snapshot.board.offers.get(bet, {})
+                if not known and total:
+                    # With a price for the whole parlay, a leg's own price is not needed.
+                    price = 1 / max(single["chance"], 0.01)
+                elif not known:
+                    shown.append(None)
+                    continue
+                pick = rate_own(snapshot.forecast, snapshot.board, bet, book, price)
+                shown.append(show(pick, now, snapshot.made_at) if known else None)
+                legs.append(pick.leg)
             parlay, problem = None, None
             if len(bets) > 1 and len(legs) == len(bets):
                 try:
-                    total = read_price(typed.parlay) if typed.parlay else None
-                    parlay = rate_parlay(legs, total)
-                    parlay_price = total or prod(leg.offer.price for leg in legs)
+                    rating = rate_parlay(legs, total)
+                    price = total or prod(leg.offer.price for leg in legs)
+                    parlay = {**_rating(rating), "price": price}
                 except ValueError as error:
                     problem = str(error)
-            return {
-                "legs": [pick and show(pick, now, snapshot.made_at) for pick in picks],
-                "parlay": parlay and {**_rating(parlay), "price": parlay_price},
-                "problem": problem,
-            }
+            return {"legs": shown, "parlay": parlay, "problem": problem}
 
         books = {}
         for book, typed in request.books.items():
@@ -240,7 +245,12 @@ def create_app(
                 books[book] = at(book, typed)
             except ValueError as error:
                 books[book] = {"legs": [], "parlay": None, "problem": str(error)}
-        return {"judged": judged, "books": books}
+        return {
+            "judged": judged,
+            "chance": together,
+            "same_game": len({bet.game_id for bet in bets}) < len(bets),
+            "books": books,
+        }
 
     @app.get("/api/record")
     def record() -> dict[str, Any]:

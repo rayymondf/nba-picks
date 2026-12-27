@@ -21,10 +21,11 @@ class Pick:
     judgment: Judgment
     offer: Offer
     rating: Rating
+    at_home: bool | None = None
 
     @property
     def leg(self) -> Leg:
-        return Leg(self.bet.game_id, self.bet.market, self.judgment, self.offer)
+        return Leg(self.bet, self.judgment, self.offer, self.at_home)
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,13 @@ def label(forecast: Forecast, bet: Bet) -> str:
         return f"{matchup}: {side} {bet.line:g} points"
     team = game["home_name"] if bet.side is Side.HOME else game["away_name"]
     return f"{team} to win" if bet.market is Market.MONEYLINE else f"{team} {bet.line:+g}"
+
+
+def at_home(forecast: Forecast, bet: Bet) -> bool | None:
+    if bet.player_id is None:
+        return None
+    player = (pl.col("player_id") == bet.player_id) & (pl.col("game_id") == bet.game_id)
+    return bool(forecast.players.filter(player).item(0, "is_home"))
 
 
 def rate_board(forecast: Forecast, board: Board) -> dict[str, list[Pick]]:
@@ -114,4 +122,5 @@ def rate_own(
             else typed
         )
     judgment = judge(forecast, bet)
-    return Pick(bet, label(forecast, bet), judgment, offer, rate(bet.market, judgment, offer))
+    rating = rate(bet.market, judgment, offer)
+    return Pick(bet, label(forecast, bet), judgment, offer, rating, at_home(forecast, bet))

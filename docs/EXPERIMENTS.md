@@ -128,3 +128,34 @@ For games the comparison is a team rating alone.
 Betting our side of every spread would have won 49.0% (52.4% is needed at -110). Larger
 disagreements did no better, and no blend of the two beat the spread itself. Game lines
 are therefore rated but not recommended until paper trading shows otherwise.
+
+## Same-game parlays (2026-12-27)
+
+Links between results in one game, after allowing for what the model already expected.
+Measured on 2023-24 and 2024-25 (33,053 player games), then checked on 2025-26 and
+2026-27 to Dec 25 (19,740 player games) without changes. Each value is the correlation
+that best explains how often two bets near even odds won together.
+
+| Pair | Measured | Unseen games |
+| --- | --- | --- |
+| Same player: points and threes | 0.72 | 0.73 |
+| Same player: points and rebounds | 0.28 | 0.27 |
+| Same player: assists and rebounds | 0.22 | 0.21 |
+| Same player: points and assists | 0.16 | 0.16 |
+| Points and own team's margin | 0.15 | 0.14 |
+| Points and total points | 0.15 | 0.13 |
+| Teammates: points and points | -0.05 | -0.06 |
+| Opponents, any pair | -0.02 to 0.01 | -0.02 to 0.02 |
+
+The full list is in `rating/together.py`. Opponents are treated as unrelated.
+
+Three-leg parlays on the unseen games, 6,481 of each kind:
+
+| Kind | Our chance | If unrelated | Won |
+| --- | --- | --- | --- |
+| One player, three stats, same side | 18.8% | 12.7% | 18.5% |
+| Points, threes and own team's margin | 20.0% | 12.4% | 18.7% |
+| Three random bets | 12.6% | 12.6% | 13.0% |
+
+The second kind came out 1.2 points too high, about 2.5 standard errors. Sportsbooks price
+these links too, so a same-game parlay is only worth it at the whole price the app shows.

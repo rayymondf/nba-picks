@@ -9,7 +9,8 @@ from math import prod
 
 from nba_picks.odds.models import Market
 from nba_picks.odds.pricing import kelly_stake
-from nba_picks.rating.judge import Judgment
+from nba_picks.rating.judge import Bet, Judgment
+from nba_picks.rating.together import chance_together
 
 MIN_VALUE = 0.03
 MIN_PARLAY_VALUE = 0.05
@@ -138,42 +139,56 @@ def rate(market: Market, judgment: Judgment, offer: Offer) -> Rating:
 
 @dataclass(frozen=True)
 class Leg:
-    game_id: int
-    market: Market
+    bet: Bet
     judgment: Judgment
     offer: Offer
+    at_home: bool | None = None  # for a player: is it their team's home game?
+
+
+def parlay_chance(legs: list[Leg], cautious: bool = False) -> float:
+    """The chance that every leg wins, allowing for how legs in one game move together."""
+    homes = {leg.bet.player_id: bool(leg.at_home) for leg in legs if leg.bet.player_id}
+    chances = [leg.judgment.cautious if cautious else leg.judgment.chance for leg in legs]
+    return chance_together([leg.bet for leg in legs], chances, homes)
 
 
 def rate_parlay(legs: list[Leg], price: float | None = None) -> Rating:
-    """Legs must come from different games, where one result does not affect another.
+    """`price` is what the app shows for the whole parlay.
 
-    `price` is what the app shows for the whole parlay. Without it, prices are multiplied.
+    Without it, prices are multiplied. That only works for legs from different games, since
+    sportsbooks set their own price for legs from the same one.
     """
     if len(legs) < 2:
         raise ValueError("a parlay needs at least two legs")
-    if len({leg.game_id for leg in legs}) < len(legs):
-        raise ValueError(
-            "legs from the same game affect each other, so their chances cannot be multiplied"
-        )
     if len({leg.offer.book for leg in legs}) > 1:
         raise ValueError("all legs must be at the same sportsbook")
+    same_game = len({leg.bet.game_id for leg in legs}) < len(legs)
+    chance, cautious = parlay_chance(legs), parlay_chance(legs, cautious=True)
+    if same_game and any(leg.judgment.push for leg in legs):
+        raise ValueError("a same-game parlay needs lines that cannot tie, such as 20.5")
+    if same_game and price is None:
+        raise ValueError("type the price your app shows for the whole same-game parlay")
     payout = price or prod(leg.offer.price for leg in legs)
     # If one leg ties, the parlay is paid on the others, so a tie counts as winning at 1.0.
-    shares = [
-        (leg.judgment.chance, leg.judgment.cautious, leg.judgment.push, leg.offer.price)
-        for leg in legs
-    ]
-    scale = payout / prod(share[3] for share in shares)
-    value = scale * prod(c * p + push for c, _, push, p in shares) - 1
-    cautious_value = scale * prod(low * p + push for _, low, push, p in shares) - 1
-    chance, cautious = prod(s[0] for s in shares), prod(s[1] for s in shares)
+    ties = [(leg.judgment.push, leg.offer.price) for leg in legs]
+
+    def value_at(win: float, singles: list[float]) -> float:
+        if not any(push for push, _ in ties):
+            return win * payout - 1
+        shares = zip(singles, ties, strict=True)
+        return payout * prod(single + push / paid for single, (push, paid) in shares) - 1
+
+    value = value_at(chance, [leg.judgment.chance for leg in legs])
+    cautious_value = value_at(cautious, [leg.judgment.cautious for leg in legs])
     support = sum(_support(leg.judgment) for leg in legs) / len(legs)
-    gap = sum(_payout_gap(leg.offer) for leg in legs)
+    # Nobody else quotes the same same-game parlay, so it earns no points for its payout.
+    best = prod(leg.offer.best_price or leg.offer.price for leg in legs)
+    gap = 1.0 if same_game else 1 - payout / best
     parts = _parts(value, chance, support, chance - cautious, gap)
     broken = [
         f"leg {number}: {problem}"
         for number, leg in enumerate(legs, start=1)
-        for problem in _leg_problems(leg.market, leg.judgment, leg.offer)
+        for problem in _leg_problems(leg.bet.market, leg.judgment, leg.offer)
     ]
     if len(legs) > MAX_LEGS:
         broken.append(f"more than {MAX_LEGS} legs")
