@@ -1,7 +1,7 @@
 # NBA Picks
 
-Finds underpriced NBA bets for Ontario sportsbooks. Read `docs/PLAN.md` first: it says where
-the project is, what was decided and what comes next. `docs/MODEL.md` has the model and the rating
+Finds underpriced NBA bets for Ontario sportsbooks. Read `docs/TODAY.md` first, for the
+jobs of the day in order, then `docs/PLAN.md`: where the project is, what was decided, what comes later. `docs/MODEL.md` has the model and the rating
 rules, `docs/EXPERIMENTS.md` every test so far, `docs/ARCHITECTURE.md` the parts and the approved
 data sources. `README.md` explains the app to its user.
 
@@ -26,7 +26,7 @@ data sources. `README.md` explains the app to its user.
 ## Documents
 
 One place for each fact; link to it instead of repeating it. Do not add a new document: a result
-goes in `EXPERIMENTS.md`, a decision or next step in `PLAN.md`, how it works in `MODEL.md` or
+goes in `EXPERIMENTS.md`, a decision or next step in `PLAN.md`, today's jobs in `TODAY.md`, how it works in `MODEL.md` or
 `ARCHITECTURE.md`. `tests/test_docs.py` checks that every file named in them exists.
 
 ## Agents

@@ -4,23 +4,11 @@ A personal app that rates NBA bets and parlays for sportsbooks in Ontario. It mu
 and honest. Raymond uses it on a Windows PC, in `D:\sports-betting`. Other users are optional and
 come last.
 
-This page is kept up to date every day: the plan, what is done, what is being tested, ideas, open
-problems, and a log of every change. The numbers behind each decision are in `EXPERIMENTS.md`, and
-every version of the code is in Git (`git log`). Times are Toronto time.
+This page holds the whole project: where it stands, what needs work, what may come later, open problems,
+and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
+in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-## Plan for Monday, December 28, 2026
-
-| When | What | State |
-| --- | --- | --- |
-| 12:30 AM | Results of December 27 | Done |
-| 12:50 AM | Fix wrong closing prices, impossible prices, and saving when the power goes out | Done |
-| 1 to 7 AM | Test bigger ideas for the model, see "Being tested" | Under way |
-| 2 to 7 AM | Search for better settings, by itself on the PC | Scheduled |
-| About 7:30 AM | New box scores arrive. The app checks last night's results again and trains, 5 minutes | Scheduled |
-| 8:20 AM | Report: what was tested, what was kept, and the plan for the day | Scheduled |
-| Every 3 hours | One round of improvements, only while Claude Desktop is open | Scheduled |
-| Evening | 4 games. Prices, picks and live scores run by themselves | Scheduled |
-| 1:05 AM | Results of the night | Scheduled |
+Last updated: Monday, December 28, 2026, 1:15 AM.
 
 ## Where we are
 
@@ -31,10 +19,26 @@ every version of the code is in Git (`git log`). Times are Toronto time.
 | 3. Rating | Rules version 4. Every bet type in the free feed that a fair test was possible for |
 | 4. Paper trading | Night 1 of 14, 84 of 300 players on the present version. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
+| Running it | Version 2.10 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 33 days of past prices, bets that passed the rules returned +2.5% to +4.7%, with a margin of error
 of 2 to 2.5. That could still be luck.
+
+## What needs work
+
+Most important first. Jobs move from here to `TODAY.md`.
+
+| Job | Why |
+| --- | --- |
+| New kinds of models next to the trees and the network | The last one gained more than all nightly searches |
+| Compare live forecasts with the same forecasts made from the full stats | Past tests cannot show what the live app loses, such as late news |
+| A better use of the nights | Over 500 tries of random settings gained about 0.05% |
+| Results: a list of every pick with won or lost | The screen shows totals only, so nobody can check them |
+| Go through every screen as a new user | It must be clear without explanations |
+| Assists | Sportsbooks are better at them at closing. Late changes in who brings the ball up are the first suspect |
+| Bring the three shared documents up to version 2.10 | They describe 2.9 |
+| Put the code on GitHub | It is only on this PC. Waiting for Raymond's private repository |
 
 ## Being tested
 
@@ -46,20 +50,23 @@ of 2 to 2.5. That could still be luck.
 | Potential assists as a factor for assists | Dec 27 | When there are about 500 more player games |
 | Winners and spreads from adding up the players | Dec 27 | Promising at +0.25% ± 0.10, to be tested again |
 
-## Ideas, best first
+## Later, if it proves useful
 
-1. **New kinds of models next to the trees and the network.** The last one gained more than all nightly
-   searches. Candidates: one that reads a player's last games in order, and one that learns the
-   whole range of results instead of the average.
-2. **Assists.** Sportsbooks are better at them at closing. Late changes in who brings the ball up are
-   the first suspect.
-3. **Better minutes forecasts.** Knowing the real minutes would remove 9.5% of our mistakes.
-4. **Bet earlier?** Our edge was larger at opening prices. Measure it on our own picks first.
-5. **Test threes, combined stats, steals, blocks and moved lines against real prices**, once the app has
+**The algorithm**
+
+1. **Better minutes forecasts.** Knowing the real minutes would remove 9.5% of our mistakes. Eight ideas failed
+   so far, so this needs new information, not new settings.
+2. **Bet earlier?** Our edge was larger at opening prices. Measure it on our own picks first.
+3. **Test threes, combined stats, steals, blocks and moved lines against real prices**, once the app has
    saved a few weeks of them.
-6. **Check BetRivers and BET99 prices** against the real apps, 15 bets each (`price-sheet`, then
+4. **Quarters and halves**, only if the free feed gets prices for them.
+
+**The app**
+
+1. **A diary of bets Raymond really placed**, with stake, result and profit, settled by itself.
+2. **Check BetRivers and BET99 prices** against the real apps, 15 bets each (`price-sheet`, then
    `price-score`). A book passes with 90% on the same line and an average payout gap under 1%.
-7. **Quarters and halves**, only if the free feed gets prices for them.
+3. **Use by others**, see the end of this page.
 
 Ideas that were tested and left out are in `EXPERIMENTS.md`, so nobody tests them twice.
 
@@ -89,6 +96,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 1:10 AM | Plan | `TODAY.md` added for the jobs of the day. This page keeps the whole project |
+| 12:56 AM | Plan | A plan and a report every morning at 8:24 AM |
 | 12:50 AM | Safer | Every file is saved whole or not at all. 25 forced stops in the middle of saving: no damage |
 | 12:50 AM | Safer | Updates no longer pause the app, so a cut-off update cannot leave it off |
 | 12:41 AM | Problem, fixed | The first start of 2.10 answered slowly for 2 minutes while it removed wrong closing prices |

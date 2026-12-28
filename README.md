@@ -173,7 +173,8 @@ free help at 1-866-531-2600.
 
 | Read | For |
 | --- | --- |
-| `docs/PLAN.md` | The plan for today, what is done, being tested or broken, and a log of every change |
+| `docs/TODAY.md` | The jobs of today, in order, and their state |
+| `docs/PLAN.md` | Where the project stands, what needs work, later ideas, open problems, and a log of every change |
 | `docs/MODEL.md` | How a chance is made and trained, and the exact rating rules |
 | `docs/EXPERIMENTS.md` | Every test and training result, including the failures |
 | `docs/ARCHITECTURE.md` | The parts, data sources, software, database and safety |
