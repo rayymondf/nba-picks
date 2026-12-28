@@ -19,7 +19,7 @@ Last updated: Monday, December 28, 2026, 7:05 AM.
 | 3. Rating | Rules version 8: other sportsbooks, betting exchanges and our own chance choose together. Picks on points, rebounds and assists only |
 | 4. Paper trading | Night 1 of 14 was with model 6. The count starts again with rules 7, because they make other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.23 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.24 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 The new way to pick beats the last price before tip-off by 2.7% ± 0.2 on past days. Its real profit there was
@@ -109,6 +109,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 7:46 AM | Repaired, 2.24 | A traded player counted for his old team until his first game for the new one was over. It happened in 14 games this season. Now the line-up list decides |
+| 7:46 AM | Faster | All tests now take under a minute instead of ten. They were waiting for each other |
 | 7:35 AM | Changed, 2.23, rules 9 | A bet is only picked within 6 hours of the game. Earlier picks did not pay on 191 past games, and not on December 27 either. The 122 picks saved this morning under rules 8 are kept, but no longer count in the record |
 | 7:30 AM | Test | The exchanges on December 27, a night not used before: 203 bets, +10.4% ± 4.9, sportsbooks only +0.1% ± 5.0. Learned weights for every sportsbook: no gain |
 | 7:24 AM | Test | Same-game parlays: 323 prices at four sportsbooks return -19% on average, the best -2.3%. Not used |

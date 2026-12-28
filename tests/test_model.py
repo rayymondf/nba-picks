@@ -19,6 +19,7 @@ from nba_picks.model.features import STATS, build, with_combos
 from nba_picks.model.history import past_sums, shrink
 from nba_picks.model.recipe import Blend, Recipe, Trees
 from nba_picks.stats import tables
+from nba_picks.stats.names import nickname
 
 START = date(2025, 11, 1)
 DAYS = 50
@@ -319,6 +320,17 @@ def test_named_starters_replace_last_games(data):
     team = rows.filter((pl.col("team_id") == 1) & pl.col("starter"))
     assert sorted(team["player_id"]) == [14, 15, 16, 17, 18]
     assert rows.filter(pl.col("starter")).group_by("team_id").len()["len"].to_list() == [5] * 6
+
+
+def test_a_traded_player_plays_for_the_team_that_lists_him(data):
+    box, _, schedule = data
+    day = START + timedelta(days=2 * DAYS)
+    slate = schedule.tail(3).with_columns(pl.col("game_id") + 10**6, game_date=pl.lit(day))
+    other = box.filter(pl.col("team_id") == 2)["team"][0]
+    news = tonight.News(known=True, teams={"player 14": nickname(other), "nobody": "nowhere"})
+    rows = tonight.expected_box(box, slate, day, news)
+    assert rows.filter(pl.col("player_id") == 14)["team_id"].to_list() == [2]
+    assert rows.filter(pl.col("player_id") == 15)["team_id"].to_list() == [1]
 
 
 def test_a_named_starter_who_was_out_for_a_month_is_expected_again(data):

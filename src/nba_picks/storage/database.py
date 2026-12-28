@@ -304,6 +304,7 @@ class LatestNews:
     doubted: set[str]  # uncertain at any time since the evening before
     starters: set[str]
     confirmed: set[str]  # starters named by their own team
+    teams: dict[str, str]  # of everyone in a lineup
 
 
 def load_news(connection: Connection, day: date, now: datetime) -> LatestNews:
@@ -343,6 +344,11 @@ def load_news(connection: Connection, day: date, now: datetime) -> LatestNews:
         "AND role = 'starter'",
         [day.isoformat()],
     ).fetchall()
+    teams = connection.execute(
+        "SELECT player, team FROM lineup_history WHERE is_current AND game_date = ? "
+        "AND role <> 'dropped'",
+        [day.isoformat()],
+    ).fetchall()
     return LatestNews(
         fresh=bool(fresh and fresh[0]),
         out={row[0] for row in out},
@@ -350,4 +356,5 @@ def load_news(connection: Connection, day: date, now: datetime) -> LatestNews:
         doubted={row[0] for row in doubted},
         starters={row[0] for row in starters},
         confirmed={row[0] for row in starters if row[1] == "confirmed"},
+        teams={row[0]: row[1] for row in teams},
     )

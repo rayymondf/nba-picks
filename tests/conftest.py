@@ -1,10 +1,14 @@
-import pytest
+import os
 
-from nba_picks.model import tonight
-from nba_picks.storage import database
+# Tests train on tiny tables. More threads only make them wait for each other, up to ten times as
+# long when several tests run at once. These are read when the packages below are loaded.
+os.environ |= {"OMP_NUM_THREADS": "1", "POLARS_MAX_THREADS": "1"}
 
-# Tests train on tiny tables. More threads only make them wait for each other, up to ten times
-# as long when several tests run at once.
+import pytest  # noqa: E402
+
+from nba_picks.model import tonight  # noqa: E402
+from nba_picks.storage import database  # noqa: E402
+
 tonight.CORES = 1
 
 

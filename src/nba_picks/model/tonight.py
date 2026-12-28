@@ -3,6 +3,7 @@
 import logging
 import os
 import pickle
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from functools import cached_property
@@ -22,7 +23,7 @@ from nba_picks.model.features import ALL_STATS, AVAILABLE, Features, build
 from nba_picks.model.history import Floats
 from nba_picks.model.recipe import Recipe
 from nba_picks.stats import details, early, matchups, tables
-from nba_picks.stats.names import plain_name
+from nba_picks.stats.names import nickname, plain_name
 
 log = logging.getLogger(__name__)
 ROSTER_DAYS = 21
@@ -41,6 +42,8 @@ class News:
     doubted: frozenset[str] = frozenset()
     starters: frozenset[str] = frozenset()  # announced, or only expected by the feed
     confirmed: frozenset[str] = frozenset()  # starters named by their own team
+    # Each player's team by its last word, for those traded since their last game.
+    teams: Mapping[str, str] = field(default_factory=dict)
 
 
 # Until a team names its five, the feed's guess and ours count the same. On December 27, 2026
@@ -193,6 +196,15 @@ def expected_box(box: pl.DataFrame, schedule: pl.DataFrame, day: date, news: New
         )
         .select("player_id", "player_name", "position", "team_id", "plain", "starter", "minutes")
     )
+    # Someone who was traded plays for the team that lists him, not for that of his last game.
+    ids = {nickname(name): team for team, name in names.iter_rows()}
+    now_at = {name: ids[team] for name, team in news.teams.items() if team in ids}
+    if now_at:
+        roster = roster.with_columns(
+            team_id=pl.col("plain").replace_strict(
+                now_at, default=pl.col("team_id"), return_dtype=roster.schema["team_id"]
+            )
+        )
     listed = roster.filter(pl.col("plain").is_in(list(news.starters)))
     teams_named = listed.group_by("team_id").len().filter(pl.col("len") == 5)["team_id"].to_list()
     roster = roster.with_columns(
