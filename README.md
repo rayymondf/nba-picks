@@ -49,7 +49,7 @@ private networks only.
 4. Open a card for the reasons, the last ten games, the score and any broken rules.
 5. Drag the line slider to see our chance at any other line.
 
-If no bet passes, the app says so. The switch "Only bets that pass every rule" shows the others, each with
+Picks start 6 hours before a game, because bets chosen earlier did not pay on past prices. If no bet passes, the app says so. The switch "Only bets that pass every rule" shows the others, each with
 the rules it breaks. A day without a pick is a normal day. Do not force one.
 
 ### My bet
@@ -109,7 +109,7 @@ healthy and plays enough.
 | DraftKings | Yes | Yes | Yes, checked against an Ontario account |
 | BetRivers, BET99 | Yes | Yes | Not stated by the feed |
 | Hard Rock Bet, Bally Bet, TonyBet | Yes | Yes | Not stated by the feed |
-| BetMGM | Yes | Not in the feed | No, New Jersey |
+| BetMGM | Yes | Yes | No, New Jersey |
 | bet365 | Type it in | Type it in | Yes, you type it |
 
 Not available from any free source we may use: Caesars, Betway, Sports Interaction, Betano,
@@ -129,7 +129,7 @@ Not every sportsbook has the newer ones in the free feed. On 2026-12-27:
 | Double-double | FanDuel, theScore Bet, DraftKings, BetMGM, BetRivers, Hard Rock Bet, Bally Bet |
 | Team totals | Most. Rated but not recommended, like every game line |
 
-Not covered: quarters and halves (the feed has no quarter prices), first basket, player against
+Not covered: quarters and halves (first-quarter bets did not pay on past prices), first basket, player against
 player, and races to a number of points. The last three are mostly long shots at poor prices.
 
 ## Commands

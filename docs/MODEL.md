@@ -182,5 +182,5 @@ record means something.
   first game back are held.
 - **Who guards whom** is a guess before the game. It picks the main defender right 4 times in 10.
 - **Not modelled:** zone defence (about 2.5% of possessions), set plays, rumours, quarters, first basket.
-- **Real prices cover 33 days** and only points, rebounds and assists. Threes, combined stats,
-  steals, blocks, double-doubles and moved lines have not been tested against real prices yet.
+- **Tested on past prices, without enough proof:** threes, steals, blocks and first-quarter bets. Turnovers, double-doubles
+  and team totals have not been tested against real prices yet.
