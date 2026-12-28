@@ -61,7 +61,7 @@ Most important first. Jobs move from here to `TODAY.md`.
 | --- | --- | --- |
 | The new way to pick against the old way, on the same nights | Dec 28 | First look on December 31 |
 | Every pass rule, on live results | Dec 28 | Results counts the bets that each rule alone held back |
-| Rules 10 against rules 9, on the same nights | Dec 28 | Counted after every night. First look on December 31 |
+| Rules 10 against rules 9, on the same nights | Dec 28 | So far 6 games, rules 9 ahead. Counted after every night. If rules 9 are still ahead on December 31, we go back to them |
 | Exchanges with most of the say, against a plain average | Dec 28 | Counted after every night. First look on December 31 |
 | Do the picks beat the closing price? | Dec 27 | First look on December 31. Proof needs about 300 players on 14 nights, which the app counts by itself |
 | How much of our disagreement with sportsbooks is right, for each stat | Dec 27 | Learned a little every night |
@@ -111,6 +111,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 8:29 AM | **Exam** | Rules 10 on six games of December 27 that were in no test: 194 bets, -0.9% ± 8.5. Rules 9 on the same games: 351 bets, +6.0% ± 5.5. Too few games to decide, but no support for the new rules |
 | 8:27 AM | **Correction** | An independent check of rules 10: reasonable, but asking for 4% gains about 2 to 4 points, not 7. I had counted bets at their last look instead of their first. The 70% limit is the best proven part |
 | 8:20 AM | Changed, 2.28, rules 10 | No picks above a 70% chance. When one sportsbook paid well for such a likely bet, it won 6 to 7 points less often than expected on past prices. Followed apart |
 | 8:17 AM | Test | Is 4% also better on games that played no part in it? Yes for points, rebounds and assists in November: +8.6% ± 5.3 against +1.3% ± 3.8. No for threes, steals and blocks |

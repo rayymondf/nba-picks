@@ -1429,6 +1429,19 @@ followed apart, and Results will show if the rule is wrong. The table counts a b
 - **All together, at the first look:** rules 10 +8.5% ± 1.8 on 4,772 bets, rules 9 +4.6% ± 1.2 on 9,441. With one bet per player and night +5.0% against +3.4%, a
   difference of 1.5 ± 1.7. **Do not expect +8%.**
 
+**Rules 10 on games nobody had looked at.** Of the 12 games on December 27, the last 6 were in no test yet. The rules were already fixed, so this was a real exam:
+
+| December 27, last 6 games | Bets | Won | Expected | Result |
+| --- | --- | --- | --- | --- |
+| **Rules 10** | 194 | 50.5% | 54.4% | **-0.9% ± 8.5** |
+| Rules 9 | 351 | 56.1% | 55.3% | +6.0% ± 5.5 |
+| Left out by rules 10: 2% to 4% | 221 | 56.6% | 53.9% | +8.9% ± 6.0 |
+| Left out by rules 10: above 70% | 21 | 85.7% | 78.4% | +14.1% ± 8.3 |
+| Blind, every price of 40% to 70% | 1,427 | 54.7% | 54.5% | -3.4% ± 1.0 |
+
+Here the old rules did better. Six games are far too few to say which is right, but it is no support for rules 10. Every new night gets the same exam, with
+the same program (`experiments/exam` in the project files), and the nights are added up. If rules 9 are still ahead on December 31, we go back to them.
+
 So only new games can decide. The rules stay as they are now, and every night from December 28 on is a real test.
 
 - **Nobody knows if Hard Rock pays the same in Ontario**, where it opened in July 2026. Raymond can see that in its app.
