@@ -11,6 +11,7 @@ const TEXTS = {
     "We expect to get back at least 3% more than you put in, and it still doesn't lose money when we are more careful.",
     "It wins at least 40% of the time.",
     "Our chance is within 12 points of the sportsbooks' chance. A bigger gap usually means there is news we missed.",
+    "Our chance for who wins his game is within 20 points of the sportsbooks' chance. If not, a key player may be out.",
     "It is not a game line, because we have not shown we can beat those yet.",
   ], "Passing makes it a pick. It does not make it a sure win."],
   checked: ["Prices checked", ["Every price this sportsbook has for these games: each player, stat, line, over and under. All of them go through the same rules each time prices are fetched. The list shows the best line for each player and stat."]],

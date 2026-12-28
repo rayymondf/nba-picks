@@ -9,7 +9,7 @@ from nba_picks.rating.picks import Pick
 from nba_picks.storage.database import Connection, stamp, transaction
 
 # Raise this whenever the model or the rules change, so records are never mixed.
-VERSION = "model 8, rules 4"
+VERSION = "model 8, rules 5"
 
 
 def log_picks(

@@ -804,6 +804,21 @@ With 5 to 12 extra minutes on the list, regulars were forecast 0.25 points too l
 repairs a difference between the live app and its own tests, and is not a new idea about basketball. The average
 chance to go over goes from 45.1% to 46.4% for points. Really it was 47.6%, so a small lean may remain.
 
+### What was left on December 28
+
+After version 2.15 still 88 of 97 different picks were unders. We looked where they come from.
+
+- **50 of them are one game, Cavaliers at Celtics.** We expect nearly everyone there below his season average. On the
+  five past stretches, players forecast about 18% under their season average scored 1.6% ± 1.2 more than we said, and in
+  the games forecast lowest 1.1% ± 1.0 less. So such forecasts were right on average, and we left them alone. If we
+  are wrong about this one game, all 50 lose together: they are close to one bet, not 50.
+- **The Warriors were a mistake.** We gave them 47% to win in Phoenix while sportsbooks had Phoenix by 9.5 points.
+  Draymond Green had been ruled out at 12:10 AM, but the league's report of the game before still said available, and we
+  trusted that. Fixed in version 2.16: an absence reported after 10 PM the evening before counts.
+- **How far apart are we normally?** On 2,867 games since October 2024, with everyone known, our margin and the
+  sportsbooks' spread differ by 2.8 points (standard deviation). The chance to win differs by more than 20 points in 1.6%
+  of games. A bigger gap overnight mostly means news, so those picks now wait. The forecast itself does not change.
+
 **How well did the score and the chance do on December 27?** 862 different bets, one night only:
 
 | | Said | Won |

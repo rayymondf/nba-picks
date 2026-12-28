@@ -257,6 +257,15 @@ def test_news_for_the_model(connection):
     assert later.doubted == set()
 
 
+@pytest.mark.parametrize(("since", "is_out"), [(8, True), (2, False)])
+def test_a_new_absence_beats_the_report_of_the_last_game(connection, since, is_out):
+    """At 8 hours, 11 PM the evening before, he was ruled out of the next game."""
+    news = {"status": "out", "official_status": "Available", "status_since": at(60 * since)}
+    database.save_injuries(connection, [injury().model_copy(update=news)], at(60 * since))
+    found = database.load_news(connection, date(2026, 12, 27), at(60 * 9))
+    assert found.out == ({"Jayson Tatum"} if is_out else set())
+
+
 def test_prices_during_a_game_are_not_saved(connection):
     extra = {"extra": True, "line": 30.5}
     database.save_poll(connection, Poll(quotes=[quote(**extra), quote()]), at(0))

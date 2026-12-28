@@ -292,6 +292,7 @@ def log_poll(
     )
 
 
+ABSENT = "'out', 'doubtful', 'suspension'"
 UNCERTAIN = "'questionable', 'day_to_day', 'day-to-day', 'game_time_decision'"
 
 
@@ -311,9 +312,14 @@ def load_news(connection: Connection, day: date, now: datetime) -> LatestNews:
         "AND polled_at > ?",
         [stamp(now - timedelta(hours=3))],
     ).fetchone()
+    # The league's report wins, but overnight it is still the one of the last game. A player who
+    # was ruled out since then really is out, although that old report calls him available.
+    evening = datetime.combine(day - timedelta(days=1), time(22), ZoneInfo("America/New_York"))
     out = connection.execute(
         "SELECT player FROM injury_history WHERE is_current "
-        "AND lower(coalesce(official_status, status)) IN ('out', 'doubtful', 'suspension')"
+        f"AND (lower(coalesce(official_status, status)) IN ({ABSENT}) "
+        f"OR (lower(status) IN ({ABSENT}) AND status_since >= ?))",
+        [stamp(evening)],
     ).fetchall()
     out += connection.execute(
         "SELECT player FROM lineup_history WHERE is_current AND game_date = ? "

@@ -16,7 +16,7 @@ from nba_picks.rating import judge as judging
 from nba_picks.rating.board import OPPOSITE, Board, read_board
 from nba_picks.rating.judge import STAT_OF, Bet, Factor, Judgment, judge
 from nba_picks.rating.picks import rate_board, rate_own, top_parlays, top_picks
-from nba_picks.rating.score import MIN_VALUE, Leg, Offer, rate, rate_parlay
+from nba_picks.rating.score import MAX_GAME_GAP, MIN_VALUE, Leg, Offer, rate, rate_parlay
 from nba_picks.rating.together import chance_together, link
 from nba_picks.stats.names import nickname
 from nba_picks.storage import database
@@ -294,6 +294,35 @@ def board_with(connection, forecast, prices):
     ]  # fmt: skip
     database.save_poll(connection, database.Poll(quotes=rows), NOW)
     return player, read_board(connection, forecast, NOW + timedelta(minutes=2))
+
+
+@pytest.mark.parametrize("apart", [False, True])
+def test_a_game_the_books_see_very_differently_holds_its_players_back(connection, forecast, apart):
+    game = forecast.schedule.row(0, named=True)
+    # A bet at even money when we also call it even, or one that nearly always wins.
+    home = (
+        -3000
+        if apart
+        else 100 * (1 - 2 * (forecast.home_wins_by_more_than(game["game_id"], 0) > 0.5))
+    )
+    rows = [
+        quote(
+            event_id="1", home_team=game["home_name"], away_team=game["away_name"], book="fanduel",
+            market=Market.MONEYLINE, side=side, player="", line=None, american=american,
+            seen_at=NOW, commence_time=NOW + timedelta(hours=3),
+        )
+        for side, american in ((Side.HOME, home), (Side.AWAY, -home))
+    ]  # fmt: skip
+    database.save_poll(connection, database.Poll(quotes=rows), NOW)
+    player, board = board_with(
+        connection, forecast,
+        [("betmgm", Side.OVER, 20.5, -110, None), ("betmgm", Side.UNDER, 20.5, -110, None)],
+    )  # fmt: skip
+    bet = Bet(player["game_id"], Market.POINTS, Side.OVER, 20.5, player["player_id"])
+    gap = board.offers[bet]["betmgm"].game_gap
+    assert (gap > MAX_GAME_GAP) == apart
+    problems = rate(Market.POINTS, judged(), offer(game_gap=gap)).broken
+    assert any("wait for the lineups" in problem for problem in problems) == apart
 
 
 def test_a_price_that_must_be_a_mistake_is_held_back(connection, forecast):

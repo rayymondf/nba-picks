@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, time, timedelta
 from functools import lru_cache
 from statistics import median
@@ -102,6 +102,15 @@ def read_board(
             source, region, event, player, datetime.fromisoformat(start), bool(main)
         )
     offers = {bet: _offers(prices, bet, now, trust.get(bet.market, usual)) for bet in list(prices)}
+    gaps = {}
+    for game in games.values():
+        winner = offers.get(Bet(game, Market.MONEYLINE, Side.HOME, None), {})
+        for chance in [offer.market_chance for offer in winner.values() if offer.market_chance]:
+            gaps[game] = abs(chance - forecast.home_wins_by_more_than(game, 0))
+    for bet, books in offers.items():
+        if bet.player_id and bet.game_id in gaps:
+            gap = gaps[bet.game_id]
+            offers[bet] = {book: replace(offer, game_gap=gap) for book, offer in books.items()}
     return Board(offers, origins, unmatched)
 
 

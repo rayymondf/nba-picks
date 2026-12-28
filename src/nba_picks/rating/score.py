@@ -20,6 +20,9 @@ MIN_CHANCE = 0.40
 MAX_AGE_MINUTES = 5.0
 MIN_BOOKS = 2
 MAX_MARKET_GAP = 0.12
+# With everyone known, our chance to win a game was further from the sportsbooks' in only 1.6% of
+# 2,867 games. So a bigger gap means that somebody is out and we have not heard it yet.
+MAX_GAME_GAP = 0.20
 # A price that would pay this much on average, if the other books are right, is almost always a
 # mistake in the feed or at the book. FanDuel once showed 76.0 for a bet others had at 1.2.
 MAX_PAYBACK = 1.25
@@ -49,6 +52,7 @@ class Offer:
     best_price: float | None = None  # the best of those prices
     market_chance: float | None = None  # the books' average chance without their margin
     trust: float = TRUST  # the share of our disagreement with them that proves right
+    game_gap: float = 0.0  # for a player's bet: how far apart we are on who wins his game
 
 
 @dataclass(frozen=True)
@@ -151,6 +155,11 @@ def _leg_problems(market: Market, judgment: Judgment, offer: Offer) -> list[str]
         if abs(ours - offer.market_chance) > MAX_MARKET_GAP:
             broken.append(
                 "more than 12 points from the sportsbooks' average, so we may be missing news"
+            )
+        if offer.game_gap > MAX_GAME_GAP:
+            broken.append(
+                "the sportsbooks expect a very different game, so a key player may be out: "
+                "wait for the lineups"
             )
         if offer.age_minutes is not None and offer.price * offer.market_chance > MAX_PAYBACK:
             broken.append(

@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 3:20 AM.
+Last updated: Monday, December 28, 2026, 3:32 AM.
 
 ## Where we are
 
@@ -16,10 +16,10 @@ Last updated: Monday, December 28, 2026, 3:20 AM.
 | --- | --- |
 | 1. Data | Works. Prices match FanDuel, DraftKings and theScore Bet in Ontario |
 | 2. Model | Model 8. Beats simple averages by 3% to 6%. Its player chances are within about 1 point of reality |
-| 3. Rating | Rules version 4. Every bet type in the free feed that a fair test was possible for |
+| 3. Rating | Rules version 5. Every bet type in the free feed that a fair test was possible for |
 | 4. Paper trading | Night 1 of 14 was with model 6. The count starts again with model 8, because it makes other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.15 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.16 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 33 days of past prices, bets that passed the rules returned +2.5% to +4.7%, with a margin of error
@@ -123,6 +123,9 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 3:32 AM | Bug, fixed, 2.16 | A player ruled out overnight still counted as playing, because the league's report of his last game called him available. Draymond Green for tonight |
+| 3:32 AM | New rule, 2.16 | A pick waits when we and the sportsbooks are more than 20 points apart on who wins that game. With everyone known that happened in 1.6% of 2,867 games, so somebody is probably missing |
+| 3:32 AM | Checked | 50 of the 97 picks for tonight are unders in Cavaliers at Celtics. On past games where we forecast far under the season averages, we were right on average. No fault found |
 | 3:20 AM | Bug, fixed, 2.15 | The live app counted deep reserves who were not in uniform, about one per team, so regulars got too few minutes and points. On 45 past days the cure is better on all five stretches, +0.16% ± 0.08 |
 | 3:20 AM | Result | The points fix of 2.14 was real but small: still 67 of 74 picks for December 28 were unders |
 | 2:28 AM | New, 2.14 | The app estimates who starts and weighs both outcomes until the team confirms its five. The bet shows the chance to start |

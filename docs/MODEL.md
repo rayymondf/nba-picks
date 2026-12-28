@@ -1,6 +1,6 @@
 # The model and the rating rules
 
-Model 8 and rules 4, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
+Model 8 and rules 5, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
 
 ## In short
 
@@ -146,6 +146,7 @@ influence the judgment of a bet.
 | Price | Under 5 minutes old, quoted by two or more books, and priced on both sides somewhere |
 | Player | Not questionable, doubtful or out; 15+ games; 15+ projected minutes; not the first game after 17 or more days out |
 | Too good to be true | Within 12 percentage points of the market, or held for a news check |
+| Different game | Within 20 percentage points of the market on who wins the game, or held until the lineups are known |
 | Price mistake | Pays at most 25% more than the other sportsbooks think fair. Not for prices you type, which may be a boost |
 | Fresh stats | Last night's games are included |
 | Kind of bet | Player bets only. Game lines are rated but held back |
