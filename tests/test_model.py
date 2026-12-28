@@ -290,6 +290,24 @@ def test_named_starters_replace_last_games(data):
     assert rows.filter(pl.col("starter")).group_by("team_id").len()["len"].to_list() == [5] * 6
 
 
+def test_reserves_who_were_not_in_uniform_lately_are_left_out(data):
+    box, _, schedule = data
+    day = START + timedelta(days=2 * DAYS)
+    slate = schedule.tail(3).with_columns(pl.col("game_id") + 10**6, game_date=pl.lit(day))
+    lately = schedule.filter((pl.col("home_id") == 1) | (pl.col("away_id") == 1))
+    lately = lately.sort("game_date").tail(tonight.UNIFORM_GAMES)["game_id"].to_list()
+    # The regular 11 and the reserve 18 both missed the last games, and nobody says why.
+    away = pl.col("game_id").is_in(lately) & pl.col("player_id").is_in([11, 18])
+    box = box.with_columns(
+        minutes=pl.when(away).then(0).when(pl.col("player_id") == 18).then(4).otherwise("minutes"),
+        reason=pl.when(away).then(pl.lit("NOT WITH TEAM")).otherwise("reason"),
+    )
+    for starters_named, expected in ((frozenset(), {11}), (frozenset({"player 18"}), {11, 18})):
+        news = tonight.News(known=True, starters=starters_named)
+        rows = tonight.expected_box(box, slate, day, news)
+        assert set(rows["player_id"]) & {11, 18} == expected
+
+
 def test_chances_to_start_follow_earlier_fives(data):
     box, _, schedule = data
     day = START + timedelta(days=2 * DAYS)

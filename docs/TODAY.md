@@ -11,7 +11,7 @@ weakest stat, assists. The reasons are in `PLAN.md`.
 | Track | Job | Finished when | State |
 | --- | --- | --- | --- |
 | **A. Starting five** | Estimate each player's chance to start, and weigh both outcomes until the team confirms | Built, tested and installed before 6 PM | Done, version 2.14 |
-| **G. Lean to unders** | Find out why nearly all picks were unders, and cure it | It wins on past seasons by 3 margins of error | Done, version 2.14 |
+| **G. Lean to unders** | Find out why nearly all picks were unders, and cure it | The picks are no longer nearly all unders | Two causes cured, versions 2.14 and 2.15. Checking the new picks |
 | **B. Assists** | Who passes when the usual passer is out, and how his teammates shoot | It wins on past seasons by 3 margins of error, or is dropped | Now |
 | **C. Early or late picks** | Count picks made with a wrong, a right and a confirmed five | It is in the nightly report | First night counted, not enough yet |
 | **D. The live app** | After 7:30 AM, forecast December 27 again from the full stats and compare with what the app said that evening | Every gap is explained or fixed | Waits for the stats |
@@ -32,7 +32,7 @@ Tracks run at the same time. Within a track, one job at a time.
 
 ## Done today
 
-- Why the app liked unders: found and cured for points and sums with points.
+- Too many unders: two causes found and cured. One in the shape of points, one in who counts as available.
 - Starting-five estimate built. Bets show the chance to start.
 - Research: how sportsbooks make their lines. Not public, but much like ours, with faster news.
 - Repairing minutes afterwards: four ways tested, no real gain, dropped.

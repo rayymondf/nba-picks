@@ -781,6 +781,29 @@ go over is now within 0.3 points of reality at every line.
 **Built in version 2.14.** What it does not cure: unders on players expected to play under 15 minutes won about 2 points
 of chance less often than we said. Those bets already fail the rule on few minutes.
 
+### A second cause, only in the live app
+
+After version 2.14, 67 of 74 different picks were still unders. So the first cause was not the main one.
+
+Past tests know who was in uniform. The live app has to guess, and it counted everyone from the last three weeks who
+was not reported out. Players sent to the second team are often not reported, so Boston had 17 available players. The
+model then takes minutes and shots away from the regulars. We repeated 45 past days with the list the live app would
+have made, 3,711 player games on five stretches:
+
+| Who counts as available | Players per team | Points forecast, players over 15 minutes | Compared with the live list |
+| --- | --- | --- | --- |
+| The live list, as it was | 14.1 | 13.15 | |
+| **Without reserves who were not in uniform for the last 3 games** | 13.2 | 13.34 | **+0.16% ± 0.08, better on all five stretches** |
+| The same, last game only | 12.8 | 13.41 | +0.16% ± 0.09 |
+| The 13 with the most minutes | 12.7 | 13.27 | +0.12% ± 0.03 |
+| Who was really in uniform | 12.8 | 13.40 | +0.22% ± 0.07 |
+| What really happened | | 13.38 | |
+
+With 5 to 12 extra minutes on the list, regulars were forecast 0.25 points too low, and with more than 25 minutes
+1.1 points. **Built in version 2.15.** The gain is 2 margins of error, less than our usual 3. We took it because it
+repairs a difference between the live app and its own tests, and is not a new idea about basketball. The average
+chance to go over goes from 45.1% to 46.4% for points. Really it was 47.6%, so a small lean may remain.
+
 **How well did the score and the chance do on December 27?** 862 different bets, one night only:
 
 | | Said | Won |

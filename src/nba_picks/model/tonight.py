@@ -18,7 +18,7 @@ from nba_picks.model import factors, players, starters
 from nba_picks.model import games as game_model
 from nba_picks.model import recipe as recipes
 from nba_picks.model.deflections import recent_deflections
-from nba_picks.model.features import ALL_STATS, Features, build
+from nba_picks.model.features import ALL_STATS, AVAILABLE, Features, build
 from nba_picks.model.history import Floats
 from nba_picks.model.recipe import Recipe
 from nba_picks.stats import details, early, matchups, tables
@@ -26,6 +26,8 @@ from nba_picks.stats.names import plain_name
 
 log = logging.getLogger(__name__)
 ROSTER_DAYS = 21
+UNIFORM_GAMES = 3  # a reserve who was in uniform for none of these is not expected tonight
+REGULAR_MINUTES = 10  # but someone who usually plays this much may be back
 
 
 @dataclass(frozen=True)
@@ -137,6 +139,22 @@ def _train(rows: pl.DataFrame, games: pl.DataFrame, recipe: Recipe) -> Models:
     )
 
 
+def expected_in_uniform(past: pl.DataFrame) -> list[int]:
+    """Regulars, and the reserves who were on their team's list lately.
+
+    A team has more players under contract than it may put in uniform, and the injury feed
+    does not say who is with the second team. Counting them all takes minutes and shots from
+    the regulars, so everyone was forecast too low.
+    """
+    games = past.select("team_id", "game_id", "game_date").unique().sort("game_date", "game_id")
+    latest = games.group_by("team_id").tail(UNIFORM_GAMES)
+    listed = past.filter(AVAILABLE).join(latest, on=["team_id", "game_id"], how="semi")
+    usual = past.filter(pl.col("minutes") > 0).group_by("player_id").agg(pl.col("minutes").mean())
+    regulars = usual.filter(pl.col("minutes") >= REGULAR_MINUTES)
+    players: list[int] = pl.concat([listed["player_id"], regulars["player_id"]]).unique().to_list()
+    return players
+
+
 def expected_box(box: pl.DataFrame, schedule: pl.DataFrame, day: date, news: News) -> pl.DataFrame:
     """Empty box scores for the day's games, listing everyone who may play.
 
@@ -164,6 +182,10 @@ def expected_box(box: pl.DataFrame, schedule: pl.DataFrame, day: date, news: New
         .with_columns(plain=pl.col("player_name").map_elements(plain_name, return_dtype=pl.String))
         .filter(pl.col("plain").is_in(list(news.out)).not_())
         .filter(pl.lit(news.known) | (pl.col("game_date") == pl.col("last_game")))
+        .filter(
+            pl.col("player_id").is_in(expected_in_uniform(past))
+            | pl.col("plain").is_in(list(news.starters))
+        )
         .select("player_id", "player_name", "position", "team_id", "plain", "starter", "minutes")
     )
     listed = roster.filter(pl.col("plain").is_in(list(news.starters)))

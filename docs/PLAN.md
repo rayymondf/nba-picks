@@ -8,18 +8,18 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 2:28 AM.
+Last updated: Monday, December 28, 2026, 3:20 AM.
 
 ## Where we are
 
 | Phase | State |
 | --- | --- |
 | 1. Data | Works. Prices match FanDuel, DraftKings and theScore Bet in Ontario |
-| 2. Model | Model 7. Beats simple averages by 3% to 6%. Its player chances are within about 1 point of reality |
+| 2. Model | Model 8. Beats simple averages by 3% to 6%. Its player chances are within about 1 point of reality |
 | 3. Rating | Rules version 4. Every bet type in the free feed that a fair test was possible for |
-| 4. Paper trading | Night 1 of 14 was with model 6. The count starts again with model 7, because it makes other picks. **No proof yet that picks make money** |
+| 4. Paper trading | Night 1 of 14 was with model 6. The count starts again with model 8, because it makes other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.14 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.15 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 33 days of past prices, bets that passed the rules returned +2.5% to +4.7%, with a margin of error
@@ -42,7 +42,7 @@ measuring 6,750 past lines. The numbers are in `EXPERIMENTS.md`, "Where the spor
 
 | Day | Work | Games that night |
 | --- | --- | --- |
-| Mon, Dec 28 | Starting-five estimate and the cure for the lean to unders: done, version 2.14. Test assists on past seasons. Compare last night's live forecasts with the full stats | 4 |
+| Mon, Dec 28 | Starting-five estimate and two causes of too many unders: done, versions 2.14 and 2.15. Test assists on past seasons. Compare last night's live forecasts with the full stats | 4 |
 | Tue, Dec 29 | Test the winners once more on games kept apart. Install before the evening | 9 |
 | Wed, Dec 30 | Leave the model alone. Repair only faults. Prepare the review | 6 |
 | Thu, Dec 31 | Review: go on, change direction, or stop | |
@@ -67,6 +67,7 @@ Most important first. Jobs move from here to `TODAY.md`.
 | Assists | The clearest gap for one stat. Ideas: who passes when the usual passer is out, and how his teammates shoot |
 | When to bet | Count picks made before and after the five is confirmed, every night. If early picks keep doing worse, the app says so or waits |
 | What the live app loses | December 27 was worse than the past nights. That can be luck, or something past tests cannot show |
+| Count unders and overs every night | Both causes found so far were real, but we don't know yet if that is all of it |
 | Go through every screen as a new user | It must be clear without explanations |
 | Bring the three shared documents up to the newest version | They describe 2.9 |
 
@@ -122,6 +123,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 3:20 AM | Bug, fixed, 2.15 | The live app counted deep reserves who were not in uniform, about one per team, so regulars got too few minutes and points. On 45 past days the cure is better on all five stretches, +0.16% ± 0.08 |
+| 3:20 AM | Result | The points fix of 2.14 was real but small: still 67 of 74 picks for December 28 were unders |
 | 2:28 AM | New, 2.14 | The app estimates who starts and weighs both outcomes until the team confirms its five. The bet shows the chance to start |
 | 2:28 AM | Bug, fixed | The app leaned to unders for points: 75 of the first 83 different picks for December 28. The shape around our forecast was wrong. Better on all five past stretches, +0.074% ± 0.021 |
 | 2:28 AM | Bug, fixed | After an update, bets already picked by the old version kept the old numbers in the record |

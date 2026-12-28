@@ -1,6 +1,6 @@
 # The model and the rating rules
 
-Model 7 and rules 4, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
+Model 8 and rules 4, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
 
 ## In short
 
@@ -49,6 +49,8 @@ Teams name their starting five about half an hour before the game. Until then th
   position, and who is missing.
 - **The price feed's expected five** has the same say as our estimate, when it lists one.
 - **Both outcomes count.** The forecast is made twice, as a starter and from the bench, and weighed by that chance.
+- **Deep reserves are left out** when they were not in uniform for any of the team's last three games. Anyone who
+  usually plays 10 minutes or more stays, because he may be back.
 - **Once the five is confirmed**, only the real role counts. Until then the bet shows the chance to start.
 
 ## Architecture
