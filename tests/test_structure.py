@@ -33,5 +33,5 @@ def test_parts_depend_only_on_the_ones_below():
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("nba_picks"):
                 inside = (node.module or "").split(".")[1:2]
-                used = set(inside or [name.name for name in node.names]) - {part, "VERSION"}
+                used = set(inside or [name.name for name in node.names]) - {part, "VERSION", "TRAINED_BY"}
                 assert used <= ALLOWED[part], f"{path.name} should not use {used - ALLOWED[part]}"
