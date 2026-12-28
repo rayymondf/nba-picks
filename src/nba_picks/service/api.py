@@ -2,6 +2,7 @@
 
 import logging
 import mimetypes
+from collections import Counter
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager, contextmanager
 from dataclasses import asdict
@@ -159,11 +160,20 @@ def show(pick: Pick, now: datetime, made_at: datetime) -> dict[str, Any]:
     }
 
 
-def newest(snapshot: Snapshot, count: int = 40) -> list[dict[str, Any]]:
-    """The picks that can be bet on now, the latest found first."""
+def newest(snapshot: Snapshot, count: int = 10) -> list[dict[str, Any]]:
+    """Picks that can be bet on now, the latest found first, up to `count` a sportsbook."""
     here = {place(pick): pick for picks in snapshot.rated.values() for pick in reversed(picks)
             if pick.rating.recommended and place(pick) in snapshot.found}  # fmt: skip
-    latest = sorted(here, key=lambda each: snapshot.found[each], reverse=True)[:count]
+    ordered = sorted(
+        here, key=lambda each: (snapshot.found[each], here[each].rating.score), reverse=True
+    )
+    # Many are found at the same moment. One sportsbook must not push out the picks of another.
+    shown: Counter[str] = Counter()
+    latest = []
+    for each in ordered:
+        shown[here[each].offer.book] += 1
+        if shown[here[each].offer.book] <= count:
+            latest.append(each)
     return [
         {
             "book": here[each].offer.book,

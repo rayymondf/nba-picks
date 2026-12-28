@@ -121,15 +121,17 @@ function tellMe() {
       : "On past prices, half of the good ones were gone after 20 minutes. Keep this page open, also behind other windows. Only for the betting apps chosen above."));
 }
 
+const LISTED = 10; // the most picks the app sends for one sportsbook
 let told = 0; // the time of the latest pick you were told about
 function tell(first) {
   const fresh = status.newest.filter((pick) => new Date(pick.found_at) > told && settings.books.includes(pick.book));
   told = Math.max(told, ...status.newest.map((pick) => new Date(pick.found_at)));
   if (first || !fresh.length || !settings.tell || !canTell || Notification.permission !== "granted") return;
   const name = (key) => status.books.find((book) => book.key === key).name;
+  const more = settings.books.some((key) => fresh.filter((pick) => pick.book === key).length >= LISTED) ? "+" : "";
   const lines = fresh.slice(0, 4).map((pick) => `${pick.label}, ${odds(pick.price)} at ${name(pick.book)}`);
-  if (fresh.length > 4) lines.push(`and ${fresh.length - 4} more`);
-  const message = new Notification(fresh.length === 1 ? "New pick" : `${fresh.length} new picks`, { body: lines.join("\n"), icon: "icon.svg", tag: "picks" });
+  if (fresh.length > 4) lines.push(`and ${fresh.length - 4}${more} more`);
+  const message = new Notification(fresh.length === 1 ? "New pick" : `${fresh.length}${more} new picks`, { body: lines.join("\n"), icon: "icon.svg", tag: "picks" });
   message.onclick = () => { focus(); location.hash = "picks"; message.close(); };
 }
 

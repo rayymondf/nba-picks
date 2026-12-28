@@ -272,6 +272,9 @@ class Crawler:
         self.open(screen)
         for at in range(len(self.controls())):
             now = self.controls()
+            if at >= len(now):  # fewer than before, or the screen is still being drawn
+                self.page.wait_for_timeout(600)
+                now = self.controls()
             if at >= len(now):
                 break
             self.press(now[at])
@@ -295,6 +298,9 @@ class Crawler:
                 slider = sliders.nth(at)
                 label = slider.get_attribute("aria-label")
                 self.doing = f"{screen}, moving “{label}” with {key}"
+                # A dragged line has another chance than the bet it started from.
+                if label == "Drag the line":
+                    self.page.evaluate("window.moved = true")
                 slider.press(key)
                 self.check()
                 self.agree() if screen == "picks" else None

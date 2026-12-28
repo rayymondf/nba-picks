@@ -39,11 +39,19 @@ export function help(term) {
     lines.length > 2 ? h("ul", {}, lines.map((line) => h("li", {}, line))) : lines.map((line) => h("p", {}, line)), end && h("p", {}, end));
   const show = () => {
     if (tip.matches(":popover-open")) return;
+    tip.classList.remove("wide");
     tip.showPopover();
-    const at = mark.getBoundingClientRect(), box = tip.getBoundingClientRect();
-    const below = at.bottom + box.height + 8 < innerHeight || at.top < box.height + 8;
-    tip.style.left = `${Math.max(8, Math.min(innerWidth - box.width - 8, at.left + at.width / 2 - box.width / 2))}px`;
-    tip.style.top = `${Math.max(8, Math.min(innerHeight - box.height - 8, below ? at.bottom : at.top - box.height))}px`;
+    const at = mark.getBoundingClientRect(), room = Math.max(at.top, innerHeight - at.bottom) - 8;
+    const size = () => tip.getBoundingClientRect();
+    if (size().height > room) tip.classList.add("wide"); // too tall to stand above or below the "?"
+    let left = at.left + at.width / 2 - size().width / 2, top = at.bottom + size().height + 8 < innerHeight ? at.bottom : at.top - size().height;
+    if (size().height > room) { // still too tall, so it stands beside the "?", or over it on a phone
+      tip.classList.remove("wide");
+      left = at.right + size().width + 8 < innerWidth ? at.right : at.left - size().width;
+      top = at.top - size().height / 2;
+    }
+    tip.style.left = `${Math.max(8, Math.min(innerWidth - size().width - 8, left))}px`;
+    tip.style.top = `${Math.max(8, Math.min(innerHeight - size().height - 8, top))}px`;
   };
   const hide = () => tip.isConnected && tip.matches(":popover-open") && tip.hidePopover();
   const mark = h("button", { type: "button", class: "help", "aria-label": `What does “${title}” mean?`,

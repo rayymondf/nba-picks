@@ -8,6 +8,7 @@ import { KINDS, STATS, ago, api, button, capital, chips, dayName, dot, fill, gra
 const wide = matchMedia("(min-width: 1100px)");
 const roomy = matchMedia("(min-width: 840px)");
 const LOWEST = -0.1;
+const LIKELIEST = 0.7; // the rule MAX_CHANCE in rating/score.py
 let everything = false; // also bets that break a rule, until the app is opened again
 let everyLine = false; // not only the best line of each player and stat
 const AT_ONCE = 60;
@@ -117,9 +118,15 @@ export async function picksScreen(status, games) {
     button("tonal", "Show bets that break a rule", () => showEverything(true)));
   }
 
+  // The slider ends where there is nothing left to show: no pick is more likely than the rule allows.
+  const likeliest = () => (everything ? 0.9 : LIKELIEST - 0.05);
+  const leastChance = h("div", {});
+  const drawChance = () => fill(leastChance, slider({ label: "Chance of winning, at least", about: help("chance"), min: 0, max: likeliest(), step: 0.05,
+    value: Math.min(settings.minChance, likeliest()), show: (value) => percent(value), change: change("minChance") }));
+
   function show(count = AT_ONCE) {
     const wanted = page.bets.filter((pick) =>
-      pick.chance >= settings.minChance && (pick.rating.realistic === null ? settings.minReturn <= LOWEST : realistic(pick) >= settings.minReturn)
+      pick.chance >= Math.min(settings.minChance, likeliest()) && (pick.rating.realistic === null ? settings.minReturn <= LOWEST : realistic(pick) >= settings.minReturn)
       && (!settings.stats.length || settings.stats.includes(kindOf(pick.market)))
       && (everything || pick.rating.recommended))
       .sort((a, b) => SORTS[settings.sort].by(b) - SORTS[settings.sort].by(a));
@@ -140,6 +147,7 @@ export async function picksScreen(status, games) {
   const more = h("div", { class: "row" });
   function showEverything(on) {
     everything = on;
+    drawChance();
     fill(only, toggle("Only bets that pass every rule", !everything, (value) => showEverything(!value)),
       toggle("Every line, not only the best for each player and stat", everyLine, (value) => { everyLine = value; dispatchEvent(new Event("redraw")); }));
     show();
@@ -160,7 +168,7 @@ export async function picksScreen(status, games) {
     segments("Sportsbook", shown, book.key, (key) => { saveSettings({ book: key }); dispatchEvent(new Event("redraw")); }),
     h("details", { class: "more-filters", open: roomy.matches }, h("summary", {}, "Filters"), h("div", {},
       h("div", { class: "filter-grid" },
-      slider({ label: "Chance of winning, at least", about: help("chance"), min: 0, max: 0.9, step: 0.05, value: settings.minChance, show: (value) => percent(value), change: change("minChance") }),
+      leastChance,
       slider({ label: "Realistic return, at least", about: help("realistic"), min: LOWEST, max: 0.1, step: 0.01, value: settings.minReturn, show: (value) => `${signed(value, 0)}%`, change: change("minReturn") })),
     stats,
     h("div", { class: "row wrap" },

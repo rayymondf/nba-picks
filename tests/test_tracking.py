@@ -1,3 +1,4 @@
+from collections import Counter
 from dataclasses import asdict, replace
 from datetime import UTC, date, datetime, timedelta
 
@@ -16,14 +17,14 @@ from nba_picks.rating.board import read_board
 from nba_picks.rating.judge import Bet, Factor, Judgment
 from nba_picks.rating.picks import Pick, rate_board
 from nba_picks.rating.score import Offer, rate
-from nba_picks.service.api import create_app
+from nba_picks.service.api import create_app, newest
 from nba_picks.service.explore import Jobs
 from nba_picks.service.live import Live, Snapshot
 from nba_picks.service.phone import Phone
 from nba_picks.storage import database
 from nba_picks.tracking.forecasts import grade_forecasts, log_forecasts, morning
 from nba_picks.tracking.grade import closing, grade, settle
-from nba_picks.tracking.log import found, log_picks
+from nba_picks.tracking.log import found, log_picks, place
 from nba_picks.tracking.record import (
     best_of_each,
     distinct,
@@ -413,6 +414,28 @@ def test_new_picks_carry_the_time_they_were_found(connection, forecast, folder):
     assert all(datetime.fromisoformat(each["found_at"]) == NOW for each in latest)
     [bet] = web.get("/api/board/fanduel").json()["bets"]
     assert datetime.fromisoformat(bet["found_at"]) == NOW
+
+
+def test_one_sportsbook_cannot_push_out_the_new_picks_of_another(connection, forecast, folder):
+    offer_star(connection, forecast)
+    board = read_board(connection, forecast, NOW)
+    [pick, *_] = rate_board(forecast, board)["fanduel"]
+    passing = replace(pick.rating, broken=[])
+    many = [
+        replace(
+            pick,
+            label=f"player {number}",
+            bet=replace(pick.bet, player_id=number),
+            offer=replace(pick.offer, book="draftkings"),
+            rating=replace(passing, score=number),
+        )
+        for number in range(60)
+    ]
+    rated = {"draftkings": many, "fanduel": [replace(pick, rating=passing)]}
+    since = {place(each): NOW for picks in rated.values() for each in picks}
+    latest = newest(Snapshot(NOW, forecast, board, rated, since))
+    assert Counter(each["book"] for each in latest) == {"draftkings": 10, "fanduel": 1}
+    assert "player 59" in [each["label"] for each in latest]  # the best of them come first
 
 
 def test_every_sportsbook_can_be_chosen_at_once(client):

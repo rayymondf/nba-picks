@@ -1,5 +1,6 @@
 """The "?" texts must say what the rules really are."""
 
+import inspect
 import re
 from pathlib import Path
 
@@ -8,6 +9,7 @@ from nba_picks.model.factors import GROUPS
 from nba_picks.rating import score
 from nba_picks.rating.judge import GAME_FACTORS, LONG_ABSENCE, MIN_GAMES, MIN_MINUTES
 from nba_picks.rating.picks import LINES_APART
+from nba_picks.service.api import newest
 
 WEB = Path(nba_picks.service.__file__).parent / "web"
 HELP = (WEB / "help.js").read_text(encoding="utf-8")
@@ -42,6 +44,14 @@ def test_the_rules_are_the_real_ones():
     assert f"{score.OUR_SAY:.0%} of the way" in text("chance")
     assert f"up to {LINES_APART:.0f} away" in text("chance")
     assert f"at least {score.MIN_RETURN:.0%}" in text("worth")
+
+
+def test_the_screens_use_the_real_limits():
+    picks = (WEB / "picks.js").read_text(encoding="utf-8")
+    assert f"const LIKELIEST = {score.MAX_CHANCE};" in picks
+    assert f"const WITHIN = {score.PICK_WITHIN.total_seconds() / 3600:.0f} * 3600 * 1000;" in picks
+    default = inspect.signature(newest).parameters["count"].default
+    assert f"const LISTED = {default};" in (WEB / "app.js").read_text(encoding="utf-8")
 
 
 def test_the_score_adds_up():
