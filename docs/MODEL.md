@@ -96,7 +96,7 @@ It is not used for picks. The tests are in `EXPERIMENTS.md`.
 | --- | --- |
 | Better than simple averages? | Yes, by 5.9% for points, 4.6% for rebounds, 5.6% for assists and 3.1% for threes on 2025-26 |
 | Are its chances honest? | Yes. When it says 55%, it happens about 55% of the time. The largest gap is 1.0 point |
-| Better than sportsbooks? | Even with their opening prices, slightly worse than their closing prices |
+| Better than sportsbooks? | Not yet. Even with their opening prices when we already know who plays, and slightly worse than their closing prices |
 | Does it make money? | **Not proven.** Past bets that passed the rules returned +2.5% to +4.7%, which could still be luck |
 
 It knows something the prices do not, but less than it believes. That is why the app shows two

@@ -8,6 +8,7 @@ import { KINDS, STATS, api, button, capital, chips, dayName, dot, fill, grade, h
 const wide = matchMedia("(min-width: 1100px)");
 const roomy = matchMedia("(min-width: 840px)");
 const LOWEST = -0.1;
+let everything = false; // also bets that break a rule, until the app is opened again
 const keyOf = (pick) => [pick.game_id, pick.market, pick.player_id].join("|");
 // What a bet has really been worth: our edge, cut to the share that proved right before.
 const realistic = (pick) => pick.rating.realistic ?? -1;
@@ -69,7 +70,7 @@ export async function picksScreen(status, games) {
         ring(pick.chance, 1 / pick.price)),
       lately(pick),
       h("span", { class: "pick-foot" }, h("span", { class: "odds" }, odds(pick.price)),
-        h("span", { class: realistic(pick) > 0 ? "return up" : "return" }, pick.rating.realistic === null ? "Price can't be checked" : `${signed(realistic(pick))}% realistic return`)),
+        h("span", { class: realistic(pick) > 0 && pick.rating.recommended ? "return up" : "return" }, pick.rating.realistic === null ? "Price can't be checked" : `${signed(realistic(pick))}% realistic return`)),
       !pick.rating.recommended && broken.length > 0 && h("span", { class: "why-not" }, icon("warning"),
         h("span", {}, capital(broken[0]), broken.length > 1 && `, and ${broken.length - 1} more`)));
     node.pick = pick;
@@ -97,11 +98,21 @@ export async function picksScreen(status, games) {
         : "A parlay needs at least two bets above that pass every rule, from different games.")]);
   }
 
+  function nothing() {
+    const why = (title, text, ...more) => h("div", { class: "empty" }, h("h3", {}, title), h("p", {}, text), ...more);
+    if (!page.rated) return why("No prices yet", `${book.name} usually puts player lines up on game day.`);
+    if (passing || everything) return why("Nothing matches these settings", "Move the sliders left, or choose more kinds of bet.");
+    return why("No picks right now", status.stats_days_behind
+      ? "The app waits for last night's stats, so that it doesn't judge players on old numbers. Picks come back by themselves."
+      : `None of the ${page.rated.toLocaleString("en-CA")} prices at ${book.name} passes every rule. They are checked again with every new price.`,
+    button("tonal", "Show bets that break a rule", () => showEverything(true)));
+  }
+
   function show() {
     const wanted = page.bets.filter((pick) =>
       pick.chance >= settings.minChance && (pick.rating.realistic === null ? settings.minReturn <= LOWEST : realistic(pick) >= settings.minReturn)
       && (!settings.stats.length || settings.stats.includes(kindOf(pick.market)))
-      && (!settings.passing || !passing || pick.rating.recommended))
+      && (everything || pick.rating.recommended))
       .sort((a, b) => SORTS[settings.sort].by(b) - SORTS[settings.sort].by(a));
     const visible = wanted.slice(0, 60);
     cards = visible.map(card);
@@ -109,11 +120,16 @@ export async function picksScreen(status, games) {
     waiting = setTimeout(() => showParlays(visible), 200); // once a slider stops moving
     fill(heading, h("h2", {}, `${wanted.length} ${wanted.length === 1 ? "bet" : "bets"}`),
       h("p", { class: "quiet" }, h("span", { class: "counted" }, `${page.rated.toLocaleString("en-CA")} prices checked at ${book.name}`, help("checked")), h("span", { class: "counted" }, `${passing} ${passing === 1 ? "bet passes" : "bets pass"} every rule`, help("rules"))));
-    fill(list, cards.length ? cards : h("div", { class: "empty" }, h("h3", {}, page.rated ? "Nothing matches these settings" : "No prices yet"),
-      h("p", {}, page.rated ? "Move the sliders left, or allow bets that break a rule." : `${book.name} usually puts player lines up on game day.`)));
+    fill(list, cards.length ? cards : nothing());
     const open = cards.find((each) => keyOf(each.pick) === settings.open) || cards[0];
     if (open) select(open.pick, open, false);
     else fill(pane, h("p", { class: "quiet" }, "Choose a bet to see why it is rated the way it is."));
+  }
+  const only = h("div", {});
+  function showEverything(on) {
+    everything = on;
+    fill(only, toggle("Only bets that pass every rule", !everything, (value) => showEverything(!value)));
+    show();
   }
   const change = (key) => (value) => { saveSettings({ [key]: value }); show(); };
 
@@ -136,7 +152,7 @@ export async function picksScreen(status, games) {
     stats,
     h("div", { class: "row wrap" },
       segments("Sort by", Object.entries(SORTS).map(([key, sort]) => ({ key, name: sort.name })), settings.sort, change("sort")),
-      passing > 0 && toggle("Only bets that pass every rule", settings.passing, change("passing"))))));
+      only))));
 
   const parlay = (each) => {
     const price = each.legs.reduce((total, leg) => total * leg.price, 1);
@@ -148,7 +164,7 @@ export async function picksScreen(status, games) {
         button("tonal", "Use it", () => each.legs.forEach(add), "add")));
   };
 
-  show();
+  showEverything(everything);
   return { title: "Today's bets", subtitle: dayName(page.day), content: h("div", { class: "two-pane" },
     h("div", { class: "stack" }, filters,
       !book.ontario_price && notice("plain", "info", `${book.name}'s prices here may come from outside Ontario. Check the price in your app before you use it.`),

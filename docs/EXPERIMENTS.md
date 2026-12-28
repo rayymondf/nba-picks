@@ -690,8 +690,10 @@ spots, never to make a forecast.
 | Last price, rebounds | 0.6813 | 0.6855 | -0.0042 ± 0.0027 |
 | Last price, assists | 0.6911 | 0.6833 | +0.0078 ± 0.0025 |
 
-- **We know something the first prices do not.** Mixing 35% of our chance into the first price improves it by
-  0.0030 ± 0.0007, and the last price by 0.0013 ± 0.0006. So our forecasts are worth most early in the day.
+- **We know something the last prices do not.** Mixing 35% of our chance into them improves them by
+  0.0013 ± 0.0006.
+- **The comparison with the first prices flatters us.** Our past forecasts knew who really played and who started.
+  Nobody knew that when the first prices came out. So it does not prove that betting early is better.
 - **Much of the disagreement is about minutes.** When a book is lower than us on a player's points, it is lower on
   his rebounds and assists too (correlations 0.48 to 0.64). About a third of that shared difference comes true in his
   real minutes (0.34 ± 0.07).
@@ -700,6 +702,39 @@ spots, never to make a forecast.
   who had just lost a bigger role 6.1% ± 2.7 more.
 - **Assists are a weak spot of their own.** There the book's difference from us comes true in full (0.99 ± 0.14),
   against 0.61 ± 0.13 for points and 0.17 ± 0.15 for rebounds.
+
+### Can the minutes be repaired afterwards?
+
+Tested on five stretches of games since January 2025, 14,952 player games, without any prices. Bench players who had
+just lost a bigger role really played 4.9% ± 1.0 more than we said, and scored 7.5% ± 2.3 more.
+
+| Correction, learned on the other four stretches | Fewer mistakes |
+| --- | --- |
+| Bench players: usual minutes lately against minutes from the bench | +0.009% ± 0.017 |
+| Starters: the same | +0.015% ± 0.008 |
+| Minutes in the last game | -0.005% ± 0.011 |
+| Minutes this season | +0.007% ± 0.006 |
+
+**Dropped.** The miss is real, but correcting it gains almost nothing, because these games are few and very uneven.
+
+## Not knowing the starting five (2026-12-28)
+
+All tests above know who really started. The app often does not: teams confirm their five about half an hour before the
+game. So we forecast 3,783 player games on 49 past days, spread over five stretches, as the app would have to do it
+with only the injuries known.
+
+| How the five were chosen | Wrong starters per team | Compared with knowing the five |
+| --- | --- | --- |
+| Whoever started his last game (what the app does without a list) | 0.43 to 0.49 | -0.35% ± 0.16 |
+| Our estimate: recent starts, minutes, position, who is missing | 0.36 to 0.39 | -0.04% ± 0.13 |
+| Both outcomes, weighed by each player's chance to start | | -0.01% ± 0.12 |
+
+- Weighing both outcomes beats the present way by **+0.34% ± 0.11**, better in 4 of 5 stretches. That is far more than any
+  other idea tested tonight.
+- The price feed lists an expected five during the day. On December 27 it had 0.88 wrong per team seven hours before
+  the five was confirmed, 0.54 at four hours and 0.42 at one hour. Only one night, 24 teams.
+- That night, picks made while the expected five was wrong won 52.8% of 653, against 57.4% of 896 when it was right.
+  Counted by game, the difference is 5 points ± 7. That is no proof yet, so it is counted again every night.
 
 ## What other projects do
 
@@ -721,7 +756,7 @@ Checked on 2026-12-28, projects and papers that compare themselves with real pri
 
 | Source | What it found | What it means for us |
 | --- | --- | --- |
-| [ashur-ad/nba-props-model](https://github.com/ashur-ad/nba-props-model) | 120,500 lines at 9 books. The last price beats its model clearly (Brier score 0.247 against 0.256), and the model deserves a weight of 7% next to it | Our best weight at the last price was 36% ± 11, but nothing for assists. We are ahead of the public projects, and still not ahead of the last price |
+| [ashur-ad/nba-props-model](https://github.com/ashur-ad/nba-props-model) | 120,500 lines at 9 books. The last price beats its model clearly (Brier score 0.247 against 0.256), and the model deserves a weight of 7% next to it | Our best weight at the last price was 36% ± 11, but nothing for assists. That is more than these projects report for theirs, on other lines and dates. We are still not ahead of the last price |
 | [Syrreall/nba-model](https://github.com/Syrreall/nba-model) | The model adds nothing to the last price of game winners. Betting its edges lost 0.6% | Game lines stay out of the picks |
 | [justintosu/linelab](https://github.com/justintosu/linelab) | Teammates take 20% of an absent player's minutes, which made minutes 2% better | We already learn this from the data |
 | [chmoses98/nba-edge-finder](https://github.com/chmoses98/nba-edge-finder/pull/4) | An apparent edge was moved lines of one bet, counted as many | We count each player once a night |

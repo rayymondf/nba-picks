@@ -1,4 +1,4 @@
 """NBA betting pick analysis."""
 
-VERSION = "2.11"  # shown in Settings and the log
+VERSION = "2.12"  # shown in Settings and the log
 TRAINED_BY = "2.7"  # raise it when the model changes, so that saved models are trained again

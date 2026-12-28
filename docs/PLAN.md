@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 1:50 AM.
+Last updated: Monday, December 28, 2026, 2:15 AM.
 
 ## Where we are
 
@@ -19,7 +19,7 @@ Last updated: Monday, December 28, 2026, 1:50 AM.
 | 3. Rating | Rules version 4. Every bet type in the free feed that a fair test was possible for |
 | 4. Paper trading | Night 1 of 14, 84 of 300 players on the present version. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.11 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.12 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 33 days of past prices, bets that passed the rules returned +2.5% to +4.7%, with a margin of error
@@ -34,13 +34,15 @@ measuring 6,750 past lines. The numbers are in `EXPERIMENTS.md`, "Where the spor
 **What we learned first**
 
 1. **Another kind of model does not help.** We tried six, and the papers and projects say the same.
-2. **Much of our disagreement with the books is about minutes**, for players in the rotation whose role changes. Not stars.
+2. **Knowing who starts matters far more than the model.** Not knowing the five costs about 0.35%. Weighing both
+   outcomes by each player's chance to start wins that back.
 3. **Assists are a weak spot of their own.** Sportsbooks are clearly better there.
-4. **Our forecasts are worth most early in the day.** They improve the first prices more than the last.
+4. **Repairing minutes afterwards gains nothing**, although bench players do play a little more than we say.
+5. **We don't know yet if betting early is better.** The past test that suggested it already knew who would play.
 
 | Day | Work | Games that night |
 | --- | --- | --- |
-| Mon, Dec 28 | Minutes for changing roles, and assists: build and test on past seasons. Check what the live app loses. When in the day our picks are best | 4 |
+| Mon, Dec 28 | Build the starting-five estimate into the app. Test assists on past seasons. Compare last night's live forecasts with the full stats | 4 |
 | Tue, Dec 29 | Test the winners once more on games kept apart. Install before the evening | 9 |
 | Wed, Dec 30 | Leave the model alone. Repair only faults. Prepare the review | 6 |
 | Thu, Dec 31 | Review: go on, change direction, or stop | |
@@ -62,12 +64,12 @@ Most important first. Jobs move from here to `TODAY.md`.
 
 | Job | Why |
 | --- | --- |
-| Minutes of players whose role changes | The clearest shared cause. Ideas: a softer change when a starter goes back to the bench, how much room a player has to play more, teammates with a similar role |
+| Starting-five estimate | The best return found so far: 0.34% ± 0.11 fewer mistakes for games without a confirmed five |
 | Assists | The clearest gap for one stat. Ideas: who passes when the usual passer is out, and how his teammates shoot |
-| When to bet | Compare our picks at the first price, at noon and at tip-off. Show it in the app if it holds |
+| When to bet | Count picks made before and after the five is confirmed, every night. If early picks keep doing worse, the app says so or waits |
 | What the live app loses | December 27 was worse than the past nights. That can be luck, or something past tests cannot show |
 | Go through every screen as a new user | It must be clear without explanations |
-| Use the night's stats right after the last game | Asked by Raymond. It also gives picks at the first prices of the day, where we are strongest. Results are settled minutes after each game already, but the stats behind the forecasts wait for the full files at about 7:30 AM. First test how much a forecast loses with only the night's main stats |
+| Use the night's stats right after the last game | Asked by Raymond. Results are settled minutes after each game already, but the stats behind the forecasts wait for the full files at about 7:30 AM. First test how much a forecast loses with only the night's main stats |
 | Bring the three shared documents up to the newest version | They describe 2.9 |
 
 ## Being tested
@@ -122,6 +124,9 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 2:15 AM | New, 2.12 | Today never shows bets that break a rule as if they were picks. The overnight search is off on the PC too |
+| 2:15 AM | Test, wins | An estimate of the starting five, weighing both outcomes: +0.34% ± 0.11 on 49 past days. To be built next |
+| 2:15 AM | Test, left out | Four ways to repair the minutes afterwards: no real gain |
 | 1:50 AM | Research | Papers, seven projects and 6,750 past lines: we are weakest at assists and at minutes of changing roles. Plan rewritten |
 | 1:35 AM | Plan | Three days instead of 14 nights, then a review on December 31. Work runs in four tracks side by side |
 | 1:35 AM | Changed | The random overnight search is stopped. The training on each morning's new stats stays |
