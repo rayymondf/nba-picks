@@ -69,6 +69,10 @@ lines, and what you could win.
 Add more bets to make a parlay. For a parlay from one game, always type the price of the whole
 parlay. Bets on a game that has started are not rated, because our chances are for a whole game.
 
+**Bets I placed**, at the top of My bet, is your own list. After you placed a bet, open it on Today or Both sides and press "I placed
+this", with the price and stake your sportsbook accepted. The app settles it right after the game, adds up what you won or lost, and
+says when another sportsbook lets you cover it with a locked profit. It never places a bet. Parlays cannot be written down yet.
+
 ### Games
 
 - **Live now:** the score and clock, the chance to win now and the final score we expect. Players'

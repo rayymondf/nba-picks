@@ -16,6 +16,7 @@ from typing import Annotated, Any
 
 import polars as pl
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi import Path as InPath
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -25,7 +26,7 @@ from nba_picks import VERSION
 from nba_picks.model.features import DOUBLES, SMALL_STATS, STATS
 from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import decimal_to_american, read_price
-from nba_picks.rating.both import Half, find_pairs, is_far_above
+from nba_picks.rating.both import Half, find_other_side, find_pairs, is_far_above
 from nba_picks.rating.judge import Bet, judge
 from nba_picks.rating.picks import Pick, at_home, label, rate_own, top_parlays, top_picks
 from nba_picks.rating.score import Leg, Rating, rate_parlay
@@ -35,6 +36,7 @@ from nba_picks.service.live import Live, Snapshot
 from nba_picks.service.phone import Phone
 from nba_picks.service.scoreboard import starts_at
 from nba_picks.storage import database
+from nba_picks.tracking import diary
 from nba_picks.tracking.forecasts import morning
 from nba_picks.tracking.log import place
 from nba_picks.tracking.record import every_pick, report, rules_on_trial
@@ -86,6 +88,19 @@ class TypedPrices(BaseModel):
 class RateRequest(BaseModel):
     legs: list[BetRequest] = Field(min_length=1, max_length=6)
     books: dict[str, TypedPrices] = Field(min_length=1, max_length=len(NAMES))
+
+
+class PlacedBet(BetRequest):
+    book: str
+    price: Price
+    stake: float = Field(gt=0, le=100_000, allow_inf_nan=False)
+    label: str | None = Field(None, max_length=120)
+
+
+class PlacedRequest(BaseModel):
+    """Bets that were placed together, such as both sides of one line."""
+
+    bets: list[PlacedBet] = Field(min_length=1, max_length=2)
 
 
 class ScreenProblem(BaseModel):
@@ -491,6 +506,83 @@ def create_app(
         """Every pick of one night, each with its result."""
         with history() as connection:
             return every_pick(connection, day)
+
+    @app.get("/api/diary")
+    def placed_bets() -> dict[str, Any]:
+        """The bets that were really placed, and how the open ones could be covered now."""
+        snapshot, now = live.snapshot, datetime.now(UTC)
+        with history() as connection:
+            bets = diary.diary(connection)
+        for each in bets:
+            each["covers"] = []
+            if snapshot is None or each["result"] or each["covered"] == 1:
+                continue
+            pays = each["stake"] * each["price"]
+            for half in find_other_side(snapshot.board, now, diary.bet_of(each), each["book"]):
+                stake = pays * (1 - each["covered"]) / half.offer.price
+                locked = pays - each["stake"] - each["held"] - stake
+                if locked > 0:
+                    each["covers"].append(
+                        {
+                            "book": half.offer.book,
+                            "side": half.bet.side,
+                            "line": half.bet.line,
+                            "price": round(half.offer.price, 5),
+                            "stake": round(stake, 2),
+                            "profit": round(locked, 2),
+                            "far_above": is_far_above(snapshot.board, half),
+                            "ontario_price": half.offer.book in ONTARIO,
+                        }
+                    )
+        done = [each for each in bets if each["profit"] is not None]
+        return {
+            "bets": bets,
+            "settled": len(done),
+            "staked": sum(each["stake"] for each in done),
+            "profit": sum(each["profit"] for each in done),
+        }
+
+    @app.post("/api/diary", dependencies=[Depends(_asked_here)])
+    def write_down(request: PlacedRequest) -> dict[str, int]:
+        """Keep bets that a person placed. This places nothing anywhere."""
+        snapshot = current()
+        forecast, placed = snapshot.forecast, []
+        for each in request.bets:
+            if each.book not in NAMES:
+                raise HTTPException(404, f"unknown sportsbook: {each.book[:30]}")
+            if (each.line is None) != (each.market is Market.MONEYLINE):
+                raise HTTPException(422, "that bet has no line")
+            bet = Bet(each.game_id, each.market, each.side, each.line, each.player_id)
+            game = forecast.matchups.get(bet.game_id)
+            if game is None:
+                raise HTTPException(422, "that game is not on the day the app shows now")
+            try:
+                price = read_price(each.price)
+                # Someone can be ruled out after the bet was placed. Then his name comes along.
+                known = each.player_id is None or (bet.game_id, bet.player_id) in forecast.people
+                name = label(forecast, bet) if known or not each.label else each.label
+            except ValueError as error:
+                raise HTTPException(422, str(error)) from None
+            start = starts_at(forecast.day, game["tip_hour"])
+            event = next(
+                (origin.event_id for (other, _), origin in snapshot.board.origins.items()
+                 if other.game_id == bet.game_id), None,
+            )  # fmt: skip
+            placed.append(
+                diary.Placed(
+                    bet, each.book, name, price, each.stake, forecast.day.isoformat(), start, event
+                )
+            )
+        with history() as connection:
+            diary.add(connection, placed, datetime.now(UTC))
+        return {"saved": len(placed)}
+
+    @app.post("/api/diary/{number}/remove", dependencies=[Depends(_asked_here)])
+    def take_out(number: Annotated[int, InPath(ge=1, lt=2**53)]) -> dict[str, bool]:
+        with history() as connection:
+            if not diary.remove(connection, number):
+                raise HTTPException(404, "that bet is not in your list any more")
+        return {"removed": True}
 
     @app.get("/api/phone")
     def invite() -> dict[str, str] | None:

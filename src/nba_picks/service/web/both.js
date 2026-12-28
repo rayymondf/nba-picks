@@ -1,4 +1,5 @@
 // The over at one sportsbook and the under at another, when the two together pay more than they cost.
+import { writeDown } from "./diary.js";
 import { help } from "./help.js";
 import { STATS, ago, api, button, capital, dayName, dot, fill, h, icon, marketName, matchup, money, notice, odds, saveSettings, segments, settings, signed, slider, statBet, toggle } from "./ui.js";
 
@@ -88,6 +89,9 @@ export async function bothScreen(status, games) {
           return h("li", {}, `${names[placed.book]} accepted first: ${names[open.book]} still ends without a loss at ${odds(even)} or better. At ${odds(even)}, bet ${money(paid / even)} there.`);
         })),
         h("p", { class: "quiet" }, "Below that you choose: a small sure loss with both bets, or one ordinary bet that can lose everything you put on it.")),
+      h("div", {}, button("tonal", "I placed both", () => writeDown([["over", over, first], ["under", under, stake - first]].map(([way, each, bet]) => ({
+        game_id: pair.game_id, market: pair.market, player_id: pair.player_id, side: way, line: each.line, book: each.book, price: each.price, stake: bet,
+        label: `${pair.player_name} ${statBet({ market: pair.market, side: way, line: each.line })}` })), status.books), "check")),
       others.length > 0 && h("details", {}, h("summary", {}, `${others.length} other ${others.length === 1 ? "way" : "ways"} to do it`),
         h("ul", { class: "bullets" }, others.map((each) => h("li", {}, `${signed(each.profit)}%: over ${each.over.line} at ${names[each.over.book]} (${odds(each.over.price)}), under ${each.under.line} at ${names[each.under.book]} (${odds(each.under.price)})`)))));
   }

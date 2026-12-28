@@ -1,5 +1,6 @@
 // Build a bet or parlay and see it rated at every sportsbook the user chose.
 import { factorList, parts, reasons, stakes } from "./details.js";
+import { parts as switcher, writeDown } from "./diary.js";
 import { explorer, loadPlayer } from "./explorer.js";
 import { help } from "./help.js";
 import { LINES, STATS, api, button, capital, chips, dot, fill, grade, h, icon, matchup, notice, odds, percent, redraw, saveSettings, say, segments, settings, short, signed, statBet } from "./ui.js";
@@ -268,7 +269,8 @@ export async function buildScreen(status, games) {
         slip.length > 1 ? h("details", { "data-id": `reasons ${JSON.stringify(slip[at])}` }, h("summary", {}, "Why"), reasons(judgment.factors)) : reasons(judgment.factors),
         STATS[slip[at].market] && !STATS[slip[at].market].yesNo && otherLines(slip[at], at),
         h("details", { "data-id": `why ${JSON.stringify(slip[at])}` }, h("summary", {}, "Every factor"), factorList(judgment.factors)))),
-      late === 0 && rating && h("section", { class: "card" }, h("h3", {}, "What you could win"), stakes(answer(result).price, rating)),
+      late === 0 && rating && h("section", { class: "card" }, h("h3", {}, "What you could win"), stakes(answer(result).price, rating),
+        slip.length === 1 && button("tonal", "I placed this", () => writeDown([{ ...slip[0], label: reply.judged[0].label, book, price: answer(result).price, stake: settings.stake || 10 }], status.books), "check")),
       late === 0 && rating?.recommended && h("details", { "data-id": "score" }, h("summary", {}, "How the score was made"), parts(rating)));
   }
 
@@ -278,5 +280,5 @@ export async function buildScreen(status, games) {
   buildScreen.refresh = () => (games.filter((game) => started(game.game_id)).length === begun ? rate() : dispatchEvent(new Event("redraw")));
   drawForm();
   await rate();
-  return { title: "My bet", subtitle: "Build any bet or parlay. It is rated by the same rules as today's bets.", content: h("div", { class: "two-pane even" }, builder, results) };
+  return { title: "My bet", subtitle: "Build any bet or parlay. It is rated by the same rules as today's bets.", content: h("div", { class: "stack" }, switcher("build"), h("div", { class: "two-pane even" }, builder, results)) };
 }

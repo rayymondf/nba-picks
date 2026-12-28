@@ -43,7 +43,7 @@ from nba_picks.config import Settings
 from nba_picks.model import tonight
 from nba_picks.odds.models import GAME_MARKETS, TEAM_TOTALS, YES_OR_NO, Market, Side
 from nba_picks.rating.board import read_board
-from nba_picks.rating.both import find_pairs
+from nba_picks.rating.both import find_other_side, find_pairs
 from nba_picks.rating.judge import STAT_OF, Bet, judge
 from nba_picks.rating.picks import rate_board
 from nba_picks.service import api
@@ -58,7 +58,7 @@ from nba_picks.tracking.log import found, log_picks
 
 DAY = START + timedelta(days=2 * DAYS)
 NOW = datetime(DAY.year, DAY.month, DAY.day, 20, tzinfo=UTC)
-SCREENS = ["picks", "both", "games", "build", "results", "model"]
+SCREENS = ["picks", "both", "games", "build", "placed", "results", "model"]
 SIZES = {"phone": (360, 740), "tablet": (900, 1100), "computer": (1500, 950)}
 WINNERS = {Market.MONEYLINE, Market.SPREAD}
 PAGES = ["status", "both", "results", "record", "rules", "model", "night", "night?day=x"]
@@ -185,6 +185,7 @@ def served(port: int) -> Iterator[None]:
     # The made-up day is long past, and a game that has started cannot be bet on.
     api.starts_at = lambda *_: datetime.now(UTC) + timedelta(hours=2)
     api.find_pairs = lambda board, _, *boost: find_pairs(board, board.now, *boost)
+    api.find_other_side = lambda board, _, *bet: find_other_side(board, board.now, *bet)
     app = api.create_app(made_up_app(folder), jobs=jobs)
     server = uvicorn.Server(uvicorn.Config(app, port=port, log_level="error"))
     thread = threading.Thread(target=server.run)
@@ -350,6 +351,42 @@ class Crawler:
                 self.page.wait_for_timeout(200)
         self.slide_prices()
 
+    def diary(self) -> None:
+        """Write down a pair and a pick, with nonsense first, and take one out again."""
+        self.open("both")
+        self.page.locator(".pair button", has_text="I placed both").first.click()
+        for text in ("", "x", "-5", "1e9"):
+            self.doing = f"diary, typing the stake “{text}”"
+            self.page.locator("dialog input").nth(1).fill(text)
+            self.page.locator("dialog button", has_text="Save").click()
+            self.page.wait_for_timeout(200)
+            self.check()
+            if not self.page.locator("dialog[open] .notice.bad").count():
+                self.report("a stake that makes no sense was accepted")
+        self.page.locator("dialog input").nth(1).fill("12,50")
+        self.save_bet(2)
+        self.open("picks")
+        self.page.locator(".card.pick").first.click()
+        self.page.locator("button:visible", has_text="I placed this").first.click()
+        self.save_bet(3)
+        self.page.locator(".endings .icon-button").first.click()
+        self.check()
+        self.page.locator("dialog button", has_text="Remove").click()
+        self.page.wait_for_timeout(400)
+        self.check()
+        if self.page.locator(".endings.placed > li").count() != 2:
+            self.report("the bet that was removed is still there")
+
+    def save_bet(self, total: int) -> None:
+        self.doing = "diary, saving"
+        self.page.locator("dialog button", has_text="Save").click()
+        self.page.wait_for_selector("dialog", state="hidden")
+        self.page.wait_for_selector(".endings.placed")
+        self.page.wait_for_timeout(400)
+        self.check()
+        if self.page.locator(".endings.placed > li").count() != total:
+            self.report(f"the list of placed bets should have {total}")
+
     def slide_prices(self) -> None:
         for text in ODD_INPUTS:
             field = self.page.locator(".app-row input:visible").first
@@ -502,6 +539,7 @@ def crawl(
     crawler = Crawler(page, address, f"{name}{', dark' if dark else ''}")
     parts: list[Callable[[], None]] = [
         crawler.filters,
+        crawler.diary,
         crawler.build,
         crawler.restart,
         crawler.message,
@@ -557,6 +595,9 @@ def ask_nonsense(address: str, count: int, seed: int) -> set[str]:
                     ("/api/rate", {"legs": bets, "books": dict.fromkeys(books, {})}),
                     (f"/api/parlays/{books[0]}", {"bets": bets}),
                     (f"/api/board/{books[0]}", None),
+                    ("/api/diary", {"bets": [{**each, "book": books[0], "price": prices[0],
+                     "stake": choose.choice([10, 0, -1, "x", 1e300])} for each in bets]}),
+                    (f"/api/diary/{stranger.split('/')[0]}/remove", {}),
                     (f"/api/player/{stranger}", None),
                     (f"/api/{choose.choice(PAGES)}", None),
                 ]

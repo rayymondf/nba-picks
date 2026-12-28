@@ -14,7 +14,7 @@ from nba_picks.model import tonight
 from nba_picks.model.features import with_combos
 from nba_picks.odds.models import Market, Side
 from nba_picks.rating.board import read_board
-from nba_picks.rating.both import find_pairs
+from nba_picks.rating.both import find_other_side, find_pairs
 from nba_picks.rating.judge import Bet, Factor, Judgment
 from nba_picks.rating.picks import Pick, rate_board
 from nba_picks.rating.score import Offer, rate
@@ -24,6 +24,8 @@ from nba_picks.service.explore import Jobs
 from nba_picks.service.live import Live, Snapshot
 from nba_picks.service.phone import Phone
 from nba_picks.storage import database
+from nba_picks.tracking.diary import Placed, diary, settle_placed
+from nba_picks.tracking.diary import add as add_placed
 from nba_picks.tracking.forecasts import grade_forecasts, log_forecasts, morning
 from nba_picks.tracking.grade import closing, grade, settle
 from nba_picks.tracking.log import found, log_picks, place
@@ -280,6 +282,25 @@ def test_picks_are_settled_the_same_night_and_corrected_in_the_morning(
     assert set(tracked(connection, "actual, result")) == {(24.0, "won")}
 
 
+def test_placed_bets_are_settled_the_same_night_and_never_stop_the_rest(
+    connection, forecast, monkeypatch, tmp_path
+):
+    star = offer_star(connection, forecast)
+    board = read_board(connection, forecast, NOW)
+    every = [pick for picks in rate_board(forecast, board).values() for pick in picks]
+    log_forecasts(connection, DAY.isoformat(), board, every, NOW)
+    bet = Bet(star["game_id"], Market.POINTS, Side.OVER, 20.5, star["player_id"])
+    placed = Placed(bet, "fanduel", "Star over 20.5 points", 2.0, 10, DAY.isoformat(), TIP, "1")
+    add_placed(connection, [placed], NOW)
+    later = TIP + timedelta(hours=2, minutes=30)
+    with monkeypatch.context() as broken:
+        broken.setattr("nba_picks.tracking.diary.settle", lambda *_: 1 / 0)
+        assert Finals(Feed(night(star)), tmp_path).check(connection, later) == 1
+    assert diary(connection)[0]["profit"] is None
+    assert Finals(Feed(night(star)), tmp_path).check(connection, later) == 1
+    assert diary(connection)[0]["profit"] == 10
+
+
 def test_a_player_missing_tonight_waits_for_the_full_box_score(connection, forecast, monkeypatch):
     pass_easily(monkeypatch)
     star = offer_star(connection, forecast)
@@ -420,6 +441,77 @@ def test_service_shows_both_sides(connection, forecast, folder, monkeypatch):
     assert pair["player_name"] == star["player_name"]
     assert pair["profit"] == pytest.approx(0.025)
     assert pair["over"]["ontario_price"] and not pair["over"]["far_above"]
+
+
+def test_a_diary_of_bets_that_were_really_placed(connection, forecast, folder, monkeypatch):
+    star = offer_star(connection, forecast, over=105, under=105)
+    board = read_board(connection, forecast, NOW)
+    live = Live(Settings(data_dir=folder, _env_file=None))
+    live.snapshot = Snapshot(NOW, forecast, board, {})
+    monkeypatch.setattr(
+        api, "find_other_side", lambda board, _, *bet: find_other_side(board, NOW, *bet)
+    )
+    web = TestClient(create_app(live), headers={"X-App": "1"})
+    over = {"book": "fanduel", "game_id": star["game_id"], "player_id": star["player_id"],
+            "market": "player_points", "side": "over", "line": 20.5, "price": "+110",
+            "stake": 20}  # fmt: skip
+    under = over | {"book": "betmgm", "side": "under", "price": "2.05", "stake": 20.49}
+
+    assert AnyClient(create_app(live), base_url="http://127.0.0.1").post(
+        "/api/diary", json={"bets": [over]}
+    ).status_code == 403  # fmt: skip
+    for wrong in ({"stake": 0}, {"price": "x"}, {"line": None}, {"player_id": 1}, {"stake": 1e9}):
+        assert web.post("/api/diary", json={"bets": [over, over | wrong]}).status_code == 422
+    assert web.post("/api/diary", json={"bets": [over | {"book": "x"}]}).status_code == 404
+    assert web.get("/api/diary").json()["bets"] == []  # all of them or none
+
+    assert web.post("/api/diary", json={"bets": [over]}).json() == {"saved": 1}
+    [bet] = web.get("/api/diary").json()["bets"]
+    [cover] = bet["covers"]
+    assert (cover["book"], cover["side"], cover["line"]) == ("betmgm", "under", 20.5)
+    assert cover["stake"] == pytest.approx(42 / 2.05, abs=0.01)
+    assert cover["profit"] == pytest.approx(42 - 20 - 42 / 2.05, abs=0.01)
+    assert bet["profit"] is None and bet["covered"] == 0
+    # A dollar on the other side covers next to nothing, so the rest is still offered.
+    web.post("/api/diary", json={"bets": [under | {"stake": 1}]})
+    small, large = web.get("/api/diary").json()["bets"]
+    assert large["covered"] == pytest.approx(2.05 / 42) and small["covered"] == 1
+    assert large["covers"][0]["stake"] == pytest.approx((42 - 2.05) / 2.05, abs=0.01)
+    assert large["covers"][0]["profit"] == cover["profit"]
+    assert web.post(f"/api/diary/{small['id']}/remove").json() == {"removed": True}
+    # At a lower price of his own, both together would lose, whatever the feed says.
+    web.post("/api/diary", json={"bets": [over | {"price": "1.9"}]})
+    low = web.get("/api/diary").json()["bets"][0]
+    assert low["covers"] == []
+    web.post(f"/api/diary/{low['id']}/remove")
+    web.post("/api/diary", json={"bets": [under]})
+    shown = web.get("/api/diary").json()
+    assert all(each["covered"] == 1 and each["covers"] == [] for each in shown["bets"])
+    assert (shown["settled"], shown["profit"]) == (0, 0)
+
+    ended = BOX.with_columns(
+        game_id=pl.lit(star["game_id"]),
+        player_id=pl.Series([star["player_id"], 12, 21]),
+    )
+    absent = ended.filter(pl.col("player_id") == 21)
+    with database.opened(live.settings.database) as kept:
+        assert settle_placed(kept, absent, TIP, early=True) == 0  # he may still be added
+        assert settle_placed(kept, ended, TIP, early=True) == 2
+        assert settle_placed(kept, ended, TIP) == 0
+    shown = web.get("/api/diary").json()
+    assert {each["result"] for each in shown["bets"]} == {"won", "lost"}
+    assert shown["profit"] == pytest.approx(20 * 1.1 - 20.49)
+    with database.opened(live.settings.database) as kept:
+        settle_placed(kept, absent, TIP)  # the full box score corrects the first one
+        assert [each["profit"] for each in diary(kept)] == [0, 0]
+
+    number = shown["bets"][0]["id"]
+    assert web.post(f"/api/diary/{number}/remove").json() == {"removed": True}
+    assert web.post(f"/api/diary/{number}/remove").status_code == 404
+    assert web.post(f"/api/diary/{10**20}/remove").status_code == 422
+    # Ruled out since, but the bet was placed.
+    gone = over | {"player_id": 1, "label": "Someone over 20.5 points"}
+    assert web.post("/api/diary", json={"bets": [gone]}).status_code == 200
 
 
 def test_new_picks_carry_the_time_they_were_found(connection, forecast, folder):

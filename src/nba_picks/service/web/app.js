@@ -1,6 +1,7 @@
 // Loads the current ratings, draws the chosen screen, and redraws when new ratings arrive.
 import { bothScreen } from "./both.js";
 import { buildScreen, count } from "./build.js";
+import { placedScreen } from "./diary.js";
 import { gamesScreen } from "./games.js";
 import { modelScreen } from "./model.js";
 import { picksScreen } from "./picks.js";
@@ -14,6 +15,7 @@ const SCREENS = {
   results: { name: "Results", icon: "leaderboard", draw: resultsScreen },
   model: { name: "Model", icon: "neurology", draw: modelScreen },
   both: { name: "Both sides", draw: bothScreen, live: true, under: "picks" }, // opened from Today
+  placed: { name: "Bets I placed", draw: placedScreen, under: "build" }, // opened from My bet
 };
 const main = document.getElementById("main");
 const here = () => (location.hash.slice(1) in SCREENS ? location.hash.slice(1) : "picks");
@@ -176,6 +178,7 @@ await refresh(true);
 function tick() {
   refresh(!status);
   gamesScreen.tick();
+  if (here() === "placed" && !document.hidden) placedScreen.tick().catch(() => {}); // it asks again soon
   for (const node of document.querySelectorAll("[data-stamp]")) node.textContent = ago(node.dataset.stamp);
 }
 setInterval(tick, 20000);

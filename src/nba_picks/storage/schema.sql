@@ -130,6 +130,26 @@ DROP INDEX IF EXISTS picks_once;
 CREATE UNIQUE INDEX IF NOT EXISTS picks_once_per_version
     ON picks (version, day, book, game_id, market, coalesce(player_id, 0));
 
+-- What a person really bet, typed in by hand. It is no part of any test.
+CREATE TABLE IF NOT EXISTS placed_bets (
+    id            INTEGER PRIMARY KEY,
+    placed_at     text    NOT NULL,
+    day           text    NOT NULL,
+    commence_time text    NOT NULL,
+    book          text    NOT NULL,
+    label         text    NOT NULL,
+    game_id       integer NOT NULL,
+    market        text    NOT NULL,
+    side          text    NOT NULL,
+    line          real,
+    player_id     integer,
+    price         real    NOT NULL,
+    stake         real    NOT NULL,
+    event_id      text,              -- finds the result on the same night
+    result        text,              -- won, lost, tie, or void if the player sat out
+    actual        real
+);
+
 -- Our forecast of every player line on the board, recommended or not, to compare with the
 -- result the next morning. The row is refreshed until tip-off, so it ends as the last word.
 CREATE TABLE IF NOT EXISTS forecasts (

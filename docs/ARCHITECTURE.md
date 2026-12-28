@@ -40,7 +40,7 @@ Each part may only use the ones above it. A test fails if somebody breaks that.
 | `model` | Factors, training, chances. **Cannot reach any price** |
 | `odds`, `storage` | Reads the price feeds; keeps everything in the database |
 | `rating` | Matches prices to players, judges, applies the rules, builds parlays, finds both sides at two sportsbooks |
-| `tracking` | Saves forecasts and picks before tip-off, grades them minutes after each game, and again from the full box scores |
+| `tracking` | Saves forecasts and picks before tip-off, grades them minutes after each game, and again from the full box scores. Also keeps and settles the bets a person says were placed (`tracking/diary.py`) |
 | `collect`, `daily` | The jobs: get prices, get results, train, grade |
 | `workers` | Extra processes for training, which end when the app ends |
 | `service` | The timetable, the web service and the screens |

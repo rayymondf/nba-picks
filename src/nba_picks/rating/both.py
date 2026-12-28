@@ -43,6 +43,17 @@ class Pair:
         return 1 / (1 / self.over.offer.price + 1 / self.under.offer.price) - 1
 
 
+def are_two_sides(one: Bet, other: Bet) -> bool:
+    """Whether at least one of them wins, or gives its money back, whatever the player does."""
+    if one.line is None or other.line is None or {one.side, other.side} != {Side.OVER, Side.UNDER}:
+        return False
+    over, under = (one, other) if one.side is Side.OVER else (other, one)
+    return (
+        (one.game_id, one.market, one.player_id) == (other.game_id, other.market, other.player_id)
+        and over.line is not None and under.line is not None and over.line <= under.line
+    )  # fmt: skip
+
+
 def boosted(price: float, boost: float) -> float:
     """A profit boost adds to what is won, not to the stake that comes back."""
     return 1 + (price - 1) * (1 + boost)
@@ -59,15 +70,44 @@ def is_far_above(board: Board, half: Half) -> bool:
     return len(others) > 1 and offers[half.offer.book].price > FAR_ABOVE * median(others)
 
 
-def find_pairs(board: Board, now: datetime, boost: float = 0.0, at: str = "") -> list[Pair]:
-    """Best first. The over's line is never above the under's, so both can never lose.
+def _fresh(board: Board, now: datetime, bet: Bet, book: str) -> Half | None:
+    """This bet at this sportsbook, if its price can be used for one side of a pair.
 
     Only each sportsbook's main line, because only those were tested. The board can be an hour old
     at night, so the age of a price and the start of a game are checked again at `now`.
+    """
+    offer, origin = board.offers[bet][book], board.origins[bet, book]
+    age = (offer.age_minutes or 0) + (now - board.now).total_seconds() / 60
+    if (
+        book in REFERENCE
+        or not origin.main
+        or origin.since is None
+        or age > MAX_AGE_MINUTES
+        or origin.commence_time <= now
+    ):
+        return None
+    return Half(bet, offer, origin.since)
+
+
+def find_other_side(board: Board, now: datetime, placed: Bet, book: str) -> list[Half]:
+    """Every bet at another sportsbook that wins when a placed bet loses, the best price first."""
+    found = [
+        half
+        for bet, offers in board.offers.items()
+        if bet.market in PLAYER_MARKETS
+        and bet.market not in YES_OR_NO
+        and are_two_sides(placed, bet)
+        for other in offers
+        if other != book and (half := _fresh(board, now, bet, other)) is not None
+    ]
+    return sorted(found, key=lambda half: half.offer.price, reverse=True)
+
+
+def find_pairs(board: Board, now: datetime, boost: float = 0.0, at: str = "") -> list[Pair]:
+    """Best first. The over's line is never above the under's, so both can never lose.
 
     With a profit `boost` at one sportsbook, one side of each pair is there, at the boosted price.
     """
-    waited = (now - board.now).total_seconds() / 60
     sides: dict[tuple[int, Market, int | None], dict[Side, list[Half]]] = defaultdict(
         lambda: defaultdict(list)
     )
@@ -75,20 +115,14 @@ def find_pairs(board: Board, now: datetime, boost: float = 0.0, at: str = "") ->
         if bet.market not in PLAYER_MARKETS or bet.market in YES_OR_NO or bet.line is None:
             continue
         for book, offer in offers.items():
-            origin = board.origins[bet, book]
-            if (
-                book not in REFERENCE
-                and origin.main
-                and origin.since is not None
-                and (offer.age_minutes or 0) + waited <= MAX_AGE_MINUTES
-                and origin.commence_time > now
-            ):
-                if boost and book == at:
-                    if offer.price < BOOST_FROM:
-                        continue
-                    offer = replace(offer, price=boosted(offer.price, boost))
-                half = Half(bet, offer, origin.since)
-                sides[bet.game_id, bet.market, bet.player_id][bet.side].append(half)
+            half = _fresh(board, now, bet, book)
+            if half is None:
+                continue
+            if boost and book == at:
+                if offer.price < BOOST_FROM:
+                    continue
+                half = replace(half, offer=replace(offer, price=boosted(offer.price, boost)))
+            sides[bet.game_id, bet.market, bet.player_id][bet.side].append(half)
     pairs = [
         Pair(over, under)
         for found in sides.values()

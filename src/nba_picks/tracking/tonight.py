@@ -18,6 +18,7 @@ from nba_picks.stats import early, tables
 from nba_picks.stats.hoopr import current_season
 from nba_picks.stats.names import plain_name
 from nba_picks.storage.database import Connection, stamp
+from nba_picks.tracking.diary import settle_safely
 from nba_picks.tracking.forecasts import grade_forecasts
 from nba_picks.tracking.grade import grade
 
@@ -57,7 +58,10 @@ class Finals:
         """
         settled = 0
         for event, game, day, start, waiting in connection.execute(
-            "SELECT event_id, game_id, day, min(commence_time), sum(graded_at IS NULL) FROM picks "
+            "SELECT event_id, game_id, day, min(commence_time), sum(waiting) FROM ("
+            "SELECT event_id, game_id, day, commence_time, graded_at IS NULL AS waiting FROM picks "
+            "UNION ALL SELECT event_id, game_id, day, commence_time, result IS NULL "
+            "FROM placed_bets WHERE event_id IS NOT NULL) "
             "WHERE commence_time BETWEEN ? AND ? GROUP BY 1, 2, 3",
             [stamp(now - GIVE_UP), stamp(now - SHORTEST_GAME)],
         ).fetchall():
@@ -78,6 +82,7 @@ class Finals:
             forecasts = grade_forecasts(connection, box, now, early=True)
             log.info("game %s is over: %s picks and %s forecasts settled", game, picks, forecasts)
             self._keep(connection, payload, game, day)
+            settle_safely(connection, box, now, early=True)
             self._done.add(event)
             settled += 1
         return settled

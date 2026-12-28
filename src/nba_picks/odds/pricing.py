@@ -1,5 +1,6 @@
 """Odds arithmetic. Prices are decimal odds unless a name says American."""
 
+import re
 from collections.abc import Sequence
 from math import prod
 
@@ -21,7 +22,10 @@ HIGHEST = 10_000  # the best price any parlay could pay
 
 def read_price(text: str) -> float:
     """Accepts American (-110, +120, even) or decimal (1.91) prices, as the apps offer both."""
-    text = text.strip().lower().replace(",", ".")
+    text = text.strip().lower()
+    if re.fullmatch(r"[+-]\d{1,3}(,\d{3})+", text):
+        text = text.replace(",", "")  # +1,250 is American, and not 1.25
+    text = text.replace(",", ".")
     if text in ("even", "ev", "evs"):
         return 2.0
     try:

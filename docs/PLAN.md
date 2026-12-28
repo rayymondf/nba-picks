@@ -80,7 +80,7 @@ Most important first. Jobs move from here to `TODAY.md`.
 
 **The app**
 
-1. **A diary of bets Raymond really placed**, with stake, result and profit, settled by itself.
+1. **Parlays in the diary** of placed bets, which holds single bets since version 2.35.
 2. **Check BetRivers prices** against the real app, 15 bets (`price-sheet`, then
    `price-score`). A book passes with 90% on the same line and an average payout gap under 1%.
 3. **Use by others**, see the end of this page.
@@ -112,7 +112,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
-| 4:18 PM | Test | Covering a pick later, when the price has moved our way: 22% of the picks instead of 12% at a locked profit of 1%, and a smaller deepest fall (16 bets instead of 27). Most picks can never be covered. Not built yet |
+| 4:25 PM | Build | Version 2.35: "Bets I placed", a diary of real bets with price and stake. The app settles them right after the game, adds up the money, and says when a bet can be covered at another sportsbook with a locked profit |
+| 4:10 PM | Test | Covering a pick later, when the price has moved our way: 22% of the picks instead of 12% at a locked profit of 1%, and a smaller deepest fall (16 bets instead of 27). Most picks can never be covered. Not built yet |
 | 3:59 PM | **Test, build** | Covering a pick with the other side at another sportsbook: a quarter of the picks could be covered at no cost. That keeps about half of the promised profit without the risk. Version 2.34 shows it in the details of a bet. Which of the two bets comes first hardly matters |
 | 3:56 PM | Check | Can an accepted bet be taken back? No sportsbook gives that right. FanDuel's Ontario terms say no, theScore Bet decides case by case, and cash out is never guaranteed. A review says BET99 may cancel an accepted bet before the game without a reason, and FanDuel can settle a clear mistake at the corrected price. So "Both sides" keeps the risk of holding one bet alone |
 | 3:58 PM | Build | Version 2.33, from questions of Raymond: "Both sides" now shows, for each bet placed first, the lowest price of the other one that still ends without a loss. Clearer texts on the rules, on the age of a price and on bets that are not proven |

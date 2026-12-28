@@ -67,7 +67,7 @@ def test_parlay_loses_margin_on_every_leg():
 @pytest.mark.parametrize(
     ("text", "price"),
     [("1.91", 1.91), ("1,91", 1.91), ("-110", 1.909), ("+250", 3.5), ("even", 2.0), ("150", 2.5),
-     ("120.50", 120.5), ("7", 7.0)],
+     ("120.50", 120.5), ("7", 7.0), ("+1,250", 13.5)],
 )  # fmt: skip
 def test_typed_prices(text, price):
     assert read_price(text) == pytest.approx(price, abs=1e-3)

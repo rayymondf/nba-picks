@@ -1,6 +1,7 @@
 // Everything behind one rating: the chances, why, how it scored, and which rules it breaks.
 import { cover } from "./both.js";
 import { meter, ring } from "./charts.js";
+import { writeDown } from "./diary.js";
 import { explorer, loadPlayer } from "./explorer.js";
 import { help } from "./help.js";
 import { STATS, button, capital, fill, h, icon, money, notice, odds, percent, saveSettings, settings, signed, slider } from "./ui.js";
@@ -98,7 +99,8 @@ export function pickDetails(pick, game, add, books) {
   return h("article", { class: "details" },
     h("div", { class: "details-head" }, h("div", {}, h("h2", {}, pick.label), h("p", { class: "quiet" }, game)), ring(pick.chance, 1 / pick.price)),
     h("dl", { class: "facts hero" }, fact("Price", odds(pick.price)), fact(["Needs to win", help("needs")], percent(1 / pick.price)), fact(["Realistic return", help("realistic")], rating.realistic === null ? "Unknown" : `${signed(rating.realistic)}%`), rating.recommended && fact(["Score", help("score")], `${rating.score} (${rating.grade})`)),
-    button("filled", "Add to my bet", () => add(pick), "add"),
+    h("div", { class: "row wrap start-row" }, button("filled", "Add to my bet", () => add(pick), "add"),
+      button("tonal", "I placed this", () => writeDown([{ ...pick, stake: settings.stake || 10 }], books), "check")),
     STATS[pick.market] && !STATS[pick.market].yesNo && h("p", { class: "quiet" }, `It wins with ${pick.side === "over" ? `${Math.floor(pick.line) + 1} or more` : `${Math.ceil(pick.line) - 1} or fewer`}. In your betting app, open the game, then the player props, and look for the list with both over and under, often called “O/U”.`),
     rules(rating),
     covered,
