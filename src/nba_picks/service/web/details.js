@@ -1,4 +1,5 @@
 // Everything behind one rating: the chances, why, how it scored, and which rules it breaks.
+import { cover } from "./both.js";
 import { meter, ring } from "./charts.js";
 import { explorer, loadPlayer } from "./explorer.js";
 import { help } from "./help.js";
@@ -81,7 +82,7 @@ export const parts = (rating) => h("ul", { class: "meters" }, Object.entries(rat
 
 export const fact = (name, value) => h("div", {}, h("dt", {}, name), h("dd", {}, value));
 
-export function pickDetails(pick, game, add) {
+export function pickDetails(pick, game, add, books) {
   const { rating } = pick;
   const unit = { h2h: "Expected margin", spreads: "Expected margin", totals: "Expected total", home_total: "Expected points", away_total: "Expected points" }[pick.market] || "We expect";
   const age = pick.price_age_minutes;
@@ -92,12 +93,15 @@ export function pickDetails(pick, game, add) {
       .catch((error) => fill(chart, notice("bad", "warning", error.message)))
       .finally(() => chart.classList.remove("loading"));
   }
+  const covered = h("div", {});
+  if (STATS[pick.market] && !STATS[pick.market].yesNo) cover(pick, books).then((found) => found && fill(covered, found)).catch(() => {}); // only an extra
   return h("article", { class: "details" },
     h("div", { class: "details-head" }, h("div", {}, h("h2", {}, pick.label), h("p", { class: "quiet" }, game)), ring(pick.chance, 1 / pick.price)),
     h("dl", { class: "facts hero" }, fact("Price", odds(pick.price)), fact(["Needs to win", help("needs")], percent(1 / pick.price)), fact(["Realistic return", help("realistic")], rating.realistic === null ? "Unknown" : `${signed(rating.realistic)}%`), rating.recommended && fact(["Score", help("score")], `${rating.score} (${rating.grade})`)),
     button("filled", "Add to my bet", () => add(pick), "add"),
     STATS[pick.market] && !STATS[pick.market].yesNo && h("p", { class: "quiet" }, `It wins with ${pick.side === "over" ? `${Math.floor(pick.line) + 1} or more` : `${Math.ceil(pick.line) - 1} or fewer`}. In your betting app, open the game, then the player props, and look for the list with both over and under, often called “O/U”.`),
     rules(rating),
+    covered,
     h("section", { class: "stack tight" }, h("h3", {}, "Where the chance comes from", help("chance")),
       h("ul", { class: "meters" },
         pick.others_chance !== null && meter(pick.others === 1 ? "One other price source" : `${pick.others} other price sources`, pick.others_chance, percent(pick.others_chance, 1)),

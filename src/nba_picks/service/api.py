@@ -277,10 +277,13 @@ def create_app(
         }
 
     @app.get("/api/both")
-    def both(boost: Annotated[float, Query(ge=0, le=1)] = 0, at: str = "") -> dict[str, Any]:
+    def both(
+        boost: Annotated[float, Query(ge=0, le=1)] = 0, at: str = "", player: int | None = None
+    ) -> dict[str, Any]:
         """The over at one sportsbook and the under at another, the pairs that pay most first.
 
         With a profit boost, such as 0.3 at "fanduel", one of the two sides is that boosted bet.
+        With `player`, only the pairs on that player.
         """
         snapshot, now = current(), datetime.now(UTC)
         waited = (now - snapshot.board.now).total_seconds() / 60
@@ -313,6 +316,7 @@ def create_app(
                     "under": half(pair.under),
                 }
                 for pair in find_pairs(snapshot.board, now, boost, at)
+                if player is None or pair.over.bet.player_id == player
             ],
         }
 

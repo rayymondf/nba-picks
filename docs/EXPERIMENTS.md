@@ -1672,6 +1672,30 @@ price and the highest stake, and again 5 minutes later. If fewer than 70% are th
 
 **Built in version 2.31** as its own page beside the picks, with this warning on top. It changes no pick.
 
+**Which bet first?** 1,540 past pairs of 1% or more at the eight, the second bet 5 minutes after the first. The order hardly matters. With BET99
+in the pair (887), BET99 first ended in a sure loss in 5.4% of pairs and BET99 second in 3.6%. The price far above the others first was
+0.3 points ± 0.1 better over all pairs, but not with BET99. Twice the wait costs more than the wrong order: at 10 minutes 8.2% and 5.1%.
+
+### Covering a pick with the other side (2026-12-28)
+
+**Question.** A pick can lose. What if the other side is bet at the same moment at another sportsbook, when that is cheap?
+
+**Test.** The picks of rules 10 on the 191 games, middle lines, one per player and stat. "Covered" means both bets at that moment, split
+so that both pay back the same. All per $100 on the pick itself. Both bets are assumed to be accepted at once.
+
+| Picks that can be covered at no cost | Picks | Promised | Alone | Covered | Nights lost, alone | Nights lost, covered |
+| --- | --- | --- | --- | --- | --- | --- |
+| Eight sportsbooks | 559 of 2,180 | +7.6 | +6.0 ± 4.1 | **+4.1** | 9 of 27 | 0 |
+| FanDuel, DraftKings, theScore Bet, BET99 | 346 of 1,502 | +7.6 | +3.3 ± 4.9 | **+3.3** | 10 of 25 | 0 |
+| Without BET99 | 50 of 640 | +7.9 | -7.2 ± 13.8 | +3.8 | 9 of 18 | 0 |
+
+- **It gives up about half of what a pick promises, and takes away the risk.** The promise is not proven on new games, the cover is
+  arithmetic. So for a quarter of the picks this is the better deal for "greater return for lower risk".
+- Covering at a cost of up to 2% as well cut the deepest fall from 26 to 14 bets, but it gives the promised profit away. Not used.
+- The limits of "Both sides" hold here too: a price can change between the two bets, and a sportsbook can cancel one.
+
+**Built in version 2.34:** the details of a bet say when it can be covered at a profit at another of your apps, and with how much.
+
 ### A profit boost with the other side at another sportsbook (2026-12-28)
 
 **Question.** Sportsbooks hand out boosts, such as 30% more profit on one bet. Does that cover what the two sportsbooks keep, so that

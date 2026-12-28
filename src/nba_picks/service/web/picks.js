@@ -47,7 +47,7 @@ export async function picksScreen(status, games) {
   let latest;
 
   function select(pick, card, asked = true) {
-    const details = () => pickDetails(pick, matchups.get(pick.game_id), add);
+    const details = () => pickDetails(pick, matchups.get(pick.game_id), add, status.books);
     if (wide.matches) {
       cards.forEach((other) => other.setAttribute("aria-current", String(other === card)));
       fill(pane, details());

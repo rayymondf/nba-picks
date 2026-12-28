@@ -414,6 +414,9 @@ def test_service_shows_both_sides(connection, forecast, folder, monkeypatch):
     more = web.get("/api/both", params={"boost": 0.5, "at": "fanduel"}).json()["pairs"]
     assert min(each["profit"] for each in more) > 0.1
     assert web.get("/api/both", params={"boost": 5, "at": "fanduel"}).status_code == 422
+    his = {"player": star["player_id"]}
+    assert len(web.get("/api/both", params=his).json()["pairs"]) == len(pairs)
+    assert web.get("/api/both", params={"player": 1}).json()["pairs"] == []
     assert pair["player_name"] == star["player_name"]
     assert pair["profit"] == pytest.approx(0.025)
     assert pair["over"]["ontario_price"] and not pair["over"]["far_above"]

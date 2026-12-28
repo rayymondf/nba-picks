@@ -21,6 +21,26 @@ function between({ over, under }) {
   return both.length > 0 && `If he ends on ${both.join(" or ")}, both bets win.`;
 }
 
+// For the details of a bet: the other side at another of your apps, when both together lock in a profit.
+export async function cover(pick, books) {
+  const names = Object.fromEntries(books.map((book) => [book.key, book.name]));
+  const [mine, other] = pick.side === "over" ? ["over", "under"] : ["under", "over"];
+  const found = (await api(`both?player=${pick.player_id}`)).pairs.find((pair) => pair.profit > 0.001 && pair.game_id === pick.game_id && pair.player_id === pick.player_id && pair.market === pick.market
+    && pair[mine].book === pick.book && pair[mine].line === pick.line && settings.books.includes(pair[other].book));
+  if (!found) return null;
+  const here = found[mine];
+  const there = found[other];
+  const stake = settings.stake || 10;
+  const back = stake * here.price;
+  const second = Math.round((100 * back) / there.price) / 100;
+  return notice("plain", "info", h("strong", {}, "You can take the risk out of this bet"),
+    h("p", {}, `For ${money(stake)} on this bet, also bet ${money(second)} on ${other} ${there.line} at ${names[there.book]}, which pays ${odds(there.price)}. You then get back at least ${money(back)}, so about `,
+      h("strong", {}, `${money(back - stake - second)} profit, whether it wins or loses`), "."),
+    pick.rating.realistic > 0 && h("p", {}, `This bet alone promises ${money(stake * pick.rating.realistic)} on average, but it can lose all ${money(stake)}.`),
+    there.far_above || here.far_above ? h("p", {}, `${names[here.far_above ? here.book : there.book]} pays far more than the others on this, so look at the price in the app first.`) : null,
+    h("p", {}, "It works only if both sportsbooks accept their bet. Check both prices first, then place both within seconds."));
+}
+
 export async function bothScreen(status, games) {
   const boostAt = settings.books.includes(settings.boostAt) ? settings.boostAt : "";
   const page = await api(boostAt ? `both?at=${boostAt}&boost=${settings.boost}` : "both");

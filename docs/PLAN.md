@@ -112,6 +112,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 3:59 PM | **Test, build** | Covering a pick with the other side at another sportsbook: a quarter of the picks could be covered at no cost. That keeps about half of the promised profit without the risk. Version 2.34 shows it in the details of a bet. Which of the two bets comes first hardly matters |
 | 3:56 PM | Check | Can an accepted bet be taken back? No sportsbook gives that right. FanDuel's Ontario terms say no, theScore Bet decides case by case, and cash out is never guaranteed. A review says BET99 may cancel an accepted bet before the game without a reason, and FanDuel can settle a clear mistake at the corrected price. So "Both sides" keeps the risk of holding one bet alone |
 | 3:58 PM | Build | Version 2.33, from questions of Raymond: "Both sides" now shows, for each bet placed first, the lowest price of the other one that still ends without a loss. Clearer texts on the rules, on the age of a price and on bets that are not proven |
 | 3:51 PM | **Test** | Raymond asked if passing every rule makes a difference. On 191 past games: +7.0% ± 2.1 for bets that pass, -3.6% ± 0.2 for all bets. Nearly all of it comes from the 4% return. The 15 minutes and the rest are caution without proof. Too good to trust as profit: the unseen games gave -0.8% ± 2.4. No rule changed, and the app now says this at "Passes every rule" |
