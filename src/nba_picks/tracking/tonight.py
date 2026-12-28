@@ -6,6 +6,7 @@ files then confirm or correct them.
 """
 
 import logging
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any, Protocol
 
@@ -33,6 +34,9 @@ STATS = {
 }
 
 
+Over = Callable[[str, datetime, datetime], bool]
+
+
 class Results(Protocol):
     def result(self, event_id: str) -> Any: ...
 
@@ -42,15 +46,18 @@ class Finals:
         self._feed = feed
         self._done: set[str] = set()
 
-    def check(self, connection: Connection, now: datetime) -> int:
-        """Ask for every game that may be over. Returns how many were settled."""
+    def check(self, connection: Connection, now: datetime, over: Over = lambda *_: True) -> int:
+        """Ask for every game that may be over. Returns how many were settled.
+
+        `over` can rule a game out, which saves a request.
+        """
         settled = 0
-        for event, game in connection.execute(
-            "SELECT DISTINCT event_id, game_id FROM picks "
-            "WHERE graded_at IS NULL AND commence_time BETWEEN ? AND ?",
+        for event, game, start in connection.execute(
+            "SELECT event_id, game_id, min(commence_time) FROM picks "
+            "WHERE graded_at IS NULL AND commence_time BETWEEN ? AND ? GROUP BY 1, 2",
             [stamp(now - GIVE_UP), stamp(now - SHORTEST_GAME)],
         ).fetchall():
-            if event in self._done:
+            if event in self._done or not over(event, datetime.fromisoformat(start), now):
                 continue
             try:
                 box = final_box(self._feed.result(event), game, _players(connection, game))

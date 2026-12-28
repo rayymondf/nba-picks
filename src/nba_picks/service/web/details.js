@@ -1,13 +1,14 @@
 // Everything behind one rating: the chances, why, how it scored, and which rules it breaks.
 import { meter, ring } from "./charts.js";
 import { explorer, loadPlayer } from "./explorer.js";
+import { help } from "./help.js";
 import { STATS, button, capital, fill, h, money, notice, odds, percent, saveSettings, settings, signed, slider } from "./ui.js";
 
 const FULL = { "Reward": 35, "Risk": 25, "Basketball factors": 15, "Confidence": 15, "Payout against other books": 10 };
 
 export function rules(rating) {
-  if (rating.recommended) return notice("good", "check", "Passes every rule.");
-  return notice("plain", "warning", h("strong", {}, "Not recommended"),
+  if (rating.recommended) return notice("good", "check", "Passes every rule", help("rules"));
+  return notice("plain", "warning", h("strong", {}, "Not recommended"), help("rules"),
     h("ul", {}, rating.broken.map((rule) => h("li", {}, capital(rule)))));
 }
 
@@ -53,7 +54,7 @@ export function pickDetails(pick, game, add) {
   }
   return h("article", { class: "details" },
     h("div", { class: "details-head" }, h("div", {}, h("h2", {}, pick.label), h("p", { class: "quiet" }, game)), ring(pick.chance, 1 / pick.price)),
-    h("dl", { class: "facts hero" }, fact("Price", odds(pick.price)), fact("Needs to win", percent(1 / pick.price)), fact("Realistic return", rating.realistic === null ? "Unknown" : `${signed(rating.realistic)}%`), fact("Score", `${rating.score} (${rating.grade})`)),
+    h("dl", { class: "facts hero" }, fact("Price", odds(pick.price)), fact(["Needs to win", help("needs")], percent(1 / pick.price)), fact(["Realistic return", help("realistic")], rating.realistic === null ? "Unknown" : `${signed(rating.realistic)}%`), fact(["Score", help("score")], `${rating.score} (${rating.grade})`)),
     button("filled", "Add to my bet", () => add(pick), "add"),
     rules(rating),
     h("p", { class: "quiet" }, `By our chance alone this bet returns ${signed(rating.value)}%. ${rating.realistic > rating.value

@@ -21,7 +21,8 @@ let games = [];
 function drawNav() {
   document.getElementById("nav").replaceChildren(...Object.entries(SCREENS).map(([key, screen]) =>
     h("a", { href: `#${key}`, "aria-current": key === here() ? "page" : undefined },
-      h("span", { class: "indicator" }, icon(screen.icon), key === "build" && count() > 0 && h("span", { class: "badge" }, count())),
+      h("span", { class: "indicator" }, icon(screen.icon), key === "build" && count() > 0 && h("span", { class: "badge" }, count()),
+        key === "games" && status?.games_on > 0 && h("span", { class: "badge live", role: "img", "aria-label": `${status.games_on} live` }, status.games_on)),
       screen.name)));
 }
 
@@ -119,8 +120,13 @@ async function refresh(first = false) {
     return;
   }
   const isNew = first || next.updated_at !== status.updated_at || next.problem !== status.problem;
+  const newScores = !first && next.scores_at !== status.scores_at;
   status = next;
-  if (!isNew) return;
+  if (!isNew) {
+    if (newScores && here() === "games" && !document.getElementById("dialog").open) draw(true);
+    else if (newScores) drawNav();
+    return;
+  }
   if (status.updated_at) games = await api("games");
   // New prices are rated in place on My bet, so that a half-typed bet is not lost.
   const half = !first && here() === "build" && games.length > 0 && buildScreen.refresh;
@@ -133,7 +139,11 @@ addEventListener("redraw", () => draw(true));
 addEventListener("slip", () => { drawNav(); if (here() === "build") buildScreen.refresh?.(); });
 matchMedia("(min-width: 1100px)").addEventListener("change", () => status && draw(true));
 await refresh(true);
-setInterval(() => {
+function tick() {
   refresh();
+  gamesScreen.tick();
   for (const node of document.querySelectorAll("[data-stamp]")) node.textContent = ago(node.dataset.stamp);
-}, 20000);
+}
+setInterval(tick, 20000);
+// Phones stop the clock of a hidden page, so catch up as soon as it is looked at again.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });

@@ -158,7 +158,7 @@ export function segments(label, options, value, choose) {
 }
 
 // A Material 3 slider with its label and current value above it. `show` puts the value in words.
-export function slider({ label, min, max, step, value, show, change, hint }) {
+export function slider({ label, min, max, step, value, show, change, hint, about }) {
   const output = h("output", {}, show(value));
   const paint = (input) => input.style.setProperty("--fill", percent((input.value - min) / (max - min || 1), 1));
   const input = h("input", { type: "range", min, max, step, "aria-label": label, "data-id": label,
@@ -172,7 +172,7 @@ export function slider({ label, min, max, step, value, show, change, hint }) {
   input.setAttribute("aria-valuetext", output.textContent);
   paint(input);
   const node = h("div", { class: "slider" },
-    h("div", { class: "row" }, h("span", { class: "label" }, label), output), input,
+    h("div", { class: "row" }, h("span", { class: "label" }, label, about), output), input,
     hint && h("p", { class: "quiet" }, hint));
   node.set = (next) => { input.value = next; output.textContent = show(next); paint(input); };
   return node;

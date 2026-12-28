@@ -14,7 +14,7 @@ from nba_picks.config import Settings
 from nba_picks.daily import days_behind, news_published, refresh_and_grade, today
 from nba_picks.odds.propline import PropLine
 from nba_picks.odds.the_odds_api import TheOddsApi
-from nba_picks.service import control
+from nba_picks.service import control, pace
 from nba_picks.service.live import Live
 from nba_picks.service.trainer import Trainer
 from nba_picks.stats.hoopr import current_season
@@ -24,6 +24,7 @@ from nba_picks.tracking.tonight import Finals
 log = logging.getLogger(__name__)
 EASTERN = "America/New_York"
 TRAIN_UNTIL = 7  # AM
+PRICES, SCORES = "injuries and prices", "live scores"
 
 
 def training_hours(now: datetime, instructions: str) -> float:
@@ -43,6 +44,8 @@ def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundSchedul
         job_defaults={"coalesce": True, "max_instances": 1, "misfire_grace_time": 300},
     )
 
+    finals = Finals(propline)
+
     def every(job: Callable[[database.Connection], object], name: str, **when: str) -> None:
         def run() -> None:
             with database.opened(settings.database) as connection:
@@ -50,15 +53,33 @@ def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundSchedul
 
         scheduler.add_job(run, CronTrigger(timezone=EASTERN, **when), id=name, name=name)
 
-    # PropLine allows 1,000 requests a day, and all jobs together use about 660. A pick needs a
-    # price under five minutes old. Injuries come a minute before the prices, so that late
-    # news is in the forecast when the bets are rated.
+    # A pick needs a price under five minutes old. Injuries come right before the prices, so
+    # that late news is in the forecast when the bets are rated.
     def prices(connection: database.Connection) -> None:
         collect.collect_odds(connection, propline, settings.data_dir)
         live.refresh()
 
-    every(prices, "odds", hour="10-23", minute="*/3")
-    every(lambda c: collect.collect_injuries(c, propline), "injuries", hour="9-23", minute="2/3")
+    # The next two look every minute whether it is time, see pace.py.
+    def news_and_prices(connection: database.Connection) -> None:
+        now = datetime.now(UTC)
+        if pace.due(now, pace.between_prices(now, [card.start for card in live.scores.cards])):
+            collect.collect_injuries(connection, propline)
+            if now.astimezone(ZoneInfo(EASTERN)).hour >= 10:
+                prices(connection)
+
+    every(news_and_prices, PRICES, hour="9-23")
+
+    def scores(connection: database.Connection) -> None:
+        now, board = datetime.now(UTC), live.scores
+        hurry = any(card.close_finish for card in board.cards)
+        gap = pace.between_scores(now, propline.left, hurry)
+        if board.playing(now) and pace.due(now, gap):
+            collect.collect_scores(propline, board, now)
+            finals.check(connection, now, board.is_over)
+        elif pace.due(now, 10):  # whatever could not be settled right after the game
+            finals.check(connection, now, board.is_over)
+
+    every(scores, SCORES, hour="0-3,11-23")
     every(lambda c: collect.collect_lineups(c, propline), "lineups", hour="10-23", minute="8/20")
 
     if settings.the_odds_api_key is not None:
@@ -71,20 +92,11 @@ def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundSchedul
             minute="2",
         )
 
-    # A game's bets are settled minutes after it ends. This takes about 50 requests a day.
-    finals = Finals(propline)
-    every(
-        lambda c: finals.check(c, datetime.now(UTC)),
-        "final scores",
-        hour="0-3,13-23",
-        minute="5/10",
-    )
-
     # The day's requests expire at midnight UTC, so what is left just before then fetches the
     # player details of past games. They hardly change from one day to the next.
     def player_details() -> None:
         season = current_season(today())
-        collect.collect_details(propline, settings.data_dir, season, propline.left - 40)
+        collect.collect_details(propline, settings.data_dir, season, propline.left - 70)
 
     scheduler.add_job(
         player_details,

@@ -49,12 +49,15 @@ export const meter = (name, share, text, color, tick) => h("li", { class: "meter
     tick !== undefined && h("em", { style: { left: percent(tick, 1) } })),
   h("b", {}, text));
 
-// A value with its uncertainty on a scale centred on zero.
-export function interval(value, error, most) {
-  const at = (each) => percent(Math.max(0, Math.min(1, 0.5 + each / most / 2)), 1);
-  return h("span", { class: "interval" },
-    h("i", { style: { left: at(value - 2 * error), right: `calc(100% - ${at(value + 2 * error)})` } }),
-    h("em", { style: { left: at(value) } }));
+// Who has been nearer to what happened: the sportsbooks on the left, us on the right.
+export function versus(value, error, most) {
+  const place = (each) => Math.max(0.02, Math.min(0.98, 0.5 + each / most / 2));
+  const at = (each) => percent(place(each), 1);
+  const words = value < 0 ? "Sportsbooks are ahead" : value > 0 ? "We are ahead" : "Even";
+  return h("div", { class: "versus", role: "img", "aria-label": words },
+    h("div", { class: "here" }, h("span", { style: { left: percent(Math.max(0.22, Math.min(0.78, place(value))), 1) } }, words)),
+    h("div", { class: "scale" }, error && h("i", { style: { left: at(value - 2 * error), right: `calc(100% - ${at(value + 2 * error)})` } }), h("em", { style: { left: at(value) } })),
+    h("p", { class: "ends" }, h("span", {}, "Sportsbooks more accurate"), h("span", {}, "Tie"), h("span", {}, "We are more accurate")));
 }
 
 /* Predicted against actual. Points on the diagonal mean the chances were honest. */

@@ -186,6 +186,8 @@ def create_app(
             "books": books,
             "problem": live.problem,
             "updated_at": snapshot and snapshot.made_at,
+            "scores_at": live.scores.updated_at,
+            "games_on": sum(card.status == "live" for card in live.scores.cards),
             "day": snapshot and snapshot.forecast.day,
             "injury_report": bool(snapshot and snapshot.forecast.news.known),
             "stats_days_behind": snapshot and snapshot.forecast.days_behind,
@@ -261,7 +263,8 @@ def create_app(
             fresh = explore.freshness(live.settings.data_dir, connection)
         return {**fresh, "jobs": jobs.upcoming() if jobs else [],
                 "training": explore.training(live.settings.data_dir),
-                "running": jobs.running() if jobs else False}  # fmt: skip
+                "running": jobs.running() if jobs else False,
+                "scores_at": live.scores.updated_at}  # fmt: skip
 
     @app.post("/api/run/{job}", dependencies=[Depends(_asked_here)])
     def run(job: str) -> dict[str, bool]:
@@ -296,6 +299,12 @@ def create_app(
                 }
             )
         return result
+
+    @app.get("/api/scoreboard")
+    def scoreboard() -> list[dict[str, Any]]:
+        """Tonight's games and the coming ones, with the live score and what we expect now."""
+        shown: list[dict[str, Any]] = _short(live.scores.view())
+        return shown
 
     @app.post("/api/rate")
     def rate_mine(request: RateRequest) -> dict[str, Any]:

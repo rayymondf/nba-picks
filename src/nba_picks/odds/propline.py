@@ -79,6 +79,10 @@ class PropLine:
         """The score, and every player's numbers once the game is over."""
         return self._get(f"events/{event_id}/stats")
 
+    def scores(self) -> Any:
+        """Every game of the last days and the coming weeks, with the live score and clock."""
+        return self._get("scores")
+
     def finished(self, first: date, last: date) -> Any:
         """The games of up to 31 days."""
         return self._get("scores", {"date_from": str(first), "date_to": str(last)})

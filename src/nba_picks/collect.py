@@ -5,10 +5,10 @@ import json
 import logging
 import shutil
 import sqlite3
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from nba_picks.odds.feed import FeedError, OddsFeed
 from nba_picks.odds.propline import PropLine
@@ -106,3 +106,23 @@ def collect_details(feed: PropLine, data_dir: Path, season: int, most: int) -> i
         log.warning("player details stopped early: %s: %s", type(error).__name__, error)
     log.info("player details: added %s games", added)
     return added
+
+
+class Board(Protocol):
+    """What `service/scoreboard.py` offers to the jobs."""
+
+    @property
+    def cards(self) -> Sequence[Any]: ...
+    def update(self, payload: Any, now: datetime) -> None: ...
+    def update_players(self, game_id: int, payload: Any) -> bool: ...
+
+
+def collect_scores(feed: PropLine, board: Board, now: datetime) -> None:
+    """One request for all scores, and one for the players of each game after every quarter."""
+    try:
+        board.update(feed.scores(), now)
+        for card in board.cards:
+            if card.wants_numbers:
+                board.update_players(card.game_id, feed.result(card.event))
+    except (FeedError, KeyError, TypeError, ValueError) as error:
+        log.warning("live scores: %s: %s", type(error).__name__, error)

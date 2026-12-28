@@ -17,7 +17,7 @@ from nba_picks.service.api import create_app
 from nba_picks.service.explore import Jobs
 from nba_picks.service.live import Live
 from nba_picks.service.phone import Phone
-from nba_picks.service.schedule import build
+from nba_picks.service.schedule import PRICES, SCORES, build
 from nba_picks.service.trainer import Trainer
 
 HOURS_ON_REQUEST = 1.0  # when somebody presses "Train now"
@@ -36,7 +36,7 @@ def _jobs(scheduler: BackgroundScheduler, trainer: Trainer) -> Jobs:
         return [
             {"id": job.id, "name": job.name, "at": job.next_run_time}
             for job in scheduler.get_jobs()
-            if job.next_run_time
+            if job.next_run_time and job.id not in (PRICES, SCORES)  # every minute
         ]
 
     def start(name: str) -> bool:

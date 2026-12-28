@@ -14,6 +14,7 @@ from nba_picks.model.recipe import Recipe
 from nba_picks.model.tonight import Forecast, News
 from nba_picks.rating.board import Board, read_board
 from nba_picks.rating.picks import Pick, rate_board
+from nba_picks.service.scoreboard import Scoreboard
 from nba_picks.stats import tables
 from nba_picks.stats.hoopr import current_season
 from nba_picks.storage import database
@@ -49,6 +50,7 @@ class Live:
         self.settings = settings
         self.snapshot: Snapshot | None = None
         self.problem: str | None = "getting ready"
+        self.scores = Scoreboard(settings.data_dir)
         self._lock = threading.Lock()
         self._basis: tuple[date, News, float, Recipe] | None = None
         self._forecast: Forecast | None = None
@@ -74,6 +76,7 @@ class Live:
         if day is None:
             raise ValueError("no NBA games in the next three days")
         forecast = self._current_forecast(day, path)
+        self.scores.remember(forecast, now)
         with database.opened(self.settings.database) as connection:
             board = read_board(connection, forecast, now, shares(connection))
             rated = rate_board(forecast, board)

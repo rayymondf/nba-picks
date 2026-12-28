@@ -100,6 +100,9 @@ def grade_forecasts(
     return new
 
 
+FEWEST_GAMES = 5  # to say anything about luck
+
+
 @dataclass(frozen=True)
 class Accuracy:
     """`gain` compares two errors: positive means our chances were closer to what happened."""
@@ -110,7 +113,7 @@ class Accuracy:
     miss: float  # average distance between forecast and result
     line_miss: float  # the same for the sportsbooks' line
     gain: float | None  # share by which our error is smaller than the sportsbooks'
-    gain_error: float | None  # one standard error
+    gain_error: float | None  # one standard error, empty while there are too few games
 
 
 def _error(chance: np.ndarray, over: np.ndarray) -> np.ndarray:
@@ -133,7 +136,8 @@ def _accuracy(rows: pl.DataFrame) -> Accuracy:
         # Bets on one game share its luck, so games are the unit.
         games = priced.with_columns(off=pl.Series(difference - difference.mean()))
         shared = games.group_by("game_id").agg(pl.col("off").sum())["off"].to_numpy()
-        error = float(sqrt((shared**2).sum()) / theirs.sum())
+        if len(shared) >= FEWEST_GAMES:
+            error = float(sqrt((shared**2).sum()) / theirs.sum())
     return Accuracy(
         lines=len(rows),
         right=int(((chance >= 0.5) == over).sum()),

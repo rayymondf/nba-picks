@@ -48,6 +48,7 @@ from nba_picks.rating.picks import rate_board
 from nba_picks.service.api import NAMES, TYPED_ONLY, create_app
 from nba_picks.service.explore import Jobs
 from nba_picks.service.live import Live, Snapshot
+from nba_picks.service.scoreboard import FEED, Card
 from nba_picks.storage import database
 from nba_picks.tracking.forecasts import grade_forecasts, log_forecasts
 from nba_picks.tracking.grade import grade
@@ -93,8 +94,42 @@ def made_up_app(folder: Path) -> Live:
         grade_forecasts(connection, done, NOW)
     live = Live(settings)
     live.snapshot = Snapshot(NOW, forecast, board, rated)
+    play(live, forecast)
     live.problem = None
     return live
+
+
+def play(live: Live, forecast: tonight.Forecast) -> None:
+    """One game over, one in the third quarter, and one that starts in 40 minutes."""
+    board, now = live.scores, datetime.now(UTC)
+    board.remember(forecast, NOW)
+    done, on, coming = board.cards[:3]
+    starts = {done.game_id: -3.0, on.game_id: -1.4, coming.game_id: 0.67}
+    board._cards = {
+        card.game_id: card.model_copy(update={"start": now + timedelta(hours=starts[card.game_id])})
+        for card in board.cards[:3]
+    }
+
+    def row(card: Card, status: str, home: int, away: int, **more: str) -> dict[str, Any]:
+        return {"id": str(card.game_id), "home_team": card.home_name, "away_team": card.away_name,
+                "commence_time": board._cards[card.game_id].start.isoformat(), "status": status,
+                "home_score": home, "away_score": away, **more}  # fmt: skip
+
+    def share(card: Card, part: float) -> dict[str, Any]:
+        kinds = {feed: ours for feed, ours in FEED.items() if ours != "fouls"}
+        stats = [
+            {"player_name": each.player_name, "stat_type": feed,
+             "stat_value": round(part * each.expected[ours])}
+            for each in card.players for feed, ours in kinds.items()
+        ]  # fmt: skip
+        return {"stats": stats}
+
+    points = [round(each.expected["pts"]) for each in done.players]
+    board.update([row(done, "final", sum(points) - 100, 100),
+                  row(on, "in_progress", 70, 61, period="Q3", clock="4:12"),
+                  row(coming, "upcoming", 0, 0)], now)  # fmt: skip
+    board.update_players(done.game_id, share(done, 1))
+    board.update_players(on.game_id, share(on, 0.5))
 
 
 def prices(forecast: tonight.Forecast) -> Iterator[Any]:
@@ -290,7 +325,7 @@ class Crawler:
             self.page.locator(".builder .button.wide").click()
             self.page.wait_for_timeout(250)
             self.check()
-        shown = self.page.locator("#nav .badge").text_content()
+        shown = self.page.locator("#nav .badge:not(.live)").text_content()
         if shown != str(self.page.locator(".slip > li").count()):
             self.report(f"the menu says {shown} bets, the list has another number")
         for chip in self.page.locator('[aria-label="Rate it at"] button').all():
@@ -321,8 +356,13 @@ class Crawler:
             take(screen)
         self.page.get_by_label("Settings").click()
         take("settings")
+        for screen, at in (("picks", 1), ("results", 0)):
+            self.open(screen)
+            self.page.locator(".help:visible").nth(at).click()
+            take(f"{screen}-help")
         self.open("games")
-        self.page.locator("button.player").first.click()
+        self.page.locator(".game.upcoming summary").first.click()
+        self.page.locator("button.player:visible").first.click()
         take("player")
         self.open("picks")
         self.page.locator(".card.pick").first.click()

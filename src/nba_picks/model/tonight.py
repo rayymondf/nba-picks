@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 import polars as pl
 
-from nba_picks import VERSION
+from nba_picks import TRAINED_BY
 from nba_picks.model import factors, players
 from nba_picks.model import games as game_model
 from nba_picks.model import recipe as recipes
@@ -52,7 +52,7 @@ class Models:
     margin: game_model.Line
     total: game_model.Line
     recipe: Recipe
-    app: str = VERSION  # the version of the app that trained them
+    app: str = TRAINED_BY  # the version of the app that trained them
     halves: list["Models"] = field(default_factory=list)
 
 
@@ -237,7 +237,7 @@ def _saved_or_trained(path: Path, past: Features, recipe: Recipe) -> Models:
     if path.exists():
         saved: Models = pickle.loads(path.read_bytes())
         if (
-            getattr(saved, "app", None) == VERSION
+            getattr(saved, "app", None) == TRAINED_BY
             and saved.recipe == recipe
             and (saved.players.defender_effect != 0) == guarded
             and len(saved.halves) == HALVES

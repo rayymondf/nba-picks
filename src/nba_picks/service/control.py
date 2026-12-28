@@ -50,6 +50,8 @@ def log_to_file(folder: Path) -> None:
     )
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     logging.getLogger().addHandler(handler)
+    # Two jobs start every minute, which would fill the log.
+    logging.getLogger("apscheduler.executors").setLevel(logging.WARNING)
 
 
 def keep_awake() -> None:

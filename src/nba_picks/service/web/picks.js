@@ -2,6 +2,7 @@
 import { add } from "./build.js";
 import { ring } from "./charts.js";
 import { pickDetails } from "./details.js";
+import { help } from "./help.js";
 import { KINDS, STATS, api, button, capital, chips, dayName, dot, fill, grade, h, icon, kindOf, marketName, matchup, notice, odds, openDialog, percent, saveSettings, segments, settings, signed, slider, statBet, toggle } from "./ui.js";
 
 const wide = matchMedia("(min-width: 1100px)");
@@ -90,7 +91,7 @@ export async function picksScreen(status, games) {
       }
       if (latest !== picks) return; // the filters changed in the meantime
     }
-    fill(parlays, picks.length > 0 && [h("h2", {}, "Parlays built from these bets"),
+    fill(parlays, picks.length > 0 && [h("h2", {}, "Parlays built from these bets", help("parlays")),
       found.length ? h("div", { class: "cards" }, found.map(parlay)) : h("p", { class: "quiet" }, possible
         ? "No parlay of the bets above passes every rule."
         : "A parlay needs at least two bets above that pass every rule, from different games.")]);
@@ -107,7 +108,7 @@ export async function picksScreen(status, games) {
     clearTimeout(waiting);
     waiting = setTimeout(() => showParlays(visible), 200); // once a slider stops moving
     fill(heading, h("h2", {}, `${wanted.length} ${wanted.length === 1 ? "bet" : "bets"}`),
-      h("p", { class: "quiet" }, `${page.rated} prices checked at ${book.name}. ${passing} ${passing === 1 ? "bet passes" : "bets pass"} every rule.`));
+      h("p", { class: "quiet" }, h("span", { class: "counted" }, `${page.rated.toLocaleString("en-CA")} prices checked at ${book.name}`, help("checked")), h("span", { class: "counted" }, `${passing} ${passing === 1 ? "bet passes" : "bets pass"} every rule`, help("rules"))));
     fill(list, cards.length ? cards : h("div", { class: "empty" }, h("h3", {}, page.rated ? "Nothing matches these settings" : "No prices yet"),
       h("p", {}, page.rated ? "Move the sliders left, or allow bets that break a rule." : `${book.name} usually puts player lines up on game day.`)));
     const open = cards.find((each) => keyOf(each.pick) === settings.open) || cards[0];
@@ -130,8 +131,8 @@ export async function picksScreen(status, games) {
     segments("Sportsbook", shown, book.key, (key) => { saveSettings({ book: key }); dispatchEvent(new Event("redraw")); }),
     h("details", { class: "more-filters", open: roomy.matches }, h("summary", {}, "Filters"), h("div", {},
       h("div", { class: "filter-grid" },
-      slider({ label: "Chance of winning, at least", min: 0, max: 0.9, step: 0.05, value: settings.minChance, show: (value) => percent(value), change: change("minChance") }),
-      slider({ label: "Realistic return, at least", min: LOWEST, max: 0.1, step: 0.01, value: settings.minReturn, show: (value) => `${signed(value, 0)}%`, change: change("minReturn") })),
+      slider({ label: "Chance of winning, at least", about: help("chance"), min: 0, max: 0.9, step: 0.05, value: settings.minChance, show: (value) => percent(value), change: change("minChance") }),
+      slider({ label: "Realistic return, at least", about: help("realistic"), min: LOWEST, max: 0.1, step: 0.01, value: settings.minReturn, show: (value) => `${signed(value, 0)}%`, change: change("minReturn") })),
     stats,
     h("div", { class: "row wrap" },
       segments("Sort by", Object.entries(SORTS).map(([key, sort]) => ({ key, name: sort.name })), settings.sort, change("sort")),
