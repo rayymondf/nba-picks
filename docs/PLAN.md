@@ -61,7 +61,7 @@ Most important first. Jobs move from here to `TODAY.md`.
 | --- | --- | --- |
 | The new way to pick against the old way, on the same nights | Dec 28 | First look on December 31 |
 | Every pass rule, on live results | Dec 28 | Results counts the bets that each rule alone held back |
-| Rules 10 against rules 9, on the same nights | Dec 28 | So far 6 games, rules 9 ahead. Counted after every night. If rules 9 are still ahead on December 31, we go back to them |
+| Rules 10 against rules 9, on the same nights | Dec 28 | So far 6 games, rules 9 ahead. Together with the 191 older games: rules 10 better by 0.7 ± 2.0. Below zero on December 31 means back to rules 9 |
 | Exchanges with most of the say, against a plain average | Dec 28 | Counted after every night. First look on December 31 |
 | Do the picks beat the closing price? | Dec 27 | First look on December 31. Proof needs about 300 players on 14 nights, which the app counts by itself |
 | How much of our disagreement with sportsbooks is right, for each stat | Dec 27 | Learned a little every night |
@@ -111,6 +111,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 8:42 AM | Test | News again, timed by the prices themselves: 20 cases, no profit. Dropped. And how to choose between rules 9 and 10 is now fixed before tonight's games |
 | 8:41 AM | Test | Combined bets judged by the exchanges' single prices: +2.3% ± 1.2 against +0.5% ± 1.1, and better on 29 games kept apart. Not proven, so followed every night, not picked. The nightly exam now gives exactly the same numbers each time it runs |
 | 8:36 AM | Test | Winners, spreads, totals and team totals against ten exchanges on 197 games: 82 good prices in all. Too few, so they stay out of the picks |
 | 8:29 AM | **Exam** | Rules 10 on six games of December 27 that were in no test: 196 bets, -2.4% ± 7.9. Rules 9 on the same games: 359 bets, +5.2% ± 5.5. Too few games to decide, but no support for the new rules |

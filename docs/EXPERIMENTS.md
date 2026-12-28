@@ -1322,6 +1322,11 @@ bet on its middle line. Our own chance that both win uses the links measured on 
 By sportsbook: Hard Rock -16.6%, FanDuel -18.4%, BetMGM -19.5%, BetRivers -22.4%. DraftKings gave no price. Two bets on different games cost
 about 12%. So the app keeps building parlays from different games only, and My bet now says what a same-game parlay costs.
 
+**After news, looked at again: weaker.** The 69 cases above came from the injury feed, whose times can be late. The prices show the news themselves: all lines of a
+regular vanish at most sportsbooks at once. That happened 20 times in the last 6 hours (17 games, 19 of them also in the feed), and none of these players played. In the first half
+hour, bets of 2% or more on teammates' overs made -2.8% ± 10.3 (65) and on opponents' unders -2.5% ± 9.5 (101). Every teammate's over, blindly: -14.7% ± 8.5 (245).
+So there is no rule here, and the +20.5% was probably luck.
+
 **Can the exchanges be read better?** Three ideas from papers, all on the last 6 hours, bets of 2% or more:
 
 - *A small gap between the buying and the selling price means more money and more knowledge.* True for the forecast: an exchange
@@ -1469,8 +1474,12 @@ followed apart, and Results will show if the rule is wrong. The table counts a b
 | Left out by rules 10: above 70% | 23 | 82.6% | 77.7% | +11.3% ± 4.9 |
 | Blind, every price of 40% to 70% | 1,432 | 54.7% | 54.4% | -3.5% ± 1.0 |
 
-Here the old rules did better. Six games are far too few to say which is right, but it is no support for rules 10. Every new night gets the same exam, with
-the same program (`experiments/exam` in the project files), and the nights are added up. If rules 9 are still ahead on December 31, we go back to them.
+Here the old rules did better, by 7.6 points ± 4.5. Six games are too few to say which is right, but it is no support for rules 10. Every new night gets the
+same exam with the same program (`experiments/exam` in the project files).
+
+**How we decide, fixed before tonight's games.** Both kinds of evidence count by how sure they are: the 191 games as the checker saw them (rules 10 better by
+2.9 ± 2.3) and all new nights together. After these six games that gives **+0.7 ± 2.0**. If it is below zero on December 31, we go back to rules 9.
+Also fair to say: bets of 2% to 4% are not bad (+3.9% ± 1.4 on 5,973 bets of the 191 games). Rules 10 only aims at a better average for someone who places a few bets a day.
 
 So only new games can decide. The rules stay as they are now, and every night from December 28 on is a real test.
 
