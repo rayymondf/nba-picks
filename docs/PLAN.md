@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 2:15 AM.
+Last updated: Monday, December 28, 2026, 1:52 AM.
 
 ## Where we are
 
@@ -124,10 +124,10 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
-| 2:15 AM | New, 2.12 | Today never shows bets that break a rule as if they were picks. The overnight search is off on the PC too |
-| 2:15 AM | Test, wins | An estimate of the starting five, weighing both outcomes: +0.34% ± 0.11 on 49 past days. To be built next |
-| 2:15 AM | Test, left out | Four ways to repair the minutes afterwards: no real gain |
-| 1:50 AM | Research | Papers, seven projects and 6,750 past lines: we are weakest at assists and at minutes of changing roles. Plan rewritten |
+| 1:52 AM | New, 2.12 | Today never shows bets that break a rule as if they were picks. The overnight search is off on the PC too |
+| 1:52 AM | Test, wins | An estimate of the starting five, weighing both outcomes: +0.34% ± 0.11 on 49 past days. To be built next |
+| 1:52 AM | Test, left out | Four ways to repair the minutes afterwards: no real gain |
+| 1:33 AM | Research | Papers, seven projects and 6,750 past lines: we are weakest at assists and at minutes of changing roles. Plan rewritten |
 | 1:35 AM | Plan | Three days instead of 14 nights, then a review on December 31. Work runs in four tracks side by side |
 | 1:35 AM | Changed | The random overnight search is stopped. The training on each morning's new stats stays |
 | 1:23 AM | Safer | The code and its full history are on GitHub, in Raymond's private repository. No keys or data in it |
