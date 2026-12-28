@@ -36,6 +36,7 @@ Most important first. Jobs move from here to `TODAY.md`.
 | A better use of the nights | Over 500 tries of random settings gained about 0.05% |
 | Results: a list of every pick with won or lost | The screen shows totals only, so nobody can check them |
 | Go through every screen as a new user | It must be clear without explanations |
+| Use the night's stats right after the last game | Asked by Raymond. Results are settled minutes after each game already. The stats behind the forecasts and the training wait for the full files at about 7:30 AM, and until then nothing is recommended. The price feed has minutes and main stats at night, but no shots or starters. First test on past games how much a forecast loses without those, then use them until the full files replace them |
 | Assists | Sportsbooks are better at them at closing. Late changes in who brings the ball up are the first suspect |
 | Bring the three shared documents up to version 2.10 | They describe 2.9 |
 | Put the code on GitHub | It is only on this PC. Waiting for Raymond's private repository |
@@ -96,6 +97,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 1:10 AM | Plan | Added: use the night's stats and train right after the last game |
 | 1:10 AM | Plan | `TODAY.md` added for the jobs of the day. This page keeps the whole project |
 | 12:56 AM | Plan | A plan and a report every morning at 8:24 AM |
 | 12:50 AM | Safer | Every file is saved whole or not at all. 25 forced stops in the middle of saving: no damage |
