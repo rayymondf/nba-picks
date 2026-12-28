@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 8:10 AM.
+Last updated: Monday, December 28, 2026, 8:15 AM.
 
 ## Where we are
 
@@ -112,9 +112,9 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
-| 8:30 AM | Changed, 2.27, **rules 10** | A pick must promise 4% instead of 2%, and the score counts returns up to 10% instead of 6%. On past games the old score put picks in an order no better than chance. About half as many picks |
-| 8:30 AM | Repaired, 2.27 | Players traded to Golden State, New Orleans, New York, San Antonio, Utah or Washington still counted for the old team, because the price feed writes those teams differently. Found by the checking thread |
-| 8:30 AM | Faster, 2.27 | Results asks the database one question at a time. In the checking thread's test of a 12-game night: 0.3 seconds instead of 1.3 to 1.7 |
+| 8:15 AM | Changed, 2.27, **rules 10** | A pick must promise 4% instead of 2%, and the score counts returns up to 10% instead of 6%. On past games the old score put picks in an order no better than chance. About half as many picks |
+| 8:15 AM | Repaired, 2.27 | Players traded to Golden State, New Orleans, New York, San Antonio, Utah or Washington still counted for the old team, because the price feed writes those teams differently. Found by the checking thread |
+| 8:15 AM | Faster, 2.27 | Results asks the database one question at a time. In the checking thread's test of a 12-game night: 0.3 seconds instead of 1.3 to 1.7 |
 | 8:10 AM | Test | Bets that became good because the sportsbook raised its own price: +1.4% ± 2.1, the rest +6% ± 1.5. Only two margins apart, so no rule. An hour later about half of the profit is gone |
 | 8:06 AM | Bug, fixed in 2.26 | The feed keeps sending extra lines that Hard Rock no longer offers. The app now skips them |
 | 8:00 AM | **Correction** | An independent check turned down our +5.4%: 4 in 10 of the bets on Hard Rock's extra lines were on such dead lines. Corrected: about +4% ± 1.2, and it leans on the games after December 14 |
