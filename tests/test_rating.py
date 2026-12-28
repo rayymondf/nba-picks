@@ -16,7 +16,7 @@ from nba_picks.rating import judge as judging
 from nba_picks.rating.board import OPPOSITE, Board, read_board
 from nba_picks.rating.judge import STAT_OF, Bet, Factor, Judgment, judge
 from nba_picks.rating.picks import rate_board, rate_own, top_parlays, top_picks
-from nba_picks.rating.score import Leg, Offer, rate, rate_parlay
+from nba_picks.rating.score import MIN_VALUE, Leg, Offer, rate, rate_parlay
 from nba_picks.rating.together import chance_together, link
 from nba_picks.stats.names import nickname
 from nba_picks.storage import database
@@ -83,8 +83,8 @@ def test_judging_many_bets_at_once_changes_nothing(forecast):
     ("judgment", "price", "words"),
     [
         (judged(), offer(1.63), "expected return"),
-        (judged(cautious=0.54), offer(), "cautious"),
-        (judged(chance=0.35, cautious=0.34), offer(3.2, market_chance=0.3), "long shot"),
+        (judged(cautious=0.54), offer(), "a little too high"),
+        (judged(chance=0.35, cautious=0.34), offer(3.2, market_chance=0.3), "it wins only 35%"),
         (judged(), offer(age_minutes=6), "minutes old"),
         (judged(), offer(books=1), "second sportsbook"),
         (judged(factors=[Factor("Pace", 0.05)]), offer(), "fewer than two"),
@@ -104,6 +104,17 @@ def test_a_good_bet_is_recommended_with_a_small_stake():
     assert rating.recommended
     assert rating.value == pytest.approx(0.116)
     assert rating.stake == 0.01  # quarter Kelly would be more, so the cap applies
+
+
+@pytest.mark.parametrize("push", [0.0, 0.08])
+def test_the_lowest_price_worth_taking(push):
+    opinion = judged(0.55, 0.53, push=push)
+    worth = rate(Market.POINTS, opinion, offer(1.5)).worth_from
+    enough = rate(Market.POINTS, opinion, offer(worth + 0.001))
+    too_low = rate(Market.POINTS, opinion, offer(worth - 0.001))
+    assert min(enough.value - MIN_VALUE, enough.cautious_value, enough.realistic) >= 0
+    assert min(too_low.value - MIN_VALUE, too_low.cautious_value, too_low.realistic) < 0
+    assert enough.worth_from == pytest.approx(worth)
 
 
 def test_spreads_are_not_recommended_while_unproven():

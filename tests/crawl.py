@@ -254,6 +254,8 @@ class Crawler:
         try:
             name = control.evaluate("node => (node.ariaLabel || node.textContent || '').trim()")
             self.doing = f"{self.page.url.split('#')[-1]}, pressing “{name[:50]}”"
+            # An open explanation covers what is under it until the next press anywhere.
+            self.page.evaluate("document.querySelector('.tip:popover-open')?.hidePopover()")
             control.click(timeout=1500)
         except Error as error:
             if "intercepts pointer events" in str(error):
@@ -328,6 +330,7 @@ class Crawler:
         shown = self.page.locator("#nav .badge:not(.live)").text_content()
         if shown != str(self.page.locator(".slip > li").count()):
             self.report(f"the menu says {shown} bets, the list has another number")
+        self.page.locator("summary", has_text="Choose which apps").click()
         for chip in self.page.locator('[aria-label="Rate it at"] button').all():
             if chip.get_attribute("aria-pressed") == "false":
                 self.press(chip)
@@ -336,7 +339,7 @@ class Crawler:
 
     def slide_prices(self) -> None:
         for text in ODD_INPUTS:
-            field = self.page.locator(".prices input:visible").first
+            field = self.page.locator(".app-row input:visible").first
             self.doing = f"build, typing the price “{text}”"
             field.fill(text)
             field.press("Tab")
@@ -360,6 +363,11 @@ class Crawler:
             self.open(screen)
             self.page.locator(".help:visible").nth(at).click()
             take(f"{screen}-help")
+        self.page.evaluate(
+            "sessionStorage.slip = JSON.stringify(JSON.parse(sessionStorage.slip).slice(0, 1))"
+        )
+        self.open("build")
+        take("build-one")
         self.open("games")
         self.page.locator(".game.upcoming summary").first.click()
         self.page.locator("button.player:visible").first.click()

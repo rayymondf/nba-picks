@@ -4,7 +4,9 @@ import re
 from pathlib import Path
 
 import nba_picks.service
+from nba_picks.model.factors import GROUPS
 from nba_picks.rating import score
+from nba_picks.rating.judge import GAME_FACTORS
 
 WEB = Path(nba_picks.service.__file__).parent / "web"
 HELP = (WEB / "help.js").read_text(encoding="utf-8")
@@ -34,6 +36,12 @@ def test_the_score_adds_up():
         assert f"{points:.0f}" in words
     (a, _), (b, _), (c, _) = score.GRADES
     assert f"A is {a} or more, B is {b}, C is {c}." in words
+
+
+def test_every_factor_is_explained():
+    details = (WEB / "details.js").read_text(encoding="utf-8")
+    for name in ("Recent form", *GROUPS, *GAME_FACTORS):
+        assert f'"{name}": "' in details
 
 
 def test_every_question_mark_has_an_answer():

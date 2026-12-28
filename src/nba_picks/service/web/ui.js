@@ -187,7 +187,9 @@ export const button = (kind, text, onclick, symbol) =>
 export const notice = (kind, name, ...content) =>
   h("div", { class: `notice ${kind}` }, icon(name), h("div", {}, ...content));
 
+// A letter would look like praise on a bet that breaks a rule, so that one gets only its score.
 export function grade(rating) {
+  if (!rating.recommended) return h("span", { class: "grade off", role: "img", "aria-label": `Score ${rating.score} out of 100, but it breaks a rule` }, `Score ${rating.score}`);
   return h("span", { class: `grade grade-${rating.grade}`, role: "img",
     "aria-label": `Score ${rating.score} out of 100, grade ${rating.grade}` },
   h("b", {}, rating.grade), rating.score);

@@ -124,12 +124,9 @@ input[type="range"]::-moz-range-thumb { width: 4px; height: 2.5rem; border: 0; b
 .field { display: grid; gap: .375rem; font-size: .8125rem; line-height: 1rem; color: var(--on-surface-variant); font-weight: 500; }
 .field :is(input, select) { width: 100%; height: 3.5rem; padding: 0 1rem; border: 1px solid var(--outline); border-radius: .75rem; background: transparent; color: var(--on-surface); font-size: 1rem; }
 .field :is(input, select):focus { outline: 2px solid var(--link); outline-offset: -2px; }
-.field.small { align-content: end; }
-.field.small input { height: 2.75rem; }
 .search { position: relative; }
 .search .icon { position: absolute; left: 1rem; bottom: 1rem; }
 .search input { padding-left: 3.25rem; border: 0; border-radius: 1.75rem; background: var(--surface-container-high); }
-.prices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap: .75rem 1rem; }
 option, optgroup { background: var(--surface-container); color: var(--on-surface); }
 
 /* Screens */
@@ -163,6 +160,7 @@ button.card { transition: border-radius .2s, background .2s; }
 .grade b { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--surface-container-highest); font-weight: 750; }
 .grade-A b { background: var(--primary); color: var(--on-primary); }
 .grade-B b { background: var(--accent); color: var(--on-accent); }
+.grade.off { padding: .125rem .75rem; color: var(--on-surface-variant); }
 .why-not { display: flex; align-items: flex-start; gap: .375rem; font-size: .875rem; line-height: 1.25rem; }
 .why-not .icon { width: 1.125rem; height: 1.125rem; }
 .legs { display: grid; gap: .5rem; min-width: 0; font-weight: 550; }
@@ -296,7 +294,7 @@ details[open] > :not(summary) { margin: .25rem 0 .75rem; }
 .player .to-come { opacity: .35; }
 
 /* My bet */
-.builder { padding: 1.25rem; border-radius: 1.75rem; background: var(--surface-container-low); }
+.builder { align-self: start; padding: 1.25rem; border-radius: 1.75rem; background: var(--surface-container-low); }
 .found { display: flex; flex-wrap: wrap; gap: .5rem; }
 .found-player { display: grid; padding: .5rem 1rem; border-radius: 1rem; background: var(--surface-container-high); text-align: left; font-size: .9375rem; line-height: 1.25rem; font-weight: 600; }
 .found-player .quiet { font-size: .8125rem; line-height: 1rem; }
@@ -304,6 +302,27 @@ details[open] > :not(summary) { margin: .25rem 0 .75rem; }
 .found-player[aria-pressed="true"] .quiet { color: inherit; }
 .builder .explorer { margin: .5rem 0 1rem; }
 .slip li { padding: .75rem 0; border-bottom: 1px solid var(--outline-variant); }
+.verdict-card { border-radius: 1.75rem; background: var(--surface-container-high); --under: var(--surface-container-high); }
+.verdict-card.good { background: var(--good-container); color: var(--on-good-container); --under: var(--good-container); }
+.verdict-card h3 { font-size: 1.5rem; line-height: 1.875rem; font-weight: 700; letter-spacing: -.02em; }
+.verdict-card.good :is(.quiet, .ends, .help) { color: inherit; }
+.verdict-card .track { background: var(--surface); }
+.gauge { display: grid; gap: .5rem; }
+.bullets li { list-style: disc; margin-left: 1.125rem; }
+.app-row { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem 5rem; gap: .75rem; align-items: center; margin: 0 -.5rem; padding: .25rem .5rem; border-radius: .75rem; }
+.app-row > :last-child { text-align: right; }
+.app-row[aria-current="true"] { background: var(--accent-container); color: var(--on-accent-container); }
+.app-row[aria-current="true"] :is(.quiet, .up) { color: inherit; }
+.app-name { display: grid; align-content: center; min-height: 3rem; text-align: left; font-weight: 600; }
+.app-row input { width: 100%; height: 2.5rem; padding: 0 .75rem; border: 1px solid var(--outline); border-radius: .625rem; background: var(--surface); color: var(--on-surface); font-size: 1rem; font-weight: 600; }
+.app-row input:focus { outline: 2px solid var(--link); outline-offset: -2px; }
+.app-row input::placeholder { font-weight: 400; font-size: .875rem; }
+.app-head > .quiet { white-space: nowrap; }
+.sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1rem 2rem; }
+.reasons { display: grid; gap: .625rem; margin-top: .375rem; }
+.reasons li { display: flex; justify-content: space-between; gap: 1rem; padding-left: .75rem; border-left: 3px solid var(--outline); }
+.reasons li.helps { border-color: var(--good); }
+.reasons b { flex: none; font-weight: 650; }
 
 /* Results and Model */
 .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: .75rem; align-items: start; }
@@ -365,11 +384,14 @@ dialog header { position: sticky; top: 0; z-index: 3; display: flex; align-items
   #nav a { flex: none; }
   main { max-width: 96rem; margin: 0 auto; padding: 0 2rem 2rem; }
   h1 { font-size: 2.75rem; line-height: 3.25rem; }
-  .two-pane.even { grid-template-columns: minmax(22rem, 32rem) minmax(0, 1fr); }
   #snackbar { bottom: 1.5rem; }
 }
 
+/* On a small screen the verdict comes before the form. */
+@media (max-width: 1099px) { .two-pane.even:has(.slip) > .results { order: -1; } }
+
 @media (min-width: 1100px) {
+  .two-pane.even { grid-template-columns: minmax(22rem, 32rem) minmax(0, 1fr); }
   .two-pane:not(.even):has(.pane) { grid-template-columns: minmax(0, 1fr) minmax(25rem, 31rem); }
   .pane {
     display: block; position: sticky; top: 1rem; align-self: start; max-height: calc(100dvh - 2rem); overflow: auto;

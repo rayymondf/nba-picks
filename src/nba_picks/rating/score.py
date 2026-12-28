@@ -60,6 +60,7 @@ class Rating:
     stake: float  # share of the bankroll
     parts: dict[str, float]
     broken: list[str]  # rules this bet breaks; empty for a recommended pick
+    worth_from: float  # the lowest price at which it pays enough, whatever the other rules say
 
     @property
     def recommended(self) -> bool:
@@ -69,6 +70,16 @@ class Rating:
     def tracked(self) -> bool:
         """Logged for the record. Game lines are too, so the record can prove them or not."""
         return self.grade != "D" and set(self.broken) <= {HELD_BACK}
+
+
+def _worth_from(price: float, tie: float, least: float, values: list[float | None]) -> float:
+    """The price at which our return reaches `least` and the careful ones do not lose money.
+
+    A return is chance x price + tie - 1, so each chance follows from the return at `price`.
+    """
+    needs = [least, *[0.0] * (len(values) - 1)]
+    known = [(need, value) for need, value in zip(needs, values, strict=True) if value is not None]
+    return max(price * (1 - tie + need) / max(1e-6, value + 1 - tie) for need, value in known)
 
 
 def _ramp(value: float, zero: float, full: float) -> float:
@@ -123,7 +134,7 @@ def _leg_problems(market: Market, judgment: Judgment, offer: Offer) -> list[str]
     helping = [f for f in judgment.factors if f.effect >= FACTOR]
     against = [f for f in judgment.factors if f.effect <= -MAJOR]
     if len(helping) < 2:
-        broken.append("fewer than two factors in favour")
+        broken.append("fewer than two basketball reasons support it")
     broken += [f"{factor.name.lower()} is strongly against it" for factor in against]
     if offer.age_minutes is not None and offer.age_minutes > MAX_AGE_MINUTES:
         broken.append(f"the price is {offer.age_minutes:.0f} minutes old")
@@ -150,16 +161,17 @@ def rate(market: Market, judgment: Judgment, offer: Offer) -> Rating:
     if value < MIN_VALUE:
         broken.append(f"expected return is {value:+.1%}, below +{MIN_VALUE:.0%}")
     elif cautious < 0:
-        broken.append("the cautious estimate loses money")
+        broken.append("it loses money if our chance is a little too high")
     likely = realistic_chance(judgment, offer)
     realistic = None if likely is None else value_of(likely, judgment.push, offer.price)
     if realistic is not None and realistic < 0:
         broken.append(TOO_SMALL)
     if judgment.chance < MIN_CHANCE:
-        broken.append(f"a long shot at {judgment.chance:.0%}")
+        broken.append(f"it wins only {judgment.chance:.0%} of the time, below {MIN_CHANCE:.0%}")
     score, grade = _grade(parts)
     stake = 0.0 if broken or not likely else kelly_stake(likely / (1 - judgment.push), offer.price)
-    return Rating(score, grade, value, cautious, realistic, stake, parts, broken)
+    worth = _worth_from(offer.price, judgment.push, MIN_VALUE, [value, cautious, realistic])
+    return Rating(score, grade, value, cautious, realistic, stake, parts, broken, worth)
 
 
 @dataclass(frozen=True)
@@ -220,7 +232,7 @@ def rate_parlay(legs: list[Leg], price: float | None = None) -> Rating:
     if value < MIN_PARLAY_VALUE:
         broken.append(f"expected return is {value:+.1%}, below +{MIN_PARLAY_VALUE:.0%}")
     elif cautious_value < 0:
-        broken.append("the cautious estimate loses money")
+        broken.append("it loses money if our chance is a little too high")
     known = [each for leg in legs if (each := realistic_chance(leg.judgment, leg.offer))]
     likely = None
     if len(known) == len(legs):
@@ -230,7 +242,8 @@ def rate_parlay(legs: list[Leg], price: float | None = None) -> Rating:
     if realistic is not None and realistic < 0:
         broken.append(TOO_SMALL)
     if chance < MIN_CHANCE:
-        broken.append(f"a long shot at {chance:.0%}")
+        broken.append(f"it wins only {chance:.0%} of the time, below {MIN_CHANCE:.0%}")
     score, grade = _grade(parts)
     stake = 0.0 if broken or likely is None else kelly_stake(likely, payout)
-    return Rating(score, grade, value, cautious_value, realistic, stake, parts, broken)
+    worth = _worth_from(payout, 0.0, MIN_PARLAY_VALUE, [value, cautious_value, realistic])
+    return Rating(score, grade, value, cautious_value, realistic, stake, parts, broken, worth)
