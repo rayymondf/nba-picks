@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 5:43 PM.
+Last updated: Monday, December 28, 2026, 6:32 PM.
 
 ## Where we are
 
@@ -132,6 +132,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 6:32 PM | Checked | Hard Rock's extra lines, last look before the games: it still priced 395 of 398 of the lines we read |
 | 5:43 PM | Tested | **Why most picks are unders:** 70% were on past games too, and they did as well as overs. Sportsbooks charge a little more for overs. Nothing changed |
 | 5:40 PM | New, 2.39 | **One explanation of a bet, charts first**, chosen by Raymond: the answer, a chart with what each source thinks, his games and other lines, our forecast, then the rest folded. The same on My bet. Several picks on one player share a card, the filters fold away, Results has two parts, and Model is under Settings. Polymarket no longer decides a chance alone, which changed 222 bets and no pick |
 | 5:12 PM | **Review of the whole app** | Asked by Raymond, who found the explanation of a bet worse than before. He was right: 70% more words than this morning and the charts 590 pixels further down. All 27,880 bets of tonight were checked by program, every screen was read with real prices, and a draft was built, not installed. The plan is under "A stronger foundation first" |
