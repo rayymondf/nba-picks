@@ -129,7 +129,7 @@ async function refresh(first = false) {
   }
   if (status.updated_at) games = await api("games");
   // New prices are rated in place on My bet, so that a half-typed bet is not lost.
-  const half = !first && here() === "build" && games.length > 0 && buildScreen.refresh;
+  const half = main.querySelector(".builder") && status.updated_at;
   if (half) buildScreen.refresh();
   else draw(!first);
 }
@@ -140,10 +140,11 @@ addEventListener("slip", () => { drawNav(); if (here() === "build") buildScreen.
 matchMedia("(min-width: 1100px)").addEventListener("change", () => status && draw(true));
 await refresh(true);
 function tick() {
-  refresh();
+  refresh(!status);
   gamesScreen.tick();
   for (const node of document.querySelectorAll("[data-stamp]")) node.textContent = ago(node.dataset.stamp);
 }
 setInterval(tick, 20000);
+setInterval(() => { if (!status?.updated_at && !document.hidden) refresh(!status); }, 3000); // still starting up
 // Phones stop the clock of a hidden page, so catch up as soon as it is looked at again.
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });

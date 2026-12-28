@@ -379,6 +379,23 @@ class Crawler:
         self.page.locator(".card.pick").first.click()
         take("bet")
 
+    def restart(self) -> None:
+        """Every screen must come back by itself after the app was started again."""
+        status = "**/api/status"
+        ready = {"updated_at": None, "problem": "getting ready"}
+        for screen, there in (("picks", ".card.pick"), ("games", ".game"), ("build", ".builder")):
+            self.doing = f"{screen}, starting the app again"
+            self.page.route(
+                status, lambda route: route.fulfill(json={**route.fetch().json(), **ready})
+            )
+            self.open(screen)
+            self.page.unroute(status)
+            try:
+                self.page.wait_for_selector(there, timeout=8000)
+            except Error:
+                self.report("it stays at Getting ready")
+            self.check()
+
     def wander(self, steps: int, seed: int) -> None:
         """Whatever comes to mind, without ever starting over."""
         choose = random.Random(seed)
@@ -426,12 +443,12 @@ def crawl(
     page = context.new_page()
     page.set_default_timeout(8000)
     crawler = Crawler(page, address, f"{name}{', dark' if dark else ''}")
-    parts: list[Callable[[], None]] = [crawler.filters, crawler.build]
+    parts: list[Callable[[], None]] = [crawler.filters, crawler.build, crawler.restart]
     for screen in SCREENS:
         parts.append(partial(crawler.press_everything, screen))
         parts.append(partial(crawler.slide_and_type, screen))
     if folder:
-        parts.insert(2, partial(crawler.pictures, folder))
+        parts.insert(3, partial(crawler.pictures, folder))
     parts.append(partial(crawler.wander, steps, seed=width))
     for part in parts:
         started = time.monotonic()
