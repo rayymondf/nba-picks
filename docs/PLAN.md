@@ -19,11 +19,11 @@ Last updated: Monday, December 28, 2026, 8:15 AM.
 | 3. Rating | Rules version 10: other sportsbooks, betting exchanges and our own chance choose together. Picks on points, rebounds and assists only |
 | 4. Paper trading | Night 1 of 14 was with model 6. The count starts again tonight with rules 10, because they make other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.28 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.29 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 191 past games rules 9 returned about +4% ± 1.2 on 9,000 bets, before our own 20% is added. That is promising but fragile: +1.0% in the
-first half of those games and +6.6% in the second. Rules 10, made from the same games, look better, but by how much only new games can tell. Past prices are not real bets, so nobody knows yet if it makes money.
+first half of those games and +6.6% in the second. Rules 10, made from the same games, look better, but by how much only new games can tell. The same way of picking lost 5.0% ± 3.2 on 937 hockey bets it had never seen, a warning. Past prices are not real bets, so nobody knows yet if it makes money.
 
 ## The three days
 
@@ -110,6 +110,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 9:49 AM | **Test** | Our way of picking on 204 hockey games nobody had looked at. The exchanges are closest to the truth there too (3.2 ± 0.5 thousandths). But the picks lost: -5.0% ± 3.2 on 937 bets. No rule changes, but a warning about the +4% in basketball |
 | 8:42 AM | Test | News again, timed by the prices themselves: 20 cases, no profit. Dropped. And how to choose between rules 9 and 10 is now fixed before tonight's games |
 | 9:06 AM | Check | Version 2.29 works in the real app. The nightly exam and all past prices are now kept in the project files, and gave exactly the same numbers from there |
 | 9:03 AM | Test | How long good prices last: half are gone after 20 minutes. Now said in the app. Also looked at Curry, whom the feed leaves out of tonight's five: the app holds those bets, as it should |

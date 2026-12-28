@@ -1525,6 +1525,32 @@ together cost more than 1.25. Limits of 1.12 and 1.06 gave about the same as 1.2
 something too, about a third of the total. So results count more than that value from now on. First we had made a mistake: the easier and harder
 lines of PrizePicks all pay the same and were read as real lines. Every number here is from after that was fixed.
 
+### The same way of picking in hockey (2026-12-28)
+
+The 191 games have been used for about 45 tests, so they can hardly show anything new. Hockey can: the same sportsbooks and exchanges price its
+players, and no rule had seen those games. 204 NHL games of the last 30 days, shots, points, goals, assists and blocked shots, last 6 hours. What would be compared was
+fixed before looking: 4% and more against 2% to 4%, and against every bet. A shorter version of our test was used, which compares only exactly the same line. The
+basketball column is that same short version on our 191 games. **It is there to compare, not as a result:** the rules were made on those games.
+
+| Bets | Hockey | Result | Basketball | Result |
+| --- | --- | --- | --- | --- |
+| Every bet of 40% to 70% | 18,829 | -3.1% ± 0.3 | 27,925 | -3.8% ± 0.2 |
+| Promise of 2% to 4% | 1,841 | -1.0% ± 2.3 | 3,776 | +1.5% ± 1.5 |
+| **Rules 10: 4% and more** | 937 | **-5.0% ± 3.2** | 2,912 | +7.5% ± 1.8 |
+| Rules 9: 2% and more, no upper limit | 2,397 | -2.0% ± 1.9 | 5,270 | +3.8% ± 1.3 |
+| 4% and more, sportsbooks alone as judge | 906 | -9.2% ± 3.7 | 1,564 | -1.4% ± 2.6 |
+| Rules 10 without Hard Rock | 423 | -2.4% ± 5.0 | 2,824 | +7.5% ± 1.8 |
+
+**What held up:** the exchanges are closest to the truth in hockey too. On 16,068 lines they beat the average sportsbook by 3.2 ± 0.5 thousandths (basketball
+1.6 ± 0.5), and the best mix gives them 1.02 ± 0.19 and the sportsbooks 0.06 ± 0.22. This was the main finding of the morning, now seen on games that did not produce it.
+
+**What did not hold up:** the profit. The picks promised +6.1% and lost 5.0%. A higher promise was not better (4.0 points ± 3.3 worse than 2% to 4%). So
+knowing who is right on average is not enough: where one sportsbook stands far from the rest, it was often not a gift. Hockey has fewer such bets, and Hard Rock
+made 570 of the 937, but without it there is no profit either.
+
+**What it means.** It is another sport, so it has no vote on December 31 and no rule changes. But it is a real warning that the +4% on past basketball games could be partly luck, and
+one more reason to wait for new games before betting real money on it. The test was not checked by an independent reader.
+
 ## How sportsbooks do it (2026-12-28)
 
 Their models are not public. What suppliers and interviews say:
