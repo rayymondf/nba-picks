@@ -1551,6 +1551,33 @@ made 570 of the 937, but without it there is no profit either.
 **What it means.** It is another sport, so it has no vote on December 31 and no rule changes. But it is a real warning that the +4% on past basketball games could be partly luck, and
 one more reason to wait for new games before betting real money on it. The test was not checked by an independent reader.
 
+### And in football (2026-12-28)
+
+The same test, compared in the same way, on 71 NFL games of the last 30 days: yards, catches, attempts, completions and touchdown passes.
+
+| Bets | Number | Result |
+| --- | --- | --- |
+| Every bet of 40% to 70% | 22,440 | -3.9% ± 0.6 |
+| Promise of 2% to 4% | 1,949 | +3.0% ± 3.1 |
+| **Rules 10: 4% and more** | 1,526 | **+5.8% ± 3.9** |
+| Rules 9: 2% and more, no upper limit | 2,795 | +5.1% ± 2.9 |
+| 4% and more, sportsbooks alone as judge | 313 | -3.1% ± 5.7 |
+| Rules 10, one bet per player and game | 643 | +0.8% ± 3.6 |
+
+Better than hockey, but it leans on a few games: without the best five of 71 the +5.8% is +1.0%. In 68 cases a player still had prices 10 minutes before the game but has no
+numbers. They were left out, as sportsbooks give the money back when a player does not play. Counting them all as zero gives +6.4%, so it hardly matters.
+The exchanges were **not** closer to the truth here: 0.1 ± 0.8 thousandths, and the best mix gives both sides about the same say.
+
+**Everything no rule had seen, together:** 204 hockey games, 71 football games and the last six basketball games of December 27.
+
+| Bets | Hockey | Football | Basketball, 6 games | Together |
+| --- | --- | --- | --- | --- |
+| Rules 10 | -5.0% ± 3.2 | +5.8% ± 3.9 | -2.4% ± 7.9 | **-0.8% ± 2.4** |
+| Rules 9 | -2.0% ± 1.9 | +5.1% ± 2.9 | +5.2% ± 5.5 | **+0.5% ± 1.5** |
+
+So on unseen games the way of picking has about broken even. That is better than betting blindly, which loses 3% to 4%, but there is no proven profit, and the promise of
+6% to 7% was not kept. Three sports in one number is a rough measure, since they can differ for good reasons. It has no vote on December 31.
+
 ## How sportsbooks do it (2026-12-28)
 
 Their models are not public. What suppliers and interviews say:

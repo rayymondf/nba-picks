@@ -23,7 +23,7 @@ Last updated: Monday, December 28, 2026, 8:15 AM.
 | 6. Others using it | Not started, and optional |
 
 On 191 past games rules 9 returned about +4% ± 1.2 on 9,000 bets, before our own 20% is added. That is promising but fragile: +1.0% in the
-first half of those games and +6.6% in the second. Rules 10, made from the same games, look better, but by how much only new games can tell. The same way of picking lost 5.0% ± 3.2 on 937 hockey bets it had never seen, a warning. Past prices are not real bets, so nobody knows yet if it makes money.
+first half of those games and +6.6% in the second. Rules 10, made from the same games, look better, but by how much only new games can tell. On games that no rule had seen, in three sports, the same way of picking about broke even: -0.8% ± 2.4. Past prices are not real bets, so nobody knows yet if it makes money.
 
 ## The three days
 
@@ -110,6 +110,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 10:44 AM | **Test** | The hockey test again on 71 football games: +5.8% ± 3.9 on 1,526 bets, most of it from five games. All unseen games together, three sports: rules 10 -0.8% ± 2.4, rules 9 +0.5% ± 1.5. Better than blind bets, but no proven profit |
 | 9:49 AM | **Test** | Our way of picking on 204 hockey games nobody had looked at. The exchanges are closest to the truth there too (3.2 ± 0.5 thousandths). But the picks lost: -5.0% ± 3.2 on 937 bets. No rule changes, but a warning about the +4% in basketball |
 | 8:42 AM | Test | News again, timed by the prices themselves: 20 cases, no profit. Dropped. And how to choose between rules 9 and 10 is now fixed before tonight's games |
 | 9:06 AM | Check | Version 2.29 works in the real app. The nightly exam and all past prices are now kept in the project files, and gave exactly the same numbers from there |
