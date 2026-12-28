@@ -189,6 +189,9 @@ def test_grading_waits_for_the_box_score(connection, forecast, monkeypatch):
     assert records["All recommended picks"].picks == 1  # two books, one bet
     assert records["fanduel"].picks == records["betmgm"].picks == 1
     assert "too early" in records["All recommended picks"].verdict
+    assert (records["Overs"].won, records["Unders"].picks) == (1, 0)
+    late, early = (records[name].picks for name in records if name.startswith("First picked"))
+    assert (late, early) == (0, 1)
     listed = every_pick(connection)
     [pick] = listed["picks"]
     assert (pick["result"], pick["actual"], listed["days"]) == ("won", 24.0, [listed["day"]])

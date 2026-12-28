@@ -44,13 +44,13 @@ private networks only.
 ### Today
 
 1. Pick a sportsbook at the top.
-2. Read the cards from the top down. The best bets that pass every rule come first.
+2. Read the cards from the top down, best first. Only bets that pass every rule are shown.
 3. Move the sliders for the least return or chance you accept, or filter by bet type.
 4. Open a card for the reasons, the last ten games, the score and any broken rules.
 5. Drag the line slider to see our chance at any other line.
 
-If no bet passes, the app says so and shows the closest ones with what is wrong. A day without
-a pick is a normal day. Do not force one.
+If no bet passes, the app says so. The switch "Only bets that pass every rule" shows the others, each with
+the rules it breaks. A day without a pick is a normal day. Do not force one.
 
 ### My bet
 
@@ -76,7 +76,8 @@ Scores can be up to two minutes old. Live predictions are for following a game, 
 
 Minutes after a game ends the app compares every forecast it made with the result: how often it was right,
 how far off it was, and whether we or the sportsbooks were closer. Good and bad nights are both
-shown. The record of recommended picks says "too early" until they cover 300 players on 14 nights.
+shown. Overs and unders are counted apart, and so are picks made before and after the starting fives are known.
+The record of recommended picks says "too early" until they cover 300 players on 14 nights.
 Several bets on one player on one night count once, because they win or lose together.
 
 ## How to read a card

@@ -15,11 +15,11 @@ Last updated: Monday, December 28, 2026, 3:32 AM.
 | Phase | State |
 | --- | --- |
 | 1. Data | Works. Prices match FanDuel, DraftKings and theScore Bet in Ontario |
-| 2. Model | Model 8. Beats simple averages by 3% to 6%. Its player chances are within about 1 point of reality |
+| 2. Model | Model 9. Beats simple averages by 3% to 6%. Its player chances are within about 1 point of reality |
 | 3. Rating | Rules version 5. Every bet type in the free feed that a fair test was possible for |
-| 4. Paper trading | Night 1 of 14 was with model 6. The count starts again with model 8, because it makes other picks. **No proof yet that picks make money** |
+| 4. Paper trading | Night 1 of 14 was with model 6. The count starts again with model 9, because it makes other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.16 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.17 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 33 days of past prices, bets that passed the rules returned +2.5% to +4.7%, with a margin of error
@@ -42,7 +42,7 @@ measuring 6,750 past lines. The numbers are in `EXPERIMENTS.md`, "Where the spor
 
 | Day | Work | Games that night |
 | --- | --- | --- |
-| Mon, Dec 28 | Starting-five estimate and two causes of too many unders: done, versions 2.14 and 2.15. Test assists on past seasons. Compare last night's live forecasts with the full stats | 4 |
+| Mon, Dec 28 | Starting-five estimate, three causes of too many unders, and better assists: done, versions 2.14 to 2.17. Compare last night's live forecasts with the full stats | 4 |
 | Tue, Dec 29 | Test the winners once more on games kept apart. Install before the evening | 9 |
 | Wed, Dec 30 | Leave the model alone. Repair only faults. Prepare the review | 6 |
 | Thu, Dec 31 | Review: go on, change direction, or stop | |
@@ -64,12 +64,11 @@ Most important first. Jobs move from here to `TODAY.md`.
 
 | Job | Why |
 | --- | --- |
-| Assists | The clearest gap for one stat. Ideas: who passes when the usual passer is out, and how his teammates shoot |
-| When to bet | Count picks made before and after the five is confirmed, every night. If early picks keep doing worse, the app says so or waits |
+| Assists, the rest of the gap | Version 2.17 closes about a tenth of it. Most of the books' lead in assists is still unexplained |
+| When to bet | The app counts picks made before and after the fives are known apart. If early picks keep doing worse, the app says so or waits |
 | What the live app loses | December 27 was worse than the past nights. That can be luck, or something past tests cannot show |
-| Count unders and overs every night | Both causes found so far were real, but we don't know yet if that is all of it |
+| Watch unders and overs | The app counts them apart since 2.17. All causes found so far were real, but we don't know yet if that is all |
 | Go through every screen as a new user | It must be clear without explanations |
-| Bring the three shared documents up to the newest version | They describe 2.9 |
 
 ## Being tested
 
@@ -78,7 +77,7 @@ Most important first. Jobs move from here to `TODAY.md`.
 | Do the picks beat the closing price? | Dec 27 | First look on December 31. Proof needs about 300 players on 14 nights, which the app counts by itself |
 | How much of our disagreement with sportsbooks is right, for each stat | Dec 27 | Learned a little every night |
 | Threes: 9 of 28 won on the first night | Dec 27 | After 100 threes picks |
-| Potential assists as a factor for assists | Dec 27 | When there are about 500 more player games |
+| Potential assists as a factor for assists | Dec 27 | Second test: +0.061% ± 0.038, not proven. Again at the end of January, with one more stretch of games |
 | Winners and spreads from adding up the players | Dec 27 | Promising at +0.25% ± 0.10, to be tested again |
 
 ## Later, if it proves useful
@@ -123,6 +122,10 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 4:10 AM | New, 2.17 | Better assists: slower averages, and how often tonight's teammates score from a pass. +0.147% ± 0.036 on five past stretches. Other stats unchanged. On 1,993 past lines the sportsbooks' lead goes from 0.0078 to 0.0069 |
+| 4:10 AM | New, 2.17 | Results counts overs and unders apart, and picks made before and after the starting fives are known |
+| 4:10 AM | Test, left out | Potential assists: +0.061% ± 0.038, not proven. Pairs of passer and scorer: nothing |
+| 4:10 AM | Changed | The three shared documents describe the newest version |
 | 3:32 AM | Bug, fixed, 2.16 | A player ruled out overnight still counted as playing, because the league's report of his last game called him available. Draymond Green for tonight |
 | 3:32 AM | New rule, 2.16 | A pick waits when we and the sportsbooks are more than 20 points apart on who wins that game. With everyone known that happened in 1.6% of 2,867 games, so somebody is probably missing |
 | 3:32 AM | Checked | 50 of the 97 picks for tonight are unders in Cavaliers at Celtics. On past games where we forecast far under the season averages, we were right on average. No fault found |

@@ -34,6 +34,9 @@ CARRY = 0.3
 MINUTES_HALF_LIFE = 5.0
 RATE_HALF_LIFE = {"pts": 20.0, "reb": 40.0, "ast": 12.0, "fg3m": 40.0}
 TEAM_HALF_LIFE = 20.0
+# Passing changes slowly, so more of last season counts.
+PASSING_CARRY = 0.6
+USUAL_ASSISTS = 0.065  # per minute, for someone who has hardly played
 
 ZONES = ["rim", "paint_short", "mid", "three"]
 STYLES = ["assisted", "driving", "pullup", "transition"]
@@ -285,7 +288,7 @@ def build(
     columns = _player_history(rows)
     columns |= _opponent_results(rows, columns) | _workload(rows) | _chances(rows)
     rows = rows.with_columns([pl.Series(name, value) for name, value in columns.items()])
-    rows = _add_competition(_add_games(rows, games))
+    rows = _add_passing(_add_competition(_add_games(rows, games)))
     pairs = pl.DataFrame() if matchups is None else matchups
     rows = rows.with_columns(defender_threes=pl.Series(defender_threes(rows, pairs)))
     x = rows.select(pl.col("^x_.*$").cast(pl.Float64))
@@ -553,6 +556,49 @@ def _add_competition(rows: pl.DataFrame) -> pl.DataFrame:
         x_crowd_rebounds=(minutes * pl.col("x_reb_rate")).sum().over(side)
         - minutes * pl.col("x_reb_rate"),
         x_minutes_rank=minutes.rank("ordinal", descending=True).over(side).cast(pl.Float64),
+    )
+
+
+def _add_passing(rows: pl.DataFrame) -> pl.DataFrame:
+    """How a player passes over a long time, and whether tonight's teammates finish passes.
+
+    Assists need a teammate who scores off the pass. Some score mostly that way and others
+    make their own shots, so an assist rate means more next to one kind than the other.
+    """
+    side = ["game_id", "team_id"]
+    player, day, season = _ints(rows, "player_id"), _ints(rows, "game_date"), _ints(rows, "season")
+    # Minutes shared with each teammate, added up, in games whose shots are on file.
+    shared = pl.col("minutes") * (pl.col("minutes").sum().over(side) - pl.col("minutes")) / 48
+    on_file = pl.col("s_assisted").sum().over(side) > 0
+    counts = rows.select(
+        assists=pl.when(on_file).then(pl.col("ast")).otherwise(0),
+        assisted=pl.when(on_file).then(pl.col("s_assisted")).otherwise(0),
+        shared=pl.when(on_file).then(shared).otherwise(0),
+    ).to_numpy().astype(float)  # fmt: skip
+    league = _league(day, counts)
+    usual = shrink(league[:, 1], league[:, 2], 0.024, 1)
+    passed = past_sums(player, day, season, counts, 15.0, PASSING_CARRY)
+    scored = past_sums(player, day, season, counts, 25.0, PASSING_CARRY)
+    finishing = shrink(scored[:, 1], scored[:, 2], usual, 300)
+    passing = shrink(passed[:, 0], passed[:, 2], usual, 300)
+
+    plain = rows.select("ast", "minutes").to_numpy().astype(float)
+    season_long = past_sums(player, day, season, plain, 40.0, PASSING_CARRY)
+    career = past_sums(player, day, season, plain, 200.0, 1.0)
+    minutes = pl.col("x_minutes_in_role") * pl.col("x_play_rate")
+    beside = minutes.sum().over(side) - minutes
+    finishers = (minutes * pl.col("finishing")).sum().over(side) - minutes * pl.col("finishing")
+    rows = rows.with_columns(
+        x_ast_rate_40=shrink(season_long[:, 0], season_long[:, 1], USUAL_ASSISTS, 40),
+        x_ast_rate_200=shrink(career[:, 0], career[:, 1], USUAL_ASSISTS, 40),
+        finishing=finishing,
+        passing=passing / usual,
+    )
+    rows = rows.with_columns(
+        x_set_up=pl.when(beside > 0).then(finishers / beside).otherwise(pl.Series(usual))
+    )
+    return rows.with_columns(x_receivers=pl.col("x_set_up") * pl.col("passing")).drop(
+        "finishing", "passing"
     )
 
 

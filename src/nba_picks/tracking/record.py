@@ -1,6 +1,7 @@
 """The track record: how logged picks did, with how far luck alone could move the numbers."""
 
 from dataclasses import dataclass
+from datetime import timedelta
 from math import sqrt
 
 import polars as pl
@@ -11,6 +12,7 @@ from nba_picks.tracking.log import VERSION
 
 NEEDED = 300  # players, each on one night: several bets on one player win or lose together
 NEEDED_NIGHTS = 14
+FIVES_ARE_KNOWN = timedelta(minutes=30)  # before tip-off
 FEWEST_GAMES = 5  # to say anything about luck
 GAME_LINES = [market.value for market in Market if market not in PLAYER_MARKETS]
 # Sides that gain when the closing line is higher than the line taken.
@@ -63,7 +65,7 @@ def load(connection: Connection, version: str = VERSION) -> pl.DataFrame:
     # A column with nothing in it yet still needs its type.
     numbers = ["line", "price", "chance", "value", "actual", "market_chance", "closing_line",
                "closing_price", "closing_chance", "score"]  # fmt: skip
-    words = ["day", "made_at", "book", "market", "side", "result"]
+    words = ["day", "made_at", "commence_time", "book", "market", "side", "result"]
     return picks.with_columns(
         pl.col(numbers).cast(pl.Float64), pl.col(words).cast(pl.String),
         pl.col("recommended").cast(pl.Int64),
@@ -174,12 +176,24 @@ def every_pick(connection: Connection, day: str | None = None) -> dict[str, obje
 
 
 def report(connection: Connection) -> dict[str, Record]:
-    """Overall first, then each sportsbook, then the game lines that are held back."""
+    """Overall first, then parts of it, each sportsbook, and the game lines held back."""
     picks = load(connection)
     recommended = picks.filter(pl.col("recommended") == 1)
+    each = distinct(recommended)
+    over, under = (pl.col("side") == side.value for side in (Side.OVER, Side.UNDER))
+    tip, made = (
+        pl.col(name).str.to_datetime(time_zone="UTC") for name in ("commence_time", "made_at")
+    )
+    late = tip - made <= FIVES_ARE_KNOWN
     records = {
-        "All recommended picks": summarise(distinct(recommended)),
+        "All recommended picks": summarise(each),
         "Only the best bet on each player": summarise(best_of_each(recommended)),
+        "Overs": summarise(each.filter(over)),
+        "Unders": summarise(each.filter(under)),
+        "First picked in the last half hour, with the starting fives known": summarise(
+            each.filter(late)
+        ),
+        "First picked earlier than that": summarise(each.filter(~late)),
     }
     for book in recommended["book"].unique().sort():
         records[book] = summarise(recommended.filter(pl.col("book") == book))

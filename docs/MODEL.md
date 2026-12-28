@@ -1,6 +1,6 @@
 # The model and the rating rules
 
-Model 8 and rules 5, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
+Model 9 and rules 5, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
 
 ## In short
 
@@ -13,7 +13,7 @@ what a bet pays.
 
 1. **History.** Five and a half seasons of box scores, every shot and the schedule.
    Recent games count more. How quickly old games fade was measured, not guessed.
-2. **Factors.** 162 numbers for each player and game, using only what was known before it.
+2. **Factors.** 166 numbers for each player and game, using only what was known before it.
 3. **Expected minutes.** First, because everything else depends on them.
 4. **Expected stats.** The player's usual rate over the minutes expected tonight, then corrected
    by the model for tonight's circumstances.
@@ -36,7 +36,7 @@ what a bet pays.
 | Recent deflections | How many passes he got a hand on lately. Used for steals only |
 | Opponent's defence | What it allows by shot type and by position, and its shot blockers |
 | Past games against this opponent | Pulled towards average, because there are few of them |
-| Pace and shooting | Possessions, and missed shots that can be rebounded |
+| Pace and shooting | Possessions, missed shots that can be rebounded, and how often tonight's teammates score from a pass |
 | Rest and workload | Days off, minutes in 4, 7 and 14 days, travel, time zones, altitude |
 | Game balance | How strong each team is and how likely a blowout is |
 | Home, tip time and stage of season | Home court, national TV, playoffs |
@@ -88,8 +88,8 @@ It is not used for picks. The tests are in `EXPERIMENTS.md`.
 
 ## How it is trained
 
-- **Every day:** the model learns again as soon as last night's box scores are published. It
-  takes three to five minutes.
+- **Every night:** the model learns again minutes after the last game, and once more in the morning when the
+  full box scores are published. It takes about five minutes.
 - **Search for better settings, only on request:** the app changes the recipe at random and tests each version on
   games that version never saw. It ran every night until December 28, 2026, but over 500 versions gained about
   0.05%. "Train now" on the Model screen runs it for an hour. Three searches run side by side, and none can change what

@@ -831,6 +831,30 @@ After version 2.15 still 88 of 97 different picks were unders. We looked where t
 
 The highest scores did best, but the middle group did worse than the lower one. One night cannot settle that.
 
+## Better assists (2026-12-28)
+
+Assists were our weakest stat next to the last prices. First we looked at where the books' lead comes from, on 1,993
+priced assist lines. 22% of it is explained by facts we also have, 14% is shared with the player's other stats, and
+59% belongs to assists alone. All three parts come true.
+
+**What was tried.** Who set up whom, taken from every made basket on file. It agrees with the box score for 99.7% of
+player games.
+
+| Idea, assists only | Fewer mistakes | Decision |
+| --- | --- | --- |
+| Slower averages of a player's assist rate, plus how often tonight's teammates score from a pass | +0.147% ± 0.036, five stretches, four of them better | Built, version 2.17 |
+| The slower averages alone | +0.056% ± 0.032, three stretches, all better | Not enough alone. Teammates add +0.099% ± 0.041 on the same stretches |
+| Potential assists on top (passes that led to a shot) | +0.061% ± 0.038, three stretches, two of them better | Left out, not proven. |
+| Pairs of passer and scorer | +0.002% ± 0.011 | Left out |
+
+Each row is a full training on games before the stretch. The new factors are seen by every stat, so the whole model was
+trained again on two stretches to look for harm: assists +0.167% ± 0.048, points -0.006% ± 0.027, rebounds
+0.000% ± 0.027, threes -0.018% ± 0.022, and steals, blocks, turnovers and combined stats all within luck.
+
+**What it means next to the sportsbooks.** On the same 1,993 lines our gap to the last price goes from 0.0078 to about
+0.0069, a gain of 0.0009 ± 0.0008. So this closes a small part of the gap, about a tenth, and that part could still be
+luck. Most of their lead in assists is still unexplained.
+
 ## How sportsbooks do it (2026-12-28)
 
 Their models are not public. What suppliers and interviews say:

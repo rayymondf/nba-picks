@@ -3,8 +3,8 @@
 Day 1 of 3. What gets done until 11:59 PM, Toronto time. This page is written again every morning. The
 three-day plan and the log of everything done are in `PLAN.md`.
 
-**The one goal for today:** lose less in the hours when nobody knows yet who starts. That part is built. Next comes our
-weakest stat, assists. The reasons are in `PLAN.md`.
+**The one goal for today:** lose less in the hours when nobody knows yet who starts. That part is built, and
+so is a better forecast for assists, our weakest stat. The reasons are in `PLAN.md`.
 
 ## What runs side by side
 
@@ -12,8 +12,8 @@ weakest stat, assists. The reasons are in `PLAN.md`.
 | --- | --- | --- | --- |
 | **A. Starting five** | Estimate each player's chance to start, and weigh both outcomes until the team confirms | Built, tested and installed before 6 PM | Done, version 2.14 |
 | **G. Lean to unders** | Find out why nearly all picks were unders, and cure it | The picks are no longer nearly all unders | Three causes cured, versions 2.14 to 2.16. The rest is mostly one game, Cavaliers at Celtics. Counted again after tonight |
-| **B. Assists** | Who passes when the usual passer is out, and how his teammates shoot | It wins on past seasons by 3 margins of error, or is dropped | Now |
-| **C. Early or late picks** | Count picks made with a wrong, a right and a confirmed five | It is in the nightly report | First night counted, not enough yet |
+| **B. Assists** | Who passes when the usual passer is out, and how his teammates shoot | It wins on past seasons by 3 margins of error, or is dropped | Done, version 2.17. +0.147% ± 0.036 on five stretches. Potential assists not proven, left out |
+| **C. Early or late picks** | Count picks made before and after the five is known | Results shows it every night | Built, version 2.17. Overs and unders are counted apart too |
 | **D. The live app** | After 7:30 AM, forecast December 27 again from the full stats and compare with what the app said that evening | Every gap is explained or fixed | Waits for the stats |
 | **F. Fresh right away** | After the last game: take in the stats, train, and rate the next day | First seen working after tonight's games | Built, version 2.13. Training on the night's stats worked at 2:09 AM |
 | **E. The screens** | Today shows only bets that pass every rule | Tested on phone, tablet and computer, and installed | Done, version 2.12 |
@@ -32,6 +32,7 @@ Tracks run at the same time. Within a track, one job at a time.
 
 ## Done today
 
+- Assists: slower averages, and how often tonight's teammates score from a pass. About a tenth of the books' lead is gone.
 - Too many unders: two causes found and cured. One in the shape of points, one in who counts as available. And a player ruled out overnight no longer counts as playing.
 - Starting-five estimate built. Bets show the chance to start.
 - Research: how sportsbooks make their lines. Not public, but much like ours, with faster news.

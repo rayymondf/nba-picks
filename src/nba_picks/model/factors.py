@@ -15,7 +15,7 @@ GROUPS = {
     "Opponent's defence": (
         r"x_opp_allows_|x_opp_defense|x_.*_vs_(defense|position)$|x_matchup_fit|x_facing_"
     ),
-    "Pace and shooting": r"x_(own|opp)_pace|x_game_pace|x_chances_",
+    "Pace and shooting": r"x_(own|opp)_pace|x_game_pace|x_chances_|x_set_up",
     "Rest and workload": (
         r"x_(own|opp)_(rest|busy|travel|clock_shift|altitude)"
         r"|x_minutes_(4|7|14)_days|x_minutes_last_game|x_days_off"

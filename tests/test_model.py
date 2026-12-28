@@ -179,6 +179,37 @@ def test_benched_by_the_coach_is_not_an_absence_and_is_not_dropped(data):
     assert row["played"].to_list() == [False]
 
 
+def test_a_teammate_who_scores_from_passes_makes_assists_likelier(data):
+    box, shots, schedule = data
+    # Player 12 scores only from passes, everyone else in one of four baskets.
+    assisted = (pl.col("player_id") == 12) | (pl.col("zone") == "rim")
+    shots = shots.with_columns(assisted=pl.col("made") & assisted)
+    last = box["game_date"].max()
+
+    def set_up(box):
+        rows = build(box, shots, schedule).players
+        return rows.filter((pl.col("player_id") == 11) & (pl.col("game_date") == last)).row(
+            0, named=True
+        )
+
+    tonight = pl.col("game_date") == last
+    without = box.filter(~(tonight & (pl.col("player_id") == 12)))
+    assert set_up(box)["x_set_up"] > 1.1 * set_up(without)["x_set_up"]
+    assert set_up(box)["x_receivers"] > 1.1 * set_up(without)["x_receivers"]
+
+
+def test_a_night_without_shots_on_file_does_not_count_as_a_night_without_passes(data):
+    box, shots, schedule = data
+    shots = shots.with_columns(assisted=pl.col("made"))
+    last, before = box["game_date"].unique().sort(descending=True)[:2]
+    fewer = shots.filter(pl.col("game_date") != before)
+    whole, missing = (
+        build(box, some, schedule).players.filter(pl.col("game_date") == last)["x_set_up"]
+        for some in (shots, fewer)
+    )
+    assert missing.to_numpy() == pytest.approx(whole.to_numpy(), rel=0.03)
+
+
 def test_chances_match_a_simulation():
     random = np.random.default_rng(3)
     ratios = np.array([[0.5, 1.0, 1.5]])
