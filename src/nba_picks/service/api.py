@@ -29,7 +29,15 @@ from nba_picks.odds.pricing import decimal_to_american, read_price
 from nba_picks.rating.board import other_side
 from nba_picks.rating.both import Half, find_other_side, find_pairs, is_far_above
 from nba_picks.rating.judge import Bet, judge
-from nba_picks.rating.picks import Pick, at_home, label, rate_own, top_parlays, top_picks
+from nba_picks.rating.picks import (
+    Pick,
+    at_home,
+    label,
+    opinions,
+    rate_own,
+    top_parlays,
+    top_picks,
+)
 from nba_picks.rating.score import Leg, Rating, rate_parlay
 from nba_picks.rating.together import chance_together
 from nba_picks.service import explore
@@ -299,6 +307,28 @@ def create_app(
                 ]
             ),
         }
+
+    @app.get("/api/opinions/{book}")
+    def think(
+        book: str, game: int, market: Market, side: Side, player: int, line: float
+    ) -> list[dict[str, Any]]:
+        """What every other sportsbook thinks of one bet, for the chart under a pick."""
+        snapshot = current()
+        bet = Bet(game, market, side, line, player)
+        pick = next((each for each in snapshot.rated.get(book, []) if each.bet == bet), None)
+        if pick is None:
+            return []
+        same = snapshot.board.offers.get(bet, {})
+        found = opinions(snapshot.forecast, snapshot.board, pick)
+        return [
+            {
+                **_short(asdict(each)),
+                "name": (NAMES | JUDGES).get(each.book, each.book),
+                "judge_only": each.book in JUDGES,
+                "same_line": each.book in same and each.line == line,
+            }
+            for each in found
+        ]
 
     @app.get("/api/both")
     def both(

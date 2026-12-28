@@ -96,29 +96,72 @@ def check_against_others(
     early = start is not None and start - board.now > PICK_WITHIN
     if not bet.player_id or bet.line is None:
         return {book: replace(offer, early=early) for book, offer in offers.items()}
-    near: dict[str, tuple[float, float, float]] = {}  # by book: distance, disagreement, age
-    for line in board.lines.get((bet.game_id, bet.market, bet.player_id), []):
-        away = abs(line - bet.line)
-        if away > LINES_APART:
-            continue
-        theirs = replace(bet, line=line)
-        for book, other in board.offers.get(theirs, {}).items():
-            if other.fair is not None and (book not in near or away < near[book][0]):
-                apart = _log_odds(other.fair) - _log_odds(_without_ties(forecast, theirs))
-                near[book] = away, apart, other.age_minutes or 0
+    near = _nearest(forecast, board, bet)
     ours = _log_odds(_without_ties(forecast, bet))
     by_exchanges = bet.market in ONE_STAT and not early
     checked = {}
     for book, offer in offers.items():
         latest = (offer.age_minutes or 0) + MAX_AGE_MINUTES
         known = {
-            name: apart for name, (_, apart, age) in near.items() if name != book and age <= latest
+            name: each.apart
+            for name, each in near.items()
+            if name != book and each.age <= latest
         }
         chance = 1 / (1 + exp(-ours - _together(known, by_exchanges))) if known else None
         checked[book] = replace(
             offer, others=len(known), others_chance=chance, judges=tuple(known), early=early
         )
     return checked
+
+
+@dataclass(frozen=True)
+class Opinion:
+    """What another sportsbook thinks of a bet, from its price for the same or a nearby line."""
+
+    book: str
+    line: float
+    price: float  # what it pays at that line
+    chance: float  # of the bet itself, without the sportsbook's margin
+
+
+def opinions(forecast: Forecast, board: Board, pick: Pick) -> list[Opinion]:
+    """Everybody whose price is in the chance of this pick, the highest chance first."""
+    if not pick.bet.player_id or pick.bet.line is None:
+        return []
+    near = _nearest(forecast, board, pick.bet)
+    ours = _log_odds(_without_ties(forecast, pick.bet))
+    found = [
+        Opinion(name, near[name].line, near[name].price, 1 / (1 + exp(-ours - near[name].apart)))
+        for name in pick.offer.judges
+        if name in near
+    ]
+    return sorted(found, key=lambda each: -each.chance)
+
+
+@dataclass(frozen=True)
+class _Near:
+    line: float
+    price: float
+    apart: float  # how far from our own chance, in log-odds
+    age: float
+
+
+def _nearest(forecast: Forecast, board: Board, bet: Bet) -> dict[str, _Near]:
+    """For each sportsbook, its line closest to this bet that says something about it."""
+    near: dict[str, _Near] = {}
+    assert bet.line is not None
+    for line in board.lines.get((bet.game_id, bet.market, bet.player_id), []):
+        away = abs(line - bet.line)
+        if away > LINES_APART:
+            continue
+        theirs = replace(bet, line=line)
+        for book, other in board.offers.get(theirs, {}).items():
+            if other.fair is not None and (
+                book not in near or away < abs(near[book].line - bet.line)
+            ):
+                apart = _log_odds(other.fair) - _log_odds(_without_ties(forecast, theirs))
+                near[book] = _Near(line, other.price, apart, other.age_minutes or 0)
+    return near
 
 
 def _together(known: dict[str, float], by_exchanges: bool) -> float:

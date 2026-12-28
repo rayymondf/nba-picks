@@ -1,6 +1,6 @@
 // Drag a line and watch our chance move, next to what the player did in recent games.
 import { columns } from "./charts.js";
-import { STATS, api, capital, chips, fill, h, odds, percent, segments, short, shortDay, slider, statBet } from "./ui.js";
+import { STATS, api, capital, fill, h, odds, percent, segments, short, shortDay, slider, statBet } from "./ui.js";
 
 const cache = new Map();
 export async function loadPlayer(game, player, made) {
@@ -12,10 +12,18 @@ export async function loadPlayer(game, player, made) {
   try { return await cache.get(key); } catch (error) { cache.delete(key); throw error; }
 }
 
-/* `start` is { market, line, side }. `changed` hears about every move. `folded` puts the other
-   stats away until they are asked for. */
-export function explorer(data, start, changed = () => {}, folded = false) {
-  const now = { ...start };
+const logOdds = (chance) => Math.log(chance / (1 - chance));
+
+// The lines around the usual one. The slider reaches the others.
+const near = ({ lines, main }) => [...lines].sort((a, b) => Math.abs(a - main) - Math.abs(b - main)).slice(0, 5).sort((a, b) => a - b);
+
+/* `start` is { market, line, side }, and for a rated bet also `chance` and `own_chance`. `changed`
+   hears about every move. The others move our chance as much at a nearby line as at the bet's own,
+   which on 8,581 pairs of real lines was right within 0.4 points on average for one line further. */
+export function explorer(data, start, changed = () => {}) {
+  const now = { market: start.market, line: start.line, side: start.side };
+  const together = start.others_chance > 0 && start.chance > 0;
+  const moved = together ? logOdds(start.chance) - logOdds(start.own_chance) : 0;
   const node = h("section", { class: "explorer", "aria-label": `${data.name}'s chances` });
   const clamp = (line, stat) => Math.min(data.chances[stat].length - 0.5, Math.max(0.5, line));
 
@@ -25,7 +33,11 @@ export function explorer(data, start, changed = () => {}, folded = false) {
     const over = data.chances[key];
     const offered = data.offered[key];
     now.line = yesNo ? 0.5 : Math.floor(clamp(now.line ?? offered.main ?? Math.floor(data.expected[key]) + 0.5, key)) + 0.5;
-    const chanceOf = () => (now.side === "over" ? over[now.line - 0.5] : 1 - over[now.line - 0.5]);
+    const shift = now.market === start.market ? moved : 0;
+    const chanceOf = () => {
+      const own = Math.min(0.999, Math.max(0.001, now.side === "over" ? over[now.line - 0.5] : 1 - over[now.line - 0.5]));
+      return 1 / (1 + Math.exp(-logOdds(own) - (now.side === start.side ? shift : -shift)));
+    };
     const wins = (value) => (now.side === "over" ? value > now.line : value < now.line);
     const big = h("strong", {});
     const fair = h("span", { class: "quiet" });
@@ -45,23 +57,22 @@ export function explorer(data, start, changed = () => {}, folded = false) {
       const hits = data.games.filter((game) => wins(game[key])).length;
       title.textContent = capital(statBet(now));
       big.textContent = percent(chance);
-      fair.textContent = `Fair price by our own numbers alone: ${odds(1 / Math.min(0.99, Math.max(0.01, chance)))}`;
+      fair.textContent = `Fair price: ${odds(1 / Math.min(0.99, Math.max(0.01, chance)))}`;
       outcomes.update((bar) => wins(bar.at), undefined, undefined, `We expect ${data.expected[key].toFixed(1)}. Colored bars win the bet.`);
       past.update((bar) => wins(bar.value), now.line, yesNo ? "" : now.line, `Would have won ${hits} of the last ${data.games.length} games.`);
       changed({ ...now, chance });
     }
     const line = slider({ label: "Drag the line", min: 0.5, max: over.length - 0.5, step: 1, value: now.line, show: (each) => `${each}`, change: (each) => { now.line = each; paint(); } });
-    const stats = chips("Stat", Object.entries(STATS).map(([market, stat]) => ({ key: market, name: stat.name, color: stat.color })),
-        (market) => market === now.market, (market) => { now.market = market; now.line = undefined; draw(); });
+    const stats = h("select", { "aria-label": "Stat", "data-id": "Stat", onchange: (event) => { now.market = event.target.value; now.line = undefined; draw(); } },
+      Object.entries(STATS).map(([market, stat]) => h("option", { value: market, selected: market === now.market }, stat.name)));
     fill(node,
-      folded ? h("details", {}, h("summary", {}, "Look at another stat"), stats) : stats,
-      h("div", { class: "explorer-head" }, h("div", {}, title, fair), h("div", { class: "big" }, big, h("span", { class: "quiet" }, "by our own numbers only"))),
-      segments("Side", [{ key: "over", name: yesNo ? "Yes" : "Over" }, { key: "under", name: yesNo ? "No" : "Under" }], now.side, (side) => { now.side = side; paint(); }),
+      h("div", { class: "explorer-pick" }, stats, segments("Side", [{ key: "over", name: yesNo ? "Yes" : "Over" }, { key: "under", name: yesNo ? "No" : "Under" }], now.side, (side) => { now.side = side; paint(); })),
+      h("div", { class: "explorer-head" }, h("div", {}, title, fair), h("div", { class: "big" }, big, h("span", { class: "quiet" }, together && now.market === start.market ? "chance" : "by our forecast"))),
+      data.games.length > 0 && [h("h4", {}, `Last ${data.games.length} games`), past],
       !yesNo && line,
       !yesNo && offered.lines.length > 0 && h("div", { class: "row start wrap" }, h("span", { class: "quiet" }, "Lines at sportsbooks"),
-        offered.lines.map((each) => h("button", { type: "button", class: "chip small", onclick: () => { now.line = each; line.set(each); paint(); } }, `${each}`))),
-      !yesNo && [h("h4", {}, "What could happen tonight"), outcomes],
-      data.games.length > 0 && [h("h4", {}, `Last ${data.games.length} games`), past]);
+        near(offered).map((each) => h("button", { type: "button", class: "chip small", onclick: () => { now.line = each; line.set(each); paint(); } }, `${each}`))),
+      !yesNo && [h("h4", {}, "What could happen tonight"), outcomes]);
     paint();
   }
   draw();

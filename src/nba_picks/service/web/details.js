@@ -1,10 +1,10 @@
 // Everything behind one rating: the chances, why, how it scored, and which rules it breaks.
 import { cover } from "./both.js";
-import { meter, ring } from "./charts.js";
+import { lineup, meter, ring } from "./charts.js";
 import { writeDown } from "./diary.js";
 import { explorer, loadPlayer } from "./explorer.js";
 import { help } from "./help.js";
-import { STATS, button, fill, h, icon, money, notice, odds, percent, saveSettings, settings, signed, slider, whyNot } from "./ui.js";
+import { STATS, api, button, fill, h, icon, money, notice, odds, percent, saveSettings, settings, signed, slider, whyNot } from "./ui.js";
 
 const FULL = { "Return": 70, "Chance of winning": 30 };
 
@@ -136,30 +136,79 @@ export function moreNumbers(pick) {
     fact("Price seen", age === null ? "Typed by you" : age < 1 ? "Just now" : `${Math.round(age)} min ago`)));
 }
 
+// The reason for the bet: this price against what everybody else thinks.
+export function compared(pick, name) {
+  const needed = 1 / pick.price;
+  const area = h("div", { class: "loading" });
+  const question = new URLSearchParams({ game: pick.game_id, market: pick.market, side: pick.side, player: pick.player_id, line: pick.line });
+  api(`opinions/${pick.book}?${question}`).then((others) => {
+    const rows = others.map((each) => ({ name: each.name, chance: each.chance, note: each.line === pick.line ? odds(each.price) : `has ${each.line}`,
+      text: each.line === pick.line ? `${each.name} pays ${odds(each.price)}. Without its cut, that means ${percent(each.chance, 1)}.`
+        : `${each.name} pays ${odds(each.price)} for ${pick.side} ${each.line}. For ${pick.line} that means ${percent(each.chance, 1)}.` }));
+    fill(area, lineup([...rows,
+      { name: "Our forecast", chance: pick.own_chance, kind: "own", text: `Our forecast from basketball stats and news, without prices: ${percent(pick.own_chance, 1)}.` },
+      { name: "Our chance", chance: pick.chance, kind: "total", text: `${percent(pick.chance, 1)}: 80% what the others think, 20% our forecast.` }],
+    needed, `${name} needs ${percent(needed, 1)}`));
+  }).catch((error) => fill(area, notice("bad", "warning", error.message))).finally(() => area.classList.remove("loading"));
+  return area;
+}
+
+function because(pick, name) {
+  const { rating } = pick;
+  const needed = 1 / pick.price;
+  const price = `At ${odds(pick.price)} this bet must win ${percent(needed, 1)} of the time to break even. We give it ${percent(pick.chance, 1)}.`;
+  if (rating.recommended) return notice("good", "check", h("strong", {}, `Our pick: ${name} pays more than this bet is worth`), help("rules"), h("p", {}, `${price} So about ${100 - Math.round(100 * pick.chance)} of 100 bets like this still lose.`));
+  return notice("plain", "warning", h("strong", {}, "Not a pick: we advise against this bet"), help("rules"), h("p", {}, price), whyNot(rating));
+}
+
 export function pickDetails(pick, game, add, books) {
   const { rating } = pick;
+  const name = books.find((book) => book.key === pick.book)?.name || pick.book;
+  const stat = STATS[pick.market];
   const chart = h("div", { class: "loading" });
-  if (STATS[pick.market]) {
+  if (stat) {
     loadPlayer(pick.game_id, pick.player_id, pick.expected)
-      .then((data) => fill(chart, explorer(data, pick, undefined, true)))
+      .then((data) => fill(chart, explorer(data, pick)))
       .catch((error) => fill(chart, notice("bad", "warning", error.message)))
       .finally(() => chart.classList.remove("loading"));
   }
+  const checked = pick.others_chance !== null;
   return h("article", { class: "details" },
     h("div", { class: "details-head" }, h("div", {}, h("h2", {}, pick.label), h("p", { class: "quiet" }, game)), ring(pick.chance, 1 / pick.price, rating.recommended)),
-    rules(rating),
-    decisive(pick),
+    because(pick, name),
+    h("dl", { class: "facts hero three" }, fact(`Price at ${name}`, odds(pick.price)),
+      fact([checked ? "Realistic return" : "Return, if we are right", help("realistic")], `${signed(rating.realistic ?? rating.value)}%`),
+      rating.recommended && fact(["Score", help("score")], `${rating.score} (${rating.grade})`)),
     h("div", { class: "row wrap start-row" }, button("filled", "Add to my bet", () => add(pick), "add"),
       button("tonal", "I placed this", () => writeDown([{ ...pick, stake: settings.stake || 10 }], books), "check")),
+    pick.player_id && checked && h("section", { class: "stack tight" }, h("h3", {}, "What everybody else thinks", help("chance")),
+      h("p", { class: "quiet" }, "The chance that this bet wins, by each source. Right of the line is in your favour."), compared(pick, name)),
+    stat && [h("h3", {}, "How he has played, and other lines"), chart],
+    h("h3", {}, "What our forecast looked at", help("factors")),
+    h("p", { class: "quiet" }, `Our forecast alone gives this bet ${percent(pick.own_chance)}. It counts for ${checked ? "20%" : "everything"} of our chance.`),
+    startNote(pick),
+    factorChart(pick.factors),
+    h("h3", {}, "Before you bet"),
     whereToLook(pick),
     covering(pick, books),
-    sources(pick),
-    startNote(pick),
-    h("h3", {}, `What moves our own ${percent(pick.own_chance)}`, help("factors")),
-    reasons(pick.factors),
-    STATS[pick.market] && [h("h3", {}, STATS[pick.market].yesNo ? "Recent games" : "Recent games and other lines"), chart],
-    h("h3", {}, "Stake"), stakes(pick.price, rating),
-    h("details", {}, h("summary", {}, "Every factor"), factorList(pick.factors)),
+    h("details", {}, h("summary", {}, "What you could win"), stakes(pick.price, rating)),
     rating.recommended && h("details", {}, h("summary", {}, "How the score was made"), parts(rating)),
     moreNumbers(pick));
+}
+
+// The strongest facts as bars around the middle. Point at one to read what it means.
+export function factorChart(factors) {
+  const found = factors.filter((factor) => Math.abs(factor.effect) >= 0.0005).sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect));
+  if (!found.length) return h("p", { class: "quiet" }, "Nothing out of the ordinary tonight.");
+  const largest = Math.max(0.03, Math.abs(found[0].effect));
+  const rest = "Green helps this bet, red is against it. Point at a row to read what it means.";
+  const readout = h("p", { class: "readout", "aria-live": "polite" }, rest);
+  const row = (factor) => {
+    const tell = () => { readout.textContent = `${factor.name}: ${MEANING[factor.name].toLowerCase()}.`; };
+    return h("button", { type: "button", class: "factor", onpointerenter: tell, onfocus: tell, onclick: tell }, h("span", {}, factor.name),
+      h("span", { class: "effect" }, h("i", { class: factor.effect >= 0 ? "for" : "against", style: { width: percent(Math.abs(factor.effect) / largest / 2, 1) } })),
+      h("b", {}, `${signed(factor.effect)}%`));
+  };
+  return h("div", { class: "factors" }, found.slice(0, 5).map(row), readout,
+    found.length > 5 && h("details", {}, h("summary", {}, `${found.length - 5} smaller ones`), h("div", { class: "factors" }, found.slice(5).map(row))));
 }
