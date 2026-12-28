@@ -112,6 +112,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 8:25 AM | Test | Is 4% also better on games that played no part in it? Yes for points, rebounds and assists in November: +8.6% ± 5.3 against +1.3% ± 3.8. No for threes, steals and blocks |
 | 8:15 AM | Changed, 2.27, **rules 10** | A pick must promise 4% instead of 2%, and the score counts returns up to 10% instead of 6%. On past games the old score put picks in an order no better than chance. About half as many picks |
 | 8:15 AM | Repaired, 2.27 | Players traded to Golden State, New Orleans, New York, San Antonio, Utah or Washington still counted for the old team, because the price feed writes those teams differently. Found by the checking thread |
 | 8:15 AM | Faster, 2.27 | Results asks the database one question at a time. In the checking thread's test of a 12-game night: 0.3 seconds instead of 1.3 to 1.7 |

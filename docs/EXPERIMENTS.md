@@ -1387,6 +1387,18 @@ many picks. What to doubt: these are the same games on which rules 9 were built,
 can also come from old prices in the feed: bets of 4% and more made +7.5% ± 2.0 at once, and +4.4% ± 2.0 paid an hour or two later (3,097, lines near the middle). Both rule sets are
 now fixed, and get compared on every new night. Rules 9 can be worked out from the bets that only the return held back.
 
+**Does 4% hold up elsewhere?** Checked after the change, on bets that played no part in it:
+
+| Other bets | 2% to 4% | 4% or more | Says |
+| --- | --- | --- | --- |
+| Points, rebounds, assists, November 11 to 27, another price feed without exchanges, last 6 hours | +1.3% ± 3.8 (816) | +8.6% ± 5.3 (546) | For |
+| The same, any time of the day | +3.9% ± 3.2 (1,323) | +14.2% ± 4.6 (791) | For |
+| Threes, last 6 hours, all of 2% or more next to those of 4% | +2.8% ± 2.1 (1,328) | +3.9% ± 4.0 (477) | Nothing |
+| Steals, the same | +4.8% ± 3.2 (836) | -0.9% ± 5.5 (346) | Against |
+| Blocks, the same | -2.2% ± 3.4 (589) | -8.7% ± 4.9 (316) | Against |
+
+So it held on earlier games for the three stats we pick, and not for the others. No reason yet to pick threes, steals or blocks at a higher promise.
+
 Not changed: leaving out chances above 70%, or lines more than 0.6 spreads from the middle (+0.7% ± 2.0 against +4.8% ± 1.4). The two are mostly the same bets,
 the limit was chosen after looking, and the gap for the lines is under two margins. That is decided on December 31.
 
