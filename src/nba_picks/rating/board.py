@@ -84,6 +84,19 @@ def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Boa
             "game_id", "plain", "player_id"
         ).iter_rows()
     }
+    # Books spell some players differently, such as Alexandre and Alex Sarr. The feed gives both
+    # the same number, so one book with our spelling is enough to know them all.
+    numbers = {
+        plain_name(player): number
+        for player, number in connection.execute(
+            "SELECT DISTINCT player, player_id FROM odds_quotes "
+            "WHERE is_current AND player_id IS NOT NULL"
+        )
+    }
+    by_number = {
+        numbers[plain]: player for (_, plain), player in players.items() if plain in numbers
+    }
+    playing = {(game, player) for (game, _), player in players.items()}
     prices: dict[Bet, dict[str, tuple[float, datetime]]] = defaultdict(dict)
     origins = {}
     unmatched = set()
@@ -93,6 +106,9 @@ def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Boa
             unmatched.add(f"{away} at {home}")
             continue
         player_id = players.get((game, plain_name(player))) if player else None
+        if player and player_id is None:
+            player_id = by_number.get(numbers.get(plain_name(player), ""))
+            player_id = player_id if (game, player_id) in playing else None
         if player and player_id is None:
             unmatched.add(player)
             continue

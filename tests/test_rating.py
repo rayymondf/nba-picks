@@ -369,6 +369,19 @@ def board_with(connection, forecast, prices):
     return player, read_board(connection, forecast, NOW + timedelta(minutes=2))
 
 
+def test_a_player_whom_a_book_spells_differently_is_known_by_the_feeds_number(forecast, tmp_path):
+    connection = database.connect(tmp_path / "test.db")
+    player, _ = board_with(connection, forecast, [("fanduel", Side.OVER, 9.5, 100, None)])
+    _, board = board_with(connection, forecast, [("bet99", Side.OVER, 9.5, 100, "Other Spelling")])
+    assert board.unmatched == {"Other Spelling"}
+    connection.execute("UPDATE odds_quotes SET player_id = 'nba:1'")
+    board = read_board(connection, forecast, NOW + timedelta(minutes=2))
+    assert not board.unmatched
+    assert board.lines == {
+        (board.lines.copy().popitem()[0][0], Market.POINTS, player["player_id"]): [9.5]
+    }
+
+
 @pytest.mark.parametrize("apart", [False, True])
 def test_a_game_the_books_see_very_differently_holds_its_players_back(connection, forecast, apart):
     game = forecast.schedule.row(0, named=True)
