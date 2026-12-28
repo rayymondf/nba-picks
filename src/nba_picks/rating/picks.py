@@ -93,8 +93,10 @@ def check_against_others(
     that difference at 25.5. Only the nearest line of each sportsbook counts. Close to the game
     the betting exchanges together count for most of it.
     """
+    start = board.starts.get(bet.game_id)
+    early = start is not None and start - board.now > PICK_WITHIN
     if not bet.player_id or bet.line is None:
-        return offers
+        return {book: replace(offer, early=early) for book, offer in offers.items()}
     near: dict[str, tuple[float, float, float]] = {}  # by book: distance, disagreement, age
     for line in board.lines.get((bet.game_id, bet.market, bet.player_id), []):
         away = abs(line - bet.line)
@@ -106,8 +108,6 @@ def check_against_others(
                 apart = _log_odds(other.fair) - _log_odds(_without_ties(forecast, theirs))
                 near[book] = away, apart, other.age_minutes or 0
     ours = _log_odds(_without_ties(forecast, bet))
-    start = board.starts.get(bet.game_id)
-    early = start is not None and start - board.now > PICK_WITHIN
     by_exchanges = bet.market in ONE_STAT and not early
     checked = {}
     for book, offer in offers.items():

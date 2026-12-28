@@ -1323,26 +1323,38 @@ judged each with the prices closest to that line, as the app does. Our own 20% i
 
 | Bets | Number | Result | Older | Newer |
 | --- | --- | --- | --- | --- |
-| **All** | 11,376 | **+5.4% ± 1.2** | | |
-| Middle lines | 3,913 | +3.4% ± 1.6 | +1.9% ± 2.7 | +4.1% ± 2.0 |
-| Extra lines at Hard Rock, over and under | 5,798 | +7.2% ± 1.7 | +6.0% ± 2.3 | +8.4% ± 2.6 |
-| "20+" bets, everywhere | 1,665 | +3.9% ± 2.8 | -3.1% ± 3.9 | +9.1% ± 3.9 |
-| Blind: every price with a chance of 40% or more | | middle -6.6% ± 0.1, extra at Hard Rock -3.6% ± 0.2, "20+" -6.6% ± 0.7 | | |
+| First count, **wrong** | 11,376 | +5.4% ± 1.2 | | |
+| **All, corrected** | 9,441 | **+4.6% ± 1.2** | | |
+| **All, counted by the checker** | 8,952 | **+4.0% ± 1.2** | +1.0% ± 1.7 | +6.6% ± 1.7 |
+| Middle lines | 4,202 | +3.6% ± 1.6 | +2.0% ± 2.6 | +4.4% ± 2.0 |
+| Extra lines at Hard Rock, over and under | 3,469 | +5.8% ± 2.2 | +4.4% ± 2.8 | +7.2% ± 3.3 |
+| "20+" bets, everywhere | 1,770 | +4.4% ± 2.8 | -3.6% ± 3.7 | +10.5% ± 3.9 |
 
-The way of picking promised +5.0%, so its promise was honest here. This is the best result so far, and the first above four margins. What to doubt:
+**The mistake.** An independent check (the `backtest-auditor`) turned the first count down. Hard Rock offers extra lines only 1 and 2 above and below
+its middle line. When that line moves, the feed keeps sending the old ones at their last price, with a fresh time, as if they could still be bet.
+2,358 of its 5,798 bets were on such dead lines, and they made +9.9% on prices nobody could get. Another 1,379 were the middle line again
+at an older price. Our own morning check, "48 of 48 agree", was misleading: we had asked for 100, and Hard Rock refused 52, which we should have
+followed up. Since 2.26 the app only reads the lines around the present middle line. On the morning of December 28 Hard Rock itself still
+priced 342 of 373 of those.
 
-- **Half of it is Hard Rock.** It keeps only about 3% on its extra lines, against 6% to 7% elsewhere. Those prices could have been out of date in the
-  feed: bets on prices that had changed in the last 15 minutes made -0.6% ± 3.5 (905), older prices much more. On the morning of December 28 we
-  checked 48 of them against Hard Rock's own price for a parlay with that bet in it. All agreed, as well as its middle lines did. To be
-  checked again in the hours before a game.
+What the check says about the corrected number:
+
+- **It leans on part of the games.** Before December 14 +1.0% ± 1.7, after it +6.6% ± 1.7. Without the ten best games +2.2%.
+- **It drops when we are late.** Middle lines paid at the price of the next look: +1.0% ± 1.8.
+- **One bet per player and game** gives +4.1% ± 1.9 on 2,470 bets.
+- **The margin is too small.** About 30 tests used the same games, and the limit of 1.25 below was chosen after seeing them. Without that limit: +2.9% ± 1.2.
+- Nothing was wrong with the times of the prices, the results, ties or the names.
+
+So only new games can decide. The rules stay as they are now, and every night from December 28 on is a real test.
+
 - **Nobody knows if Hard Rock pays the same in Ontario**, where it opened in July 2026. Raymond can see that in its app.
-- **Far from the middle it does not work:** "20+" bets more than 0.6 spreads away made about -2.4%, and Hard Rock's +1.6%.
-- FanDuel gave little: 171 middle lines +2.4% ± 8.4, 297 "20+" bets -1.7% ± 6.0. DraftKings +3.3% ± 4.5 (522) and +5.6% ± 4.3 (620).
-  theScore Bet +13.5% ± 5.6 (268).
+- **Far from the middle it does not work:** 0.6 to 1.2 spreads away, Hard Rock's extra lines made -2.6% ± 2.8 (811) and "20+" bets -2.8% ± 4.2 (373).
+- By sportsbook, middle lines: theScore Bet +17.2% ± 5.4 (283), BetRivers +5.6% ± 3.5 (807), BetMGM +5.1% ± 3.6 (789), FanDuel +4.2% ± 8.1 (169),
+  DraftKings +3.6% ± 4.2 (575), BET99 -1.4% ± 2.9 (1,348). These groups are small, so the order can be luck.
 
 **Prices that cannot belong together.** At an exchange one side is sometimes a leftover: both sides together then cost far more than 1. With those
-read as real prices, as the app did until 2.24, the same test gave +4.0% ± 1.2 instead of +5.4%. Since 2.25 they are left out when both sides
-together cost more than 1.25. With 1.12 it was +4.9% and with 1.06 +5.5%, so the exact number does not matter.
+read as real prices, as the app did until 2.24, the checker counts +2.9% ± 1.2 instead of +4.0%. Since 2.25 they are left out when both sides
+together cost more than 1.25. Limits of 1.12 and 1.06 gave about the same as 1.25, in the count that still had the dead lines.
 
 **What to keep in mind.** The value against the last price of the other sportsbooks is too kind: a sportsbook's own last price knows
 something too, about a third of the total. So results count more than that value from now on. First we had made a mistake: the easier and harder

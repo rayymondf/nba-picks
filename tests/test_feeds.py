@@ -89,6 +89,18 @@ def test_extra_lines_are_read_and_marked():
     assert (quote.side, quote.line, quote.extra) == (Side.OVER, 19.5, True)
 
 
+def test_extra_lines_that_hard_rock_left_behind_are_not_read():
+    def extra(line):
+        outcome = prop()["outcomes"][0] | {"point": line}
+        return prop(line_type="alternate", outcomes=[outcome])
+
+    markets = [prop(), *map(extra, (24.5, 25.5, 26.5, 27.5, 28.5, 29.5, 31.5))]
+    for book, kept in (("hardrock", [25.5, 26.5, 28.5, 29.5]), ("novig", None)):
+        quotes = propline.parse_odds([event(markets, book)]).quotes
+        lines = [quote.line for quote in quotes if quote.extra]
+        assert lines == kept if kept else len(lines) == 7
+
+
 def test_extra_game_lines_are_not_needed():
     total = {"name": "Over", "price": -110, "point": 230.5, "last_seen_at": SEEN}
     market = {"key": "totals", "line_type": "alternate", "outcomes": [total]}

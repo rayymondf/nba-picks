@@ -44,6 +44,9 @@ BOOK_REGIONS = {
     "kalshi": "unknown",
 }
 AT_LEAST = re.compile(r"(\d+)\+")
+# Hard Rock moves its extra lines along with the main one: always 1 and 2 above and below it.
+# The feed keeps sending those it left behind, at their last price, as if they were still there.
+LADDER = {"hardrock": (1.0, 2.0)}
 
 
 class PropLine:
@@ -156,6 +159,24 @@ def _milestone(outcome: dict[str, Any]) -> tuple[Side | None, float | None]:
     return (Side.OVER, int(found[1]) - 0.5) if found else (None, None)
 
 
+def _middle_lines(book: dict[str, Any]) -> dict[tuple[str, str], float]:
+    """The main line for each stat of each player."""
+    return {
+        (market["key"], outcome.get("description") or ""): outcome["point"]
+        for market in book["markets"]
+        if (market.get("line_type") or "main") == "main" and not market.get("period")
+        for outcome in market["outcomes"]
+        if outcome.get("point") is not None
+    }
+
+
+def _left_behind(book: str, line: float | None, middle: float | None) -> bool:
+    """Whether an extra line is no longer one that this sportsbook offers around its main line."""
+    if book not in LADDER:
+        return False
+    return line is None or middle is None or abs(line - middle) not in LADDER[book]
+
+
 def _withdrawn(market: dict[str, Any], outcome: dict[str, Any]) -> bool:
     """Whether the book has stopped offering this selection.
 
@@ -178,6 +199,7 @@ def parse_odds(events: list[dict[str, Any]]) -> Poll:
         for book in event["bookmakers"]:
             if book["key"] not in BOOK_REGIONS or book.get("pregame_only"):
                 continue
+            middle = _middle_lines(book)
             for market_row in book["markets"]:
                 kind = market_row.get("line_type") or "main"
                 market = _market(market_row, home, away)
@@ -191,6 +213,10 @@ def parse_odds(events: list[dict[str, Any]]) -> Poll:
                     elif kind == "milestone":
                         side, line = _milestone(outcome)
                     player = (outcome.get("description") or "") if market in PLAYER_MARKETS else ""
+                    if kind == "alternate" and _left_behind(
+                        book["key"], line, middle.get((market_row["key"], player))
+                    ):
+                        continue
                     needs_line = market is not Market.MONEYLINE
                     seen = outcome.get("last_seen_at") or market_row.get("last_update")
                     if (
