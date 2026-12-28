@@ -225,7 +225,7 @@ def rate(market: Market, judgment: Judgment, offer: Offer) -> Rating:
     if chance < MIN_CHANCE:
         broken.insert(
             0,
-            f"it loses too often. It wins {chance:.0%} of the time, "
+            f"it loses too often. It wins {chance:.1%} of the time, "
             f"and we ask for {MIN_CHANCE:.0%}",
         )
     score, grade, parts = _score(realistic, chance)
@@ -292,7 +292,7 @@ def rate_parlay(legs: list[Leg], price: float | None = None) -> Rating:
         )
     if chance < MIN_PARLAY_CHANCE:
         broken.append(
-            f"it loses too often. It wins {chance:.0%} of the time, and we ask for "
+            f"it loses too often. It wins {chance:.1%} of the time, and we ask for "
             f"{MIN_PARLAY_CHANCE:.0%}"
         )
     score, grade, parts = _score(realistic, chance)

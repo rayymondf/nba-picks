@@ -7,7 +7,6 @@ import { help } from "./help.js";
 import { KINDS, STATS, ago, api, button, capital, chips, dayName, dot, fill, grade, h, icon, kindOf, marketName, matchup, notice, odds, openDialog, percent, reason, saveSettings, segments, settings, signed, slider, statBet, time, toggle } from "./ui.js";
 
 const wide = matchMedia("(min-width: 1100px)");
-const roomy = matchMedia("(min-width: 840px)");
 const LOWEST = -0.1;
 const LIKELIEST = 0.7; // the rule MAX_CHANCE in rating/score.py
 let everything = false; // also bets that break a rule, until the app is opened again
@@ -169,7 +168,7 @@ export async function picksScreen(status, games) {
 
   const filters = h("section", { class: "filters", "aria-label": "Filters" },
     segments("Sportsbook", shown, book.key, (key) => { saveSettings({ book: key }); dispatchEvent(new Event("redraw")); }),
-    h("details", { class: "more-filters", open: roomy.matches }, h("summary", {}, "Filters"), h("div", {},
+    h("details", { class: "more-filters", "data-id": "filters" }, h("summary", {}, "Filters and sorting"), h("div", {},
       h("div", { class: "filter-grid" },
       leastChance,
       slider({ label: "Realistic return, at least", about: help("returns"), min: LOWEST, max: 0.1, step: 0.01, value: settings.minReturn, show: (value) => `${signed(value, 0)}%`, change: change("minReturn") })),

@@ -310,24 +310,25 @@ def create_app(
 
     @app.get("/api/opinions/{book}")
     def think(
-        book: str, game: int, market: Market, side: Side, player: int, line: float
+        book: str,
+        game: int,
+        market: Market,
+        side: Side,
+        player: int,
+        line: float,
+        price: Annotated[float, Query(gt=1)],
     ) -> list[dict[str, Any]]:
-        """What every other sportsbook thinks of one bet, for the chart under a pick."""
-        snapshot = current()
-        bet = Bet(game, market, side, line, player)
-        pick = next((each for each in snapshot.rated.get(book, []) if each.bet == bet), None)
-        if pick is None:
-            return []
-        same = snapshot.board.offers.get(bet, {})
-        found = opinions(snapshot.forecast, snapshot.board, pick)
+        """What every other sportsbook thinks of one bet, for the chart that explains it."""
+        snapshot, bet = current(), Bet(game, market, side, line, player)
+        listed = snapshot.board.offers.get(bet, {}).get(book)
+        typed = None if listed and abs(listed.price - price) < 0.001 else price
+        try:
+            pick = rate_own(snapshot.forecast, snapshot.board, bet, book, typed)
+        except ValueError as error:
+            raise HTTPException(404, str(error)) from None
         return [
-            {
-                **_short(asdict(each)),
-                "name": (NAMES | JUDGES).get(each.book, each.book),
-                "judge_only": each.book in JUDGES,
-                "same_line": each.book in same and each.line == line,
-            }
-            for each in found
+            {**_short(asdict(each)), "name": (NAMES | JUDGES).get(each.book, each.book)}
+            for each in opinions(snapshot.forecast, snapshot.board, pick)
         ]
 
     @app.get("/api/both")

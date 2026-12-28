@@ -1,10 +1,10 @@
 // Build a bet or parlay and see it rated at every sportsbook the user chose.
 import { ring } from "./charts.js";
-import { covering, decisive, factorList, moreNumbers, parts, reasons, sources, stakes, startNote, whereToLook } from "./details.js";
+import { beforeYouBet, forecast, others, parts, stakes, verdict as answered } from "./details.js";
 import { parts as switcher, writeDown } from "./diary.js";
 import { explorer, loadPlayer } from "./explorer.js";
 import { help } from "./help.js";
-import { LINES, STATS, api, button, capital, chips, dot, fill, h, icon, matchup, notice, odds, percent, redraw, saveSettings, say, segments, settings, short, signed, statBet, whyNot } from "./ui.js";
+import { LINES, STATS, api, button, capital, chips, dot, fill, h, icon, matchup, notice, odds, percent, redraw, saveSettings, say, segments, settings, short, signed, statBet } from "./ui.js";
 
 const MOST = 6;
 const slip = JSON.parse(sessionStorage.getItem("slip") || "[]");
@@ -143,62 +143,50 @@ export async function buildScreen(status, games) {
     if (!rating) {
       return h("article", { class: "card verdict-card" }, h("h3", {}, "Type a price to rate it"),
         h("p", { class: "quiet" }, result?.problem ? `${capital(result.problem)}.` : `By our own numbers it wins ${percent(own)} of the time. Type what ${book ? names[book] : "your app"} pays below to see if that is worth it.`),
-        !result?.problem && slip.length === 1 && STATS[slip[0].market] && h("p", { class: "quiet" }, "None of these apps has this exact line in our prices. Open “Recent games and other lines” to see the lines they do have."));
+        !result?.problem && slip.length === 1 && STATS[slip[0].market] && h("p", { class: "quiet" }, "None of these apps has this exact line in our prices. Below you see the lines they do have."));
     }
     const { price } = answer(result);
     const { chance } = rating;
-    const checked = rating.realistic !== null;
-    const good = rating.recommended;
-    const title = good ? `Good bet at ${names[book]}` : rating.realistic > 0 ? "Close, but not a pick" : "Skip this one";
-    const enough = checked && price >= rating.worth_from;
-    return h("article", { class: `card verdict-card ${good ? "good" : ""}` },
-      h("div", { class: "details-head" }, h("div", {}, h("h3", {}, title), h("p", { class: "quiet" }, `${good ? "" : `At ${names[book]}. `}Chance by ${checked ? "the other sportsbooks and our own numbers together" : "our own numbers alone"}`)), ring(chance, 1 / price, good)),
-      decisive({ price, chance, rating }, slip.length > 1 ? "parlays" : "bets"),
-      checked && h("p", {}, h("strong", {}, `Worth it from ${odds(rating.worth_from)}`), enough ? " and up, so this price is high enough." : ", and this price is lower than that.", help("worth")),
-      !good && best && h("p", {}, h("strong", {}, `It is a good bet at ${names[best[0]]}, `), `which pays ${odds(answer(best[1]).price)}.`),
-      !good && h("div", {}, h("p", {}, h("strong", {}, "Why it is not a pick"), help("rules")), whyNot(rating)),
-      slip.length === 1 && [whereToLook(result.legs[0]), covering(result.legs[0], status.books)]);
+    const enough = rating.realistic !== null && price >= rating.worth_from;
+    return h("article", { class: `card verdict-card ${rating.recommended ? "good" : ""}` },
+      h("div", { class: "details-head" }, h("h3", {}, `At ${names[book]}`), ring(chance, 1 / price, rating.recommended)),
+      answered({ price, chance, rating }, names[book], slip.length > 1 ? "parlays" : "bets"),
+      rating.realistic !== null && h("p", {}, h("strong", {}, `Worth it from ${odds(rating.worth_from)}`), enough ? " and up, so this price is high enough." : ", and this price is lower than that.", help("worth")),
+      !rating.recommended && best && h("p", {}, h("strong", {}, `It is a pick at ${names[best[0]]}, `), `which pays ${odds(answer(best[1]).price)}.`));
   }
 
-  // What we expect tonight, and how often this bet would have won lately.
-  function outlook(leg, judgment) {
-    const game = games.find((each) => each.game_id === leg.game_id);
-    if (!STATS[leg.market]) {
-      const margin = game.expected_margin;
-      return h("p", { class: "quiet" }, ["h2h", "spreads"].includes(leg.market)
-        ? `We expect the ${short(margin >= 0 ? game.home_name : game.away_name)} to win by ${Math.abs(margin).toFixed(1)}.` : `We expect ${judgment.expected.toFixed(1)} points.`);
-    }
-    const { key, yesNo, name } = STATS[leg.market];
-    const text = h("p", { class: "quiet" }, yesNo ? "" : `We expect ${judgment.expected.toFixed(1)} ${name.toLowerCase()}.`);
+  // His games and every other line, which can take the place of this one.
+  function otherLines(leg, at, rated) {
+    const area = h("div", { class: "loading" });
     const player = players.find((each) => each.player_id === leg.player_id);
-    if (player) loadPlayer(leg.game_id, leg.player_id, player.expected_pts).then(({ games: last }) => {
-      if (!last.length) return;
-      const wins = last.filter((each) => (leg.side === "over" ? each[key] > leg.line : each[key] < leg.line)).length;
-      const average = last.reduce((total, each) => total + each[key], 0) / last.length;
-      text.append(` It would have won ${wins} of the last ${last.length} games${yesNo ? "" : `, with ${average.toFixed(1)} on average`}.`);
-    }).catch(() => {});
-    return text;
+    let next;
+    loadPlayer(leg.game_id, leg.player_id, player?.expected_pts).then((data) => {
+      const use = button("tonal wide", "Use this line instead", () => {
+        const changedLeg = { ...leg, market: next.market, side: next.side, line: next.line, label: `${data.name} ${statBet(next)}` };
+        if (slip.some((each) => same(each, changedLeg))) return say("That bet is already in your list.");
+        slip[at] = changedLeg;
+        changed();
+        rate();
+      });
+      fill(area, explorer(data, rated || leg, (now) => { next = now; use.hidden = ["market", "side", "line"].every((key) => now[key] === leg[key]); }), use);
+    }).catch((error) => fill(area, notice("bad", "warning", error.message))).finally(() => area.classList.remove("loading"));
+    return area;
   }
 
-  // Try another line for a player and put it in place of the old one.
-  function otherLines(leg, at) {
-    const area = h("div", {});
-    let next;
-    return h("details", { "data-id": `lines ${JSON.stringify(leg)}`, ontoggle: async (event) => {
-      if (!event.target.open || area.children.length) return;
-      fill(area, h("div", { class: "loading" }));
-      try {
-        const player = players.find((each) => each.player_id === leg.player_id);
-        const data = await loadPlayer(leg.game_id, leg.player_id, player?.expected_pts);
-        fill(area, explorer(data, leg, (now) => { next = now; }), button("tonal wide", "Use this line instead", () => {
-          const changedLeg = { ...leg, market: next.market, side: next.side, line: next.line, label: `${data.name} ${statBet(next)}` };
-          if (slip.some((each) => same(each, changedLeg))) return say("That bet is already in your list.");
-          slip[at] = changedLeg;
-          changed();
-          rate();
-        }));
-      } catch (error) { fill(area, notice("bad", "warning", error.message)); }
-    } }, h("summary", {}, "Recent games and other lines"), area);
+  // Everything behind one bet, in the same order as on Today. `rated` is missing without a price.
+  function explained(leg, at, judgment, rated, name) {
+    const pick = rated || { ...leg, ...judgment, own_chance: judgment.chance, others: 0 };
+    return [
+      rated && others(rated, name),
+      STATS[leg.market] ? [h("h3", {}, "His games, and other lines"), otherLines(leg, at, rated)]
+        : h("p", { class: "quiet" }, expectation(leg, judgment)),
+      forecast(pick),
+    ];
+  }
+  function expectation(leg, judgment) {
+    const game = games.find((each) => each.game_id === leg.game_id);
+    if (!["h2h", "spreads"].includes(leg.market)) return `We expect ${judgment.expected.toFixed(1)} points.`;
+    return `We expect the ${short(game.expected_margin >= 0 ? game.home_name : game.away_name)} to win by ${Math.abs(game.expected_margin).toFixed(1)}.`;
   }
 
   function together({ judged, chance }) {
@@ -209,6 +197,12 @@ export async function buildScreen(status, games) {
         `At that chance the price has to pay more than ${odds(1 / chance)}.`),
       h("p", { class: "quiet" }, `Results in one game affect each other. If they didn't, the chance would be ${share(apart)}.`),
       h("p", { class: "quiet" }, "Sportsbooks keep more of a parlay on one game: about 19% of two bets when we checked 323 prices, against about 12% when the bets are on different games."));
+  }
+
+  // Drawn only once it is opened, because a parlay can have six of them.
+  function folded(id, title, draw) {
+    const area = h("div", { class: "stack" });
+    return h("details", { "data-id": id, ontoggle: (event) => event.target.open && !area.children.length && fill(area, draw()) }, h("summary", {}, title), area);
   }
 
   let asked = 0;
@@ -262,16 +256,12 @@ export async function buildScreen(status, games) {
         h("div", { class: "app-row app-head" }, h("h3", {}, "Your apps"), h("span", { class: "quiet" }, "Price", help("prices")), h("span", { class: "quiet" }, "Return", help("realistic"))),
         h("ul", {}, order.map((each) => appRow(each, book, reply.same_game)))),
       h("details", { "data-id": "apps", open: !books.length }, h("summary", {}, "Choose which apps to compare"), apps),
-      reply.judged.map((judgment, at) => h("section", { class: "card" }, slip.length > 1 && h("h3", {}, judgment.label),
-        late === 0 && result?.legs[at] && [sources(result.legs[at]), startNote(result.legs[at])],
-        slip.length === 1 && h("h3", {}, `What moves our own ${percent(judgment.chance)}`, help("factors")), outlook(slip[at], judgment),
-        slip.length > 1 ? h("details", { "data-id": `reasons ${JSON.stringify(slip[at])}` }, h("summary", {}, `What moves our own ${percent(judgment.chance)}`), reasons(judgment.factors)) : reasons(judgment.factors),
-        STATS[slip[at].market] && !STATS[slip[at].market].yesNo && otherLines(slip[at], at),
-        h("details", { "data-id": `why ${JSON.stringify(slip[at])}` }, h("summary", {}, "Every factor"), factorList(judgment.factors)))),
-      late === 0 && rating && h("section", { class: "card" }, h("h3", {}, "What you could win"), stakes(answer(result).price, rating),
-        slip.length === 1 && button("tonal", "I placed this", () => writeDown([{ ...slip[0], label: reply.judged[0].label, book, price: answer(result).price, stake: settings.stake || 10 }], status.books), "check")),
-      late === 0 && rating?.recommended && h("details", { "data-id": "score" }, h("summary", {}, "How the score was made"), parts(rating)),
-      late === 0 && slip.length === 1 && result?.legs[0] && moreNumbers(result.legs[0]));
+      late === 0 && (slip.length === 1 ? reply.judged.map((judgment) => h("section", { class: "card stack" }, explained(slip[0], 0, judgment, result?.legs[0], names[book]),
+        result?.legs[0] && beforeYouBet(result.legs[0], status.books),
+        rating && button("tonal", "I placed this", () => writeDown([{ ...slip[0], label: judgment.label, book, price: answer(result).price, stake: settings.stake || 10 }], status.books), "check")))
+        : [reply.judged.map((judgment, at) => h("section", { class: "card" }, folded(`leg ${JSON.stringify(slip[at])}`, judgment.label, () => explained(slip[at], at, judgment, result?.legs[at], names[book])))),
+          rating && h("section", { class: "card" }, h("h3", {}, "What you could win"), stakes(answer(result).price, rating),
+            rating.recommended && h("details", { "data-id": "score" }, h("summary", {}, "How the score was made"), parts(rating)))]));
   }
 
   if (!players.some((player) => player.player_id === form.player_id)) form.player_id = null;

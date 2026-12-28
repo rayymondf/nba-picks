@@ -103,9 +103,7 @@ def check_against_others(
     for book, offer in offers.items():
         latest = (offer.age_minutes or 0) + MAX_AGE_MINUTES
         known = {
-            name: each.apart
-            for name, each in near.items()
-            if name != book and each.age <= latest
+            name: each.apart for name, each in near.items() if name != book and each.age <= latest
         }
         chance = 1 / (1 + exp(-ours - _together(known, by_exchanges))) if known else None
         checked[book] = replace(
@@ -125,7 +123,7 @@ class Opinion:
 
 
 def opinions(forecast: Forecast, board: Board, pick: Pick) -> list[Opinion]:
-    """Everybody whose price is in the chance of this pick, the highest chance first."""
+    """Everybody whose price counts in the chance of this pick, the highest chance first."""
     if not pick.bet.player_id or pick.bet.line is None:
         return []
     near = _nearest(forecast, board, pick.bet)
@@ -156,9 +154,9 @@ def _nearest(forecast: Forecast, board: Board, bet: Bet) -> dict[str, _Near]:
             continue
         theirs = replace(bet, line=line)
         for book, other in board.offers.get(theirs, {}).items():
-            if other.fair is not None and (
-                book not in near or away < abs(near[book].line - bet.line)
-            ):
+            if book in WITHOUT_SAY or other.fair is None:
+                continue
+            if book not in near or away < abs(near[book].line - bet.line):
                 apart = _log_odds(other.fair) - _log_odds(_without_ties(forecast, theirs))
                 near[book] = _Near(line, other.price, apart, other.age_minutes or 0)
     return near
@@ -167,11 +165,11 @@ def _nearest(forecast: Forecast, board: Board, bet: Bet) -> dict[str, _Near]:
 def _together(known: dict[str, float], by_exchanges: bool) -> float:
     """The average of what the others think, or mostly that of the exchanges just before a game."""
     exchanges = [apart for name, apart in known.items() if name in EXCHANGES]
-    books = [apart for name, apart in known.items() if name not in EXCHANGES | WITHOUT_SAY]
+    books = [apart for name, apart in known.items() if name not in EXCHANGES]
     if by_exchanges and len(exchanges) >= 2:
         together = mean(exchanges)
         return together + (1 - EXCHANGES_SAY) * (mean(books) - together) if books else together
-    return mean([*exchanges, *books] or known.values())
+    return mean([*exchanges, *books])
 
 
 def _without_ties(forecast: Forecast, bet: Bet) -> float:

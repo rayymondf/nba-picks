@@ -21,6 +21,7 @@ from nba_picks.rating.judge import STAT_OF, Bet, Factor, Judgment, judge
 from nba_picks.rating.picks import (
     _together,
     check_against_others,
+    opinions,
     rate_board,
     rate_own,
     top_parlays,
@@ -106,7 +107,7 @@ def test_judging_many_bets_at_once_changes_nothing(forecast):
     [
         (judged(), offer(1.74), "return is too small"),
         (judged(), offer(1.6), "price is too low"),
-        (judged(0.33), offer(3.4, 0.31), "It wins 31% of the time"),
+        (judged(0.33), offer(3.4, 0.31), "It wins 31."),
         (judged(), offer(age_minutes=6), "the price is old"),
         (judged(), offer(others=1), "only one other source"),
         (judged(), offer(others_chance=None), "nobody confirms this price"),
@@ -440,12 +441,11 @@ def test_a_price_that_must_be_a_mistake_is_held_back(connection, forecast):
 
 
 def test_exchanges_have_most_of_the_say_just_before_a_game():
-    known = {"novig": 0.4, "kalshi": 0.2, "fanduel": -0.1, "betmgm": -0.3, "polymarket_us": 9.0}
+    known = {"novig": 0.4, "kalshi": 0.2, "fanduel": -0.1, "betmgm": -0.3}
     assert _together(known, by_exchanges=True) == pytest.approx(0.8 * 0.3 + 0.2 * -0.2)
     assert _together(known, by_exchanges=False) == pytest.approx(0.05)
     assert _together({"novig": 0.4, "fanduel": 0.0}, by_exchanges=True) == pytest.approx(0.2)
     assert _together({"novig": 0.4, "kalshi": 0.2}, by_exchanges=True) == pytest.approx(0.3)
-    assert _together({"polymarket_us": 0.7}, by_exchanges=True) == pytest.approx(0.7)
 
 
 @pytest.mark.parametrize(("before", "early"), [(7, True), (5, False)])
@@ -551,6 +551,39 @@ def test_the_same_line_is_taken_as_it_is(connection, forecast):
     bet = Bet(player["game_id"], Market.POINTS, Side.OVER, 9.5, player["player_id"])
     [pick] = rate_board(forecast, board)["fanduel"]
     assert pick.offer.others_chance == pytest.approx(board.offers[bet]["betmgm"].fair)
+
+
+def test_everybody_in_the_chance_is_named_with_what_he_thinks(connection, forecast):
+    game = forecast.schedule.item(0, "game_id")
+    row = forecast.players.filter(forecast.players["game_id"] == game).row(0, named=True)
+    near = int(row["expected_pts"]) + 0.5
+    player, board = board_with(
+        connection, forecast,
+        [("fanduel", Side.OVER, near, 100, None)]
+        + [(book, side, line, price, None)
+           for book, line in (("betmgm", near), ("draftkings", near + 1), ("polymarket_us", near))
+           for side, price in ((Side.OVER, -110), (Side.UNDER, -110))],
+    )  # fmt: skip
+    bet = Bet(player["game_id"], Market.POINTS, Side.OVER, near, player["player_id"])
+    pick = rate_own(forecast, board, bet, "fanduel")
+    found = opinions(forecast, board, pick)
+    # Even at a higher line is more than even here. Polymarket has no say, so it is not named.
+    names = [(each.book, each.line) for each in found]
+    assert names == [("draftkings", near + 1), ("betmgm", near)]
+    assert found[1].chance == pytest.approx(0.5)
+    assert found[1].chance < pick.offer.others_chance < found[0].chance
+    assert pick.offer.others == 2
+
+
+def test_a_source_without_a_say_confirms_nothing(connection, forecast):
+    player, board = board_with(
+        connection, forecast,
+        [("fanduel", Side.OVER, 9.5, 100, None), ("polymarket_us", Side.OVER, 9.5, -150, None),
+         ("polymarket_us", Side.UNDER, 9.5, 130, None)],
+    )  # fmt: skip
+    [pick] = [each for each in rate_board(forecast, board)["fanduel"] if each.bet.line == 9.5]
+    assert (pick.offer.others, pick.offer.others_chance) == (0, None)
+    assert pick.rating.chance == pick.judgment.chance
 
 
 def test_own_bet_uses_the_typed_price_or_the_feed(connection, forecast):

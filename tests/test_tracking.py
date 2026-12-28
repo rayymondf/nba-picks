@@ -644,6 +644,18 @@ def test_service_judges_once_and_rates_at_each_book(client):
     assert reply["books"]["betmgm"]["legs"][0]["own_chance"] == reply["judged"][0]["chance"]
 
 
+def test_service_tells_what_the_others_think(client):
+    web, star = client
+    leg = leg_of(star)
+    asked = {"game": leg["game_id"], "player": leg["player_id"], "price": 2.0}
+    asked |= {key: leg[key] for key in ("market", "side", "line")}
+    reply = web.get("/api/opinions/fanduel", params=asked)
+    assert reply.status_code == 200
+    assert all(0 < each["chance"] < 1 and each["name"] for each in reply.json())
+    assert web.get("/api/opinions/fanduel", params=asked | {"player": 1}).status_code == 404
+    assert web.get("/api/opinions/fanduel", params=asked | {"price": 0.5}).status_code == 422
+
+
 def test_service_explains_what_it_cannot_rate(client):
     web, star = client
     junk = rate_at(web, [leg_of(star)], bet365={"legs": ["abc"]}, fanduel={})["books"]
