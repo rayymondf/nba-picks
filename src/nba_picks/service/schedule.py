@@ -23,15 +23,20 @@ from nba_picks.tracking.tonight import Finals
 
 log = logging.getLogger(__name__)
 EASTERN = "America/New_York"
-TRAIN_UNTIL = 7  # AM
 PRICES, SCORES = "injuries and prices", "live scores"
 
 
 def training_hours(now: datetime, instructions: str) -> float:
-    """What is left of the night. "train 2026-12-27 until 11" in control.txt makes one longer."""
-    longer = re.search(rf"train {now.date()} until (\d\d?)\b", instructions)
-    end = min(23, int(longer[1])) if longer else TRAIN_UNTIL
-    return (now.replace(hour=end, minute=0) - now).total_seconds() / 3600
+    """The search for better settings only runs when control.txt asks for it.
+
+    "train 2026-12-27 until 11" makes it go on until 11 AM that day. It used to run every
+    night, but over 500 tries gained about 0.05%: see docs/EXPERIMENTS.md.
+    """
+    asked = re.search(rf"train {now.date()} until (\d\d?)\b", instructions)
+    if not asked:
+        return 0.0
+    end = now.replace(hour=min(23, int(asked[1])), minute=0)
+    return (end - now).total_seconds() / 3600
 
 
 def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundScheduler:
@@ -130,20 +135,10 @@ def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundSchedul
         misfire_grace_time=6 * 3600,
     )
 
-    # Late games are over and nobody is likely to need the computer. It ends before the
-    # new results arrive, because the model is then trained on them.
     def train() -> None:
         hours = training_hours(datetime.now(ZoneInfo(EASTERN)), control.read())
         if hours > 0.5:
             trainer.start(hours)
-
-    scheduler.add_job(
-        train,
-        CronTrigger(hour=2, minute=0, timezone=EASTERN),
-        id="train",
-        name="training",
-        misfire_grace_time=3 * 3600,
-    )
 
     def catch_up() -> None:
         # The computer may have been off this morning, so start with everything fresh.
@@ -152,7 +147,7 @@ def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundSchedul
             collect.collect_injuries(connection, propline)
             collect.collect_lineups(connection, propline)
             prices(connection)
-        train()  # does nothing in the daytime
+        train()
 
     scheduler.add_job(catch_up, id="catch up", name="catch up", misfire_grace_time=None)
     return scheduler

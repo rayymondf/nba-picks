@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 1:15 AM.
+Last updated: Monday, December 28, 2026, 1:35 AM.
 
 ## Where we are
 
@@ -25,24 +25,46 @@ Last updated: Monday, December 28, 2026, 1:15 AM.
 On 33 days of past prices, bets that passed the rules returned +2.5% to +4.7%, with a margin of error
 of 2 to 2.5. That could still be luck.
 
+## The three days
+
+Raymond gives the model three more real nights. On **Thursday, December 31, in the morning**, we look at the
+results together and decide how to go on.
+
+| Day | Work | Games that night |
+| --- | --- | --- |
+| Mon, Dec 28 | Find where sportsbooks beat us and why. Test the first fixes | 4 |
+| Tue, Dec 29 | Build what won on past seasons. Test it once more on games kept apart. Install before the evening | 9 |
+| Wed, Dec 30 | Leave the model alone. Repair only faults. Prepare the review | 6 |
+| Thu, Dec 31 | Review: go on, change direction, or stop | |
+
+**What we will know by then:** how close our chances are to the sportsbooks', over 31 real games and 33 past nights
+of prices, and how much each change gained on past seasons. **What we will not know:** whether the picks make a
+profit. Three nights are too few for that. The app keeps counting by itself, without any work.
+
+| Measured so far, smaller is better | Sportsbooks ahead of us by |
+| --- | --- |
+| 33 past nights, last price before the game, points, rebounds and assists | 0.0023 ± 0.0016 |
+| The same, assists only | 0.0084 ± 0.0029 |
+| December 27, all player bets | 0.0094 ± 0.0037 |
+
 ## What needs work
 
 Most important first. Jobs move from here to `TODAY.md`.
 
 | Job | Why |
 | --- | --- |
-| Compare live forecasts with the same forecasts made from the full stats | Past tests cannot show what the live app loses, such as late news |
-| A better use of the nights | Over 500 tries of random settings gained about 0.05% |
+| Close the gap to the sportsbooks | See the table above. Prices show where to look, and never go into a forecast |
+| Find what the live app loses | December 27 was worse than the past nights. That can be luck, or something past tests cannot show |
+| Facts the model does not have yet | Four kinds of models end at the same place, so new facts are what is left |
 | Go through every screen as a new user | It must be clear without explanations |
-| Use the night's stats right after the last game | Asked by Raymond. Results are settled minutes after each game already. The stats behind the forecasts and the training wait for the full files at about 7:30 AM, and until then nothing is recommended. The price feed has minutes and main stats at night, but no shots or starters. First test on past games how much a forecast loses without those, then use them until the full files replace them |
-| Assists | Sportsbooks are better at them at closing. Late changes in who brings the ball up are the first suspect |
+| Use the night's stats right after the last game | Asked by Raymond. Results are settled minutes after each game already. The stats behind the forecasts and the training wait for the full files at about 7:30 AM, and until then nothing is recommended. The price feed has minutes and main stats at night, but no shots or starters. First test on past games how much a forecast loses without those |
 | Bring the three shared documents up to version 2.11 | They describe 2.9 |
 
 ## Being tested
 
 | What | Since | Decided when |
 | --- | --- | --- |
-| Do the picks beat the closing price? | Dec 27 | 300 players on 14 nights. If not, the app stops recommending and only compares prices |
+| Do the picks beat the closing price? | Dec 27 | First look on December 31. Proof needs about 300 players on 14 nights, which the app counts by itself |
 | How much of our disagreement with sportsbooks is right, for each stat | Dec 27 | Learned a little every night |
 | Threes: 9 of 28 won on the first night | Dec 27 | After 100 threes picks |
 | Potential assists as a factor for assists | Dec 27 | When there are about 500 more player games |
@@ -93,6 +115,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 1:35 AM | Plan | Three days instead of 14 nights, then a review on December 31. Work runs in four tracks side by side |
+| 1:35 AM | Changed | The random overnight search is stopped. The training on each morning's new stats stays |
 | 1:23 AM | Safer | The code and its full history are on GitHub, in Raymond's private repository. No keys or data in it |
 | 1:25 AM | New, 2.11 | Results lists every pick of a night, with won or lost |
 | 1:20 AM | Test, left out | Six new kinds of models next to ours: none better. Better forecasts need new facts, not another model |

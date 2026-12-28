@@ -144,10 +144,10 @@ def test_one_search_never_undoes_what_another_one_found(tmp_path):
     assert (saved.small, saved.total.caution, saved.version) == (small.small, 60, "3.6")
 
 
-def test_training_ends_at_seven_unless_one_morning_was_made_longer():
+def test_the_search_for_settings_runs_only_when_asked_for():
     six, tomorrow = (datetime(2026, 12, day, 6, tzinfo=UTC) for day in (27, 28))
-    longer = "run 5, train 2026-12-27 until 11"
-    assert training_hours(six, "run 5") == 1
-    assert training_hours(six, longer) == 5
-    assert training_hours(tomorrow, longer) == 1
-    assert training_hours(six.replace(hour=12), longer) < 0
+    asked = "run 5, train 2026-12-27 until 11"
+    assert training_hours(six, "run 5") == 0
+    assert training_hours(six, asked) == 5
+    assert training_hours(tomorrow, asked) == 0
+    assert training_hours(six.replace(hour=12), asked) < 0

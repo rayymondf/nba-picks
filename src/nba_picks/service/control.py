@@ -3,7 +3,7 @@
 `Start NBA Picks.bat` reads the file too. When its text changes, the app closes itself.
 The .bat file then starts it again, or waits if the text begins with "stop". This is how
 an update is put in place when nobody is at the computer. "run 5, train 2026-12-27 until 11"
-also lets that one morning's training go on until 11 AM.
+also searches for better settings that day, until 11 AM.
 """
 
 import logging

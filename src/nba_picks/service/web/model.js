@@ -47,7 +47,7 @@ export async function modelScreen() {
   const season = training.season;
   const content = h("div", { class: "dashboard" },
     h("section", { class: "card hero-card" }, h("h2", {}, training.name ? capital(training.name) : "The model"),
-      h("p", {}, training.summary || "It is trained again on every new day of results. At night it also tests changed versions of itself, and switches only when one is clearly better on games it has not seen."),
+      h("p", {}, training.summary || "It is trained again on every new day of results. \"Train now\" tests changed versions of it for an hour, and switches only when one is clearly better on games it has not seen."),
       h("div", { class: "row start wrap" },
         button("filled", model.running ? "Training now" : "Train now", () => start("train", "Training started. It runs quietly in the background."), "model_training"),
         button("tonal", "Check for new results", () => start("stats", "Checking for new results."), "refresh"))),

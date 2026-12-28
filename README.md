@@ -39,7 +39,7 @@ private networks only.
 | **Games** | Every game and player, with our expected stats |
 | **My bet** | Build your own bet or parlay and see it rated at each of your sportsbooks |
 | **Results** | How our forecasts and picks compare with what really happened, and every pick with won or lost |
-| **Model** | How fresh everything is, what runs next, and how the nightly training went |
+| **Model** | How fresh everything is, what runs next, and how the search for better settings went |
 
 ### Today
 
