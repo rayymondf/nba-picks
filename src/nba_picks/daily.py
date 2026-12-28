@@ -14,7 +14,7 @@ from nba_picks.stats import early, hoopr, quality, tables
 from nba_picks.stats.hoopr import current_season
 from nba_picks.stats.names import plain_name
 from nba_picks.stats.refresh import refresh_stats
-from nba_picks.storage import database
+from nba_picks.storage import archive, database
 from nba_picks.tracking.forecasts import grade_forecasts
 from nba_picks.tracking.grade import grade
 
@@ -96,4 +96,5 @@ def refresh_and_grade(settings: Settings) -> None:
         now = datetime.now(UTC)
         picks, forecasts = grade(connection, box, now), grade_forecasts(connection, box, now)
         log.info("graded %s picks and %s forecasts", picks, forecasts)
+        archive.save_past_days(connection, settings.data_dir / "prices", now)
         database.thin_out(connection, now)

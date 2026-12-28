@@ -134,6 +134,7 @@ and gives all of it back.
 | `extra_lines` | The last price of moved lines and "20 or more" bets | 3 days |
 | `injury_history`, `lineup_history` | Every change | For good |
 | `forecasts` | Our forecast of every player line, and what happened | For good |
+| `data/prices`, one small file a day | Every price change before tip-off, and the last price of each moved line. For testing new ways to pick, not used by the app | For good |
 | `picks` | Picks that passed the rules, with price and result | For good, never edited |
 | `poll_log` | When each source answered | For good |
 

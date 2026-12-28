@@ -1,12 +1,13 @@
 import csv
 from datetime import UTC, date, datetime, timedelta
 
+import polars as pl
 import pytest
 
 from nba_picks import collect
 from nba_picks.odds.feed import FeedError, Poll
 from nba_picks.odds.models import InjuryStatus, LineupSpot, Market, Quote, Side
-from nba_picks.storage import database
+from nba_picks.storage import archive, database
 from nba_picks.tracking import price_check
 
 START = datetime(2026, 12, 26, 20, tzinfo=UTC)
@@ -298,6 +299,22 @@ def test_only_the_opening_and_closing_price_of_a_past_game_stay(connection):
     assert database.thin_out(connection, at(300) + timedelta(days=4)) == 1
     kept = connection.execute("SELECT american FROM odds_quotes ORDER BY id").fetchall()
     assert kept == [(-115,), (-125,)]
+
+
+def test_every_price_change_of_a_past_day_is_kept_in_a_file(connection, tmp_path):
+    for minute, american in ((0, -115), (10, -120), (20, -125), (310, 400)):
+        save(connection, [quote(american=american)], minute)
+    save(connection, [quote(american=-125), quote(line=30.5, american=150, extra=True)], 30)
+    day = at(300).date()
+    during = at(300) + timedelta(hours=1)
+    assert archive.save_past_days(connection, tmp_path, during) == []
+    after = at(300) + timedelta(days=1)
+    assert archive.save_past_days(connection, tmp_path, after) == [day - timedelta(days=1)]
+    assert archive.save_past_days(connection, tmp_path, after) == []
+    kept = pl.read_parquet(tmp_path / f"{day - timedelta(days=1)}.parquet")
+    assert kept["american"].to_list() == [-115, -120, -125, 150]
+    assert kept["extra"].to_list() == [False, False, False, True]
+    assert kept["first_polled"][1] == at(10)
 
 
 def test_closing_prices_from_during_the_game_are_forgotten_once(tmp_path):

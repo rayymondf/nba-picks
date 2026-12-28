@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 6:20 AM.
+Last updated: Monday, December 28, 2026, 6:26 AM.
 
 ## Where we are
 
@@ -111,11 +111,14 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
-| 6:35 AM | Test | Third round: early bets beat the last price by more, twice. Unders against overs, and sportsbooks far apart, did not hold. No rule changes |
-| 6:30 AM | Test | Kalshi's past prices, 185 games: as accurate as the sportsbooks, not better, but it moves first. Picks it agrees with did better by two margins. No change yet |
-| 6:25 AM | Answer | PropLine Hobby, $9: worth one month if its price history goes back 30 days or more. Raymond decides |
-| 6:22 AM | Test | Slow sportsbooks after news, on 12 games: 224 bets worth 5.2% ± 1.3 against the last price, against 3.5% for all. Promising, counted again every night |
-| 6:20 AM | Answer | Other price feeds: none of the free ones is worth adding to PropLine, and asking more often would find few more bets. If we ever pay, PropLine Hobby for $9 comes first |
+| 6:26 AM | New, 2.21 | Every price change is kept in a small file for each day. Until now the app threw them away after three days, and the test of slow sportsbooks needs them |
+| 6:26 AM | Changed | Claude starts by itself every hour instead of every three, asked by Raymond |
+| 6:27 AM | Test | Fourth round: moved lines and "20 or more" bets cost as much as normal lines or more. Dropped |
+| 6:23 AM | Test | Third round: early bets beat the last price by more, twice. Unders against overs, and sportsbooks far apart, did not hold. No rule changes |
+| 6:20 AM | Test | Kalshi's past prices, 185 games: as accurate as the sportsbooks, not better, but it moves first. Picks it agrees with did better by two margins. No change yet |
+| 6:15 AM | Answer | PropLine Hobby, $9: worth one month if its price history goes back 30 days or more. Raymond decides |
+| 6:13 AM | Test | Slow sportsbooks after news, on 12 games: 224 bets worth 5.2% ± 1.3 against the last price, against 3.5% for all. Promising, counted again every night |
+| 6:10 AM | Answer | Other price feeds: none of the free ones is worth adding to PropLine, and asking more often would find few more bets. If we ever pay, PropLine Hobby for $9 comes first |
 | 6:10 AM | Started | Kalshi, a prediction market, gives its past prices for free. Being compared with the sportsbooks on old games |
 | 6:03 AM | Changed, 2.20 | A new way to pick, rules 7: the average of the other sportsbooks counts for 80%, our own chance for 20%. Lines close by count too. Only points, rebounds and assists are picks for now |
 | 6:03 AM | New, 2.20 | The old way to pick is still followed, so Results shows both on the same nights |

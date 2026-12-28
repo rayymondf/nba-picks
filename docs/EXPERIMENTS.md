@@ -1162,6 +1162,27 @@ after the first column, but they have been used for other questions before, so t
 **Decision.** No rule changes. The app already shows a pick as soon as it appears, and counts picks made before and after the
 starting fives are known apart. Live nights must show if early is really better.
 
+### Fourth round: moved lines and "20 or more" bets (2026-12-28)
+
+**The idea.** Sportsbooks may take less care over their many side lines than over the main one. The prices of tonight's games at
+6:04 AM, against the average of the exchanges (Novig, ProphetX, Polymarket, Kalshi and Pinnacle, at least two of them, at most
+6 points apart). 842 lines of points, rebounds, assists, threes and the three together.
+
+| Average return, by the exchanges | Main line | Moved, 60% or more to win | Moved, 20 to 40% | Under 20% |
+| --- | --- | --- | --- | --- |
+| FanDuel | -6.5% | -8.3% | -6.0% | -6.3% |
+| DraftKings | -6.2% | -7.4% | -8.7% | -7.9% |
+| theScore Bet | -6.4% | -10.0% | -9.5% | -9.3% |
+| Hard Rock | -6.2% | -5.1% | -6.9% | -11.6% |
+| BetRivers | -7.0% | -7.5% | -13.2% | -22.2% |
+| BET99 | -8.2% | | | |
+
+**Dropped.** Side lines cost as much or more. Some long shots seem to pay (18% of DraftKings' and 20% of FanDuel's under 20%), but at an 11%
+chance the exchanges differ by 1.7 points among themselves, and by the most careful one hardly anything is left.
+
+**BET99 stands out.** 10% of its main lines pay 2% or more, against 0 to 2.4% elsewhere. On December 27 such bets were worth
++5.1% ± 0.5 against the last price of the others, but lost 6.4% ± 5.4. Live nights must show who is right.
+
 ### Slow sportsbooks after news (2026-12-28)
 
 **The idea.** When something happens, some sportsbooks change their line first. A slow one still has the old price for some

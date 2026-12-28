@@ -31,6 +31,7 @@ Stopped today, because it gains too little: training for better settings, and ne
 
 ## Done today
 
+- Every price change is now kept in a small file a day (version 2.21). Moved lines tested and dropped.
 - Third round: early bets beat the last price by more. Nothing else held up twice, so no rule changes.
 - Kalshi's past prices: as accurate as the sportsbooks, and it moves first. Not enough proof to give it a bigger say.
 - Slow sportsbooks: when the others just moved, the one that had not was the best place to bet. 224 bets on 12 games, so not proven.

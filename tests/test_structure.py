@@ -13,7 +13,7 @@ ALLOWED = {
     "stats": {"config", "files"},
     "model": {"files", "stats", "workers"},
     "odds": set(),
-    "storage": {"odds"},
+    "storage": {"files", "odds"},
     "rating": {"model", "odds", "stats", "storage"},
     "tracking": {"model", "odds", "rating", "stats", "storage"},
     "collect": {"odds", "stats", "storage"},
