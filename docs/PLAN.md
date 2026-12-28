@@ -22,8 +22,8 @@ Last updated: Monday, December 28, 2026, 8:15 AM.
 | Running it | Version 2.28 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
-On 191 past games the way the app picks now returned about +4% ± 1.2 on 9,000 bets, before our own 20% is added. That is promising but fragile: +1.0% in the
-first half of those games and +6.6% in the second. Past prices are not real bets, so nobody knows yet if it makes money.
+On 191 past games rules 9 returned about +4% ± 1.2 on 9,000 bets, before our own 20% is added. That is promising but fragile: +1.0% in the
+first half of those games and +6.6% in the second. Rules 10, made from the same games, look better, but by how much only new games can tell. Past prices are not real bets, so nobody knows yet if it makes money.
 
 ## The three days
 
@@ -111,7 +111,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
-| 8:25 AM | Changed, 2.28, rules 10 | No picks above a 70% chance. When one sportsbook paid well for such a likely bet, it won 6 to 7 points less often than expected on past prices. Followed apart |
+| 8:27 AM | **Correction** | An independent check of rules 10: reasonable, but asking for 4% gains about 2 to 4 points, not 7. I had counted bets at their last look instead of their first. The 70% limit is the best proven part |
+| 8:20 AM | Changed, 2.28, rules 10 | No picks above a 70% chance. When one sportsbook paid well for such a likely bet, it won 6 to 7 points less often than expected on past prices. Followed apart |
 | 8:17 AM | Test | Is 4% also better on games that played no part in it? Yes for points, rebounds and assists in November: +8.6% ± 5.3 against +1.3% ± 3.8. No for threes, steals and blocks |
 | 8:15 AM | Changed, 2.27, **rules 10** | A pick must promise 4% instead of 2%, and the score counts returns up to 10% instead of 6%. On past games the old score put picks in an order no better than chance. About half as many picks |
 | 8:15 AM | Repaired, 2.27 | Players traded to Golden State, New Orleans, New York, San Antonio, Utah or Washington still counted for the old team, because the price feed writes those teams differently. Found by the checking thread |

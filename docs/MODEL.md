@@ -137,7 +137,7 @@ choose picks. Our own chance still never sees a price.
 
 | Rule | Requirement |
 | --- | --- |
-| Realistic return | At least +4%, parlays +5%. On past prices, bets that promised 2% to 4% returned about 1% |
+| Realistic return | At least +4%, parlays +5%. On past prices those did about 4 points better than bets of 2% to 4% |
 | Time | The game starts within 6 hours. On past prices, bets chosen earlier lost a little, whoever judged them |
 | Kind of bet | Points, rebounds and assists. Other stats and game lines are rated and followed, not picked |
 | Others | At least two other sportsbooks with a line close by, seen at about the same time |

@@ -19,14 +19,14 @@ from nba_picks.rating.together import chance_together
 # The chance of a bet is the average of the other sportsbooks, moved this far towards ours.
 # Together they did better on past prices than either of them alone.
 OUR_SAY = 0.20
-# On past prices, bets that promised 2% to 4% returned about 1%, and those above it 8%.
+# On past prices, bets that promised 4% or more did about 4 points better than those of 2% to 4%.
 MIN_RETURN = 0.04
 # The return that earns full marks. With 6% the best bets were no longer told from good ones.
 BEST_RETURN = 0.10
 MIN_PARLAY_RETURN = 0.05
 MIN_CHANCE = 0.40
 # A price that looks good on a bet this likely was mostly a warning: on past prices these bets won
-# 6 points less often than expected, while the same bets at ordinary prices won a little more often.
+# 5 points less often than expected, while the same bets at ordinary prices won a little more often.
 MAX_CHANCE = 0.70
 MIN_PARLAY_CHANCE = 0.25
 MIN_OTHERS = 2

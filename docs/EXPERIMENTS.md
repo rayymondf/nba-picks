@@ -1366,7 +1366,7 @@ compared our score with other ways to put the same picks in order. All of this i
 | Order | Best 5 | Best 10 | Best 20 | Best 5, 10, 20 at FanDuel, DraftKings and theScore Bet |
 | --- | --- | --- | --- | --- |
 | **Score until 2.26**, full marks at +6% | -1.4% | +0.7% | +5.0% | +4.5%, +3.9%, +4.1% |
-| At random | +3.7% | +5.4% | +4.9% | +6.1%, +3.0%, +3.8% |
+| At random, average of 40 draws | +4.5% | +4.6% | +4.9% | one draw: +6.1%, +3.0%, +3.8% |
 | **Full marks at +10%** | +5.4% | +5.9% | +7.5% | +8.4%, +6.9%, +5.9% |
 | Gain of that | 6.8 ± 3.4 | 5.2 ± 2.7 | 2.5 ± 1.4 | 4.0 ± 3.0, 3.0 ± 1.1, 1.7 ± 0.6 |
 | By return alone | +16.8% | +12.1% | +9.5% | +12.0%, +7.1%, +4.3% |
@@ -1378,9 +1378,10 @@ said nothing good: bets above 70% returned -1.7% ± 1.8 (1,062), the others +4.9
 
 | Promised return | Bets | Result | Older | Newer |
 | --- | --- | --- | --- | --- |
-| Less than 4% | 5,013 | +1.0% ± 1.4 | | |
-| 4% or more | 4,428 | +7.7% ± 1.8 | | |
-| Gap | | **6.7 ± 2.1** | 5.3 ± 3.5 | 7.6 ± 2.7 |
+| Less than 4%, at its last look | 5,013 | +1.0% ± 1.4 | | |
+| 4% or more, at its last look | 4,428 | +7.7% ± 1.8 | | |
+| Gap | | 6.7 ± 2.1, **flattered** | 5.3 ± 3.5 | 7.6 ± 2.7 |
+| **Gap at the first look, as the app picks** | | **4.3 ± 2.2** | 4.2 ± 3.4 | 4.2 ± 2.8 |
 
 A small promise is mostly a small mistake in the measurement. **Rules 10, since 2.27:** a pick must promise 4%, and full marks need +10%. That gives about half as
 many picks. What to doubt: these are the same games on which rules 9 were built, so the size of the gain is surely flattered. High promises
@@ -1393,11 +1394,12 @@ now fixed, and get compared on every new night. Rules 9 can be worked out from t
 | --- | --- | --- | --- |
 | Points, rebounds, assists, November 11 to 27, another price feed without exchanges, last 6 hours | +1.3% ± 3.8 (816) | +8.6% ± 5.3 (546) | For |
 | The same, any time of the day | +3.9% ± 3.2 (1,323) | +14.2% ± 4.6 (791) | For |
+| The same feed from November 28 on, last 6 hours | +5.4% ± 4.3 (617) | -0.0% ± 7.0 (390) | Against |
 | Threes, last 6 hours, all of 2% or more next to those of 4% | +2.8% ± 2.1 (1,328) | +3.9% ± 4.0 (477) | Nothing |
 | Steals, the same | +4.8% ± 3.2 (836) | -0.9% ± 5.5 (346) | Against |
 | Blocks, the same | -2.2% ± 3.4 (589) | -8.7% ± 4.9 (316) | Against |
 
-So it held on earlier games for the three stats we pick, and not for the others. No reason yet to pick threes, steals or blocks at a higher promise.
+So it held on the earlier games for the three stats we pick, but not on the later ones in that feed, and not for the other stats. No reason yet to pick threes, steals or blocks at a higher promise.
 
 **Why did likely bets not pay?** We compared how often every bet won with the chance we gave it, in points:
 
@@ -1414,7 +1416,18 @@ overs (-7.9 ± 2.5) and points (-8.2 ± 2.2): "10 or more points" for someone wh
 before the others. That is a guess, the numbers are not. The older games say the same as the newer ones: 4.5 ± 3.2 and 7.6 ± 3.0 lower returns than other picks.
 
 So **since 2.28 a pick may have a chance of 70% at most**, as part of rules 10. The limit was chosen after looking at four, so it can be off. Such bets are
-followed apart, and Results will show if the rule is wrong. Lines more than 0.6 spreads from the middle (+0.7% ± 2.0 against +4.8% ± 1.4) are mostly the same bets, so they get no rule of their own.
+followed apart, and Results will show if the rule is wrong. The table counts a bet again at each look. Counted once: -5.0 ± 1.3 points (1,046). Lines more than 0.6 spreads from the middle (+0.7% ± 2.0 against +4.8% ± 1.4) are mostly the same bets, so they get no rule of their own.
+
+**What an independent check said about rules 10** (`backtest-auditor`, the same morning): reasonable, if judged on new games only.
+
+- **4%: the direction is accepted, the size is not.** I had counted each bet at its last look, which nobody can know in advance. At the first look the gap is 4.3 ± 2.2.
+  Without prices that look out of date it is 2.9 ± 2.3, and paid at the next look 1.8 ± 2.4. After so many tries on the same games, 2 to 4 points is a fair guess.
+- **Order: half accepted.** The old score did not beat random order (-5.9 ± 3.2, -3.9 ± 2.6 and +0.1 ± 1.7 for the best 5, 10 and 20). The new one beats the old one,
+  but not random order in a proven way (+0.9 ± 3.7, +1.3 ± 2.8, +2.6 ± 1.7).
+- **70%: accepted, the strongest of the three.** It holds in both halves (-5.7 ± 1.8 and -4.3 ± 2.0) and without Hard Rock (-7.4 ± 2.2). But bets of 65% to 70% did well
+  (+8.3% ± 2.1), so the exact limit is partly luck.
+- **All together, at the first look:** rules 10 +8.5% ± 1.8 on 4,772 bets, rules 9 +4.6% ± 1.2 on 9,441. With one bet per player and night +5.0% against +3.4%, a
+  difference of 1.5 ± 1.7. **Do not expect +8%.**
 
 So only new games can decide. The rules stay as they are now, and every night from December 28 on is a real test.
 
