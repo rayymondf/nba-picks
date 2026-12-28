@@ -37,7 +37,6 @@ Most important first. Jobs move from here to `TODAY.md`.
 | Use the night's stats right after the last game | Asked by Raymond. Results are settled minutes after each game already. The stats behind the forecasts and the training wait for the full files at about 7:30 AM, and until then nothing is recommended. The price feed has minutes and main stats at night, but no shots or starters. First test on past games how much a forecast loses without those, then use them until the full files replace them |
 | Assists | Sportsbooks are better at them at closing. Late changes in who brings the ball up are the first suspect |
 | Bring the three shared documents up to version 2.11 | They describe 2.9 |
-| Put the code on GitHub | It is only on this PC. Waiting for Raymond's private repository |
 
 ## Being tested
 
@@ -75,7 +74,6 @@ Ideas that were tested and left out are in `EXPERIMENTS.md`, so nobody tests the
 | --- | --- |
 | Live scores can be 2 minutes old | The free feed allows 1,000 requests a day. Live predictions are not picks |
 | bet365 is not in any free feed | Its prices are typed by hand |
-| The code is not backed up online | Waiting for Raymond's private GitHub repository |
 | The files on who guarded whom are for personal use only | `MATCHUPS=false` before anyone else uses the app |
 
 ## If something is interrupted
@@ -95,6 +93,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 1:23 AM | Safer | The code and its full history are on GitHub, in Raymond's private repository. No keys or data in it |
 | 1:25 AM | New, 2.11 | Results lists every pick of a night, with won or lost |
 | 1:20 AM | Test, left out | Six new kinds of models next to ours: none better. Better forecasts need new facts, not another model |
 | 1:10 AM | Plan | Added: use the night's stats and train right after the last game |

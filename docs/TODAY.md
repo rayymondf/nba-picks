@@ -10,7 +10,7 @@ correct and clear while real games test it.
 
 | Asked | What it means for today | State |
 | --- | --- | --- |
-| Git with a proper history | Every version is saved on the PC. GitHub waits for his private repository | Done |
+| Git with a proper history | Every version is saved on the PC and in his private GitHub repository | Done |
 | Results without having to ask | Sent by themselves at 1:05 AM each night, after the last game | Scheduled |
 | Work without him, only while Claude Desktop is open | One round of work every 3 hours, only on this list | Scheduled |
 | A plan and a report every day | At 8:24 AM. This page is written again at the same time | Scheduled |
@@ -41,7 +41,6 @@ Timberwolves at Nuggets 10:30 PM. The last one ends around 1 AM, so the results 
 
 ## Not today
 
-- GitHub, until Raymond has made the private repository.
 - Changing the model because of one night. 12 games are far too few.
 - Bets with real money. There is no proof yet that the picks make a profit.
 - Anything else in `PLAN.md`. New wishes go there first, and into this page only if Raymond wants them today.
