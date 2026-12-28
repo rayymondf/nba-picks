@@ -110,6 +110,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 11:41 AM | Test | Bets that became good because the sportsbook raised its own price, asked again in hockey and football: 3.0 points ± 3.6 worse. Same direction as in basketball, not enough for a rule |
 | 11:17 AM | Build | Version 2.30, from the check of 10:55 AM. The message about new picks now looks at the latest 10 of each sportsbook, because one sportsbook could push out all others. A long "?" text no longer covers its own button. The chance slider ends at 65% while only picks are shown, since no pick is above 70% |
 | 10:44 AM | **Test** | The hockey test again on 71 football games: +5.8% ± 3.9 on 1,526 bets, most of it from five games. All unseen games together, three sports: rules 10 -0.8% ± 2.4, rules 9 +0.5% ± 1.5. Better than blind bets, but no proven profit |
 | 9:49 AM | **Test** | Our way of picking on 204 hockey games nobody had looked at. The exchanges are closest to the truth there too (3.2 ± 0.5 thousandths). But the picks lost: -5.0% ± 3.2 on 937 bets. No rule changes, but a warning about the +4% in basketball |

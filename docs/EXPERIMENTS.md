@@ -1578,6 +1578,17 @@ The exchanges were **not** closer to the truth here: 0.1 ± 0.8 thousandths, and
 So on unseen games the way of picking has about broken even. That is better than betting blindly, which loses 3% to 4%, but there is no proven profit, and the promise of
 6% to 7% was not kept. Three sports in one number is a rough measure, since they can differ for good reasons. It has no vote on December 31.
 
+**Who moved, asked again on these games.** In basketball, bets that became good because the sportsbook raised its own price did 6.3 points ± 2.8 worse than those whose
+price had stayed. That was too little for a rule, so hockey and football were the judge. Bets of 2% and more, compared as before:
+
+| This sportsbook's price since the look before | Hockey | Football |
+| --- | --- | --- |
+| At least 1% better | +0.2% ± 3.3 (793) | +3.0% ± 4.9 (437) |
+| About the same | +1.9% ± 2.8 (1,074) | +8.2% ± 3.9 (1,595) |
+| Difference | 1.6 ± 4.6 | 5.2 ± 5.8 |
+
+The direction is the same in all three sports, but the new games alone say 3.0 ± 3.6, and all three together 5.1 ± 2.2. Our bar is three margins, so there is **no new rule**. It stays on the list.
+
 ## How sportsbooks do it (2026-12-28)
 
 Their models are not public. What suppliers and interviews say:
