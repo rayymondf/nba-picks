@@ -680,7 +680,53 @@ picks from +5.7% ± 1.8 to +6.3% ± 1.9, which is far too little to prove anythi
 
 In a game with eight picks or more, typically 3 in 4 were unders. Among all bets with a return of -6% or more, before any rule,
 overs lost 3.3% ± 0.9 and unders 1.6% ± 1.0, so sportsbooks charge a little more for overs. Both sides did about equally well as picks,
-so nothing is changed. It does mean that the picks of one night win or lose together more than their number suggests.
+so nothing is changed.
+
+**Does that lean make a night more risky?** Hardly. Two picks on different players almost never move together. 0 means not at all, 1 means always:
+
+| Two picks | Together | Pairs |
+| --- | --- | --- |
+| Same player and stat, another line or sportsbook | 0.46 ± 0.03 | 4,559 |
+| Same player, another stat | 0.03 ± 0.03 | 1,216 |
+| Same game, one pick per player | 0.01 ± 0.01 | 8,532 |
+| Same night, both unders | 0.003 ± 0.005 | 38,064 |
+
+What decides the risk of a night is the number of players. 28 past nights, the same money every way, best price of each bet:
+
+| Way to spread the money | Return | Typical swing of a night | Losing nights | Worst night |
+| --- | --- | --- | --- | --- |
+| One pick per player, 66 a night | +5.9% ± 2.4 | 13% | 36% | -21% |
+| The same, stakes of the app | +6.0% ± 2.4 | 12% | 36% | -20% |
+| The same, unders at most 60% of the money | +5.7% ± 2.2 | 12% | 36% | -15% |
+| The same, unders at most 50% | +5.7% ± 2.2 | 12% | 43% | -17% |
+| Best 10, one per player | -5.5% ± 5.1 | 27% | 54% | -49% |
+| Best 5, one per player | +1.4% ± 7.5 | 39% | 43% | -67% |
+| One per game, 7 a night | +9.4% ± 8.1 | 43% | 43% | -69% |
+
+Swings are in percent of the money staked that night. With 21 players it is about 20%, and about 4 nights in 10 would lose even if the
+return on past games is real. Balancing unders and overs changes the swing by 6% ± 5 of itself, so no rule is made of it.
+
+**Is a very high return too good to be true?** It looked like it on the basketball games:
+
+| Promised return, one pick per player | Picks | Promised | Won more or less than we said | Made |
+| --- | --- | --- | --- | --- |
+| Under 10% | 1,427 | +6.2% | +0.7 ± 1.3 points | +7.2% ± 2.5 |
+| 10% or more | 408 | +13.7% | -6.5 ± 2.5 points | +1.4% ± 4.9 |
+| 10% or more, first half of the games | 198 | +14.0% | -9.3 ± 3.2 points | -5.1% ± 6.5 |
+| 10% or more, second half | 210 | +13.5% | -3.8 ± 3.7 points | +7.4% ± 7.2 |
+
+The best 10 of a night also did 11 points ± 4 worse than all. But an earlier test, before leftover prices were left out, said the opposite ("Do the best
+picks stand first?"). So we asked the games of other sports, which had no part in the idea:
+
+| Picks that promise 10% or more, one per player | Picks | Won more or less than we said | Made |
+| --- | --- | --- | --- |
+| Hockey | 60 | -15.0 ± 6.1 points | -20.2% ± 14.1 |
+| Football | 124 | -1.6 ± 3.9 points | +9.3% ± 8.2 |
+| Both | 184 | -6.0 ± 3.4 points | -0.3% ± 7.3 |
+| Both, under 10% | 1,294 | -3.9 ± 1.3 points | -2.6% ± 2.7 |
+
+There the high promises did no worse than the low ones. **So there is no rule against high returns, and no proof that the top of our list is better than the rest
+either.** The order is counted on the new nights. Programs: `experiments/ladder/night*.py`.
 
 **One chance for the line slider.** The slider showed our forecast alone, so a bet had two chances. Since 2.39 it moves both
 together: what the others add at the bet's own line is added at the next lines too. Against the chances of lines that

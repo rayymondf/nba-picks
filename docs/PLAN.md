@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 6:34 PM.
+Last updated: Monday, December 28, 2026, 6:46 PM.
 
 ## Where we are
 
@@ -63,7 +63,8 @@ Most important first. Jobs move from here to `TODAY.md`.
 
 | Job | Why |
 | --- | --- |
-| **Are Hard Rock's extra lines real?** | 4 in 10 were dead lines, left out since 2.26. The others made +5.8% ± 2.2 on past prices. Compare the feed with its live parlay prices in the hours before a game, and with its Ontario app |
+| **Which picks should stand first?** | Our score puts high returns on top. The tests so far disagree on whether that is right. It needs new nights |
+| **Prices of five sportsbooks against their Ontario apps** | BetMGM, BetRivers, Hard Rock, Bally and TonyBet. Hard Rock's lines are real in the feed (395 of 398 at 6:30 PM), but nobody has compared the prices with the Ontario app. Needs Raymond |
 | **Both sides at two sportsbooks, for real** | About +2% a pair on past prices, without a forecast. Unknown: are both prices there in the apps, and how much do they accept? The check of 40 pairs is in `EXPERIMENTS.md` |
 | Other ways to a higher return at a lower risk | Raymond's goal since December 28. Price boosts, lines apart, and combinations, all compared with the picks |
 | Rebounds go over less often than the last prices say | 2.3 points ± 1.0. If it holds on live nights, it is a mistake of the sportsbooks that we can use |
@@ -106,7 +107,8 @@ Ideas that were tested and left out are in `EXPERIMENTS.md`, so nobody tests the
 | Problem | What it means |
 | --- | --- |
 | No proof that the picks make money | The rules of today have no finished game yet. They were made on the same past games on which they returned about 6%, and broke even on other sports |
-| Most picks are unders, 21 of 26 at 5:40 PM on December 28 | Normal for these rules: on past games 70% were unders, and both sides returned about the same. But one night can go very well or very badly |
+| Most picks are unders, 21 of 26 at 5:40 PM on December 28 | Normal for these rules: on past games 70% were unders, and both sides returned about the same. It hardly adds risk: picks on different players do not move together. With about 20 players a night still swings by about 20% of the money staked |
+| Nobody knows if the top of the list is better than the rest | On past basketball games, picks that promise 10% or more were worse than we said, in football they were not. Looked at on December 31, with the new nights |
 | A chance more than 3 points above what others ask is too high | Such bets won 16 points less often than we said, on 900 past bets. None is a pick now. A rule for it waits for December 31 |
 | A wrong price counts in the record of December 27 | LaMelo Ball over 0.5 steals at +7500, one of 250 picks, made with the old rules. It stays, because nothing is changed afterwards |
 | Prices of five sportsbooks are not compared with Ontario | BetMGM, BetRivers, Hard Rock Bet, Bally Bet and TonyBet. FanDuel, DraftKings, theScore Bet and BET99 are |
@@ -132,6 +134,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 6:46 PM | Tested | **What makes a night risky:** the number of players, not the lean to unders. **Is a high promised return too good to be true?** In basketball it seemed so, in hockey and football together not. Nothing changed |
 | 6:34 PM | Clearer | The four Claude documents, MODEL and ARCHITECTURE now use the words and numbers of version 2.39 |
 | 6:32 PM | Checked | Hard Rock's extra lines, last look before the games: it still priced 395 of 398 of the lines we read |
 | 5:43 PM | Tested | **Why most picks are unders:** 70% were on past games too, and they did as well as overs. Sportsbooks charge a little more for overs. Nothing changed |
