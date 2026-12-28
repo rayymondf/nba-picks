@@ -61,7 +61,8 @@ NOW = datetime(DAY.year, DAY.month, DAY.day, 20, tzinfo=UTC)
 SCREENS = ["picks", "both", "games", "build", "placed", "results", "model"]
 SIZES = {"phone": (360, 740), "tablet": (900, 1100), "computer": (1500, 950)}
 WINNERS = {Market.MONEYLINE, Market.SPREAD}
-PAGES = ["status", "both", "results", "record", "rules", "model", "night", "night?day=x"]
+PAGES = ["status", "both", "results", "record", "rules", "model", "days",
+         "day?day=x", f"day?day={DAY}"]  # fmt: skip
 ODD_INPUTS = ["", "abc", "0", "1", "-110", "+250", "1.91", "-5", "1e99", "9999999", "<b>x</b>", "é"]
 # Names as long and as awkward as the league's real ones.
 PEOPLE = ["Shai Gilgeous-Alexander", "Luka Dončić", "De'Aaron Fox", "Kentavious Caldwell-Pope",
@@ -96,11 +97,29 @@ def made_up_app(folder: Path) -> Live:
         done = over.filter(pl.col("game_id").is_in([first, second]))
         grade(connection, done, NOW)
         grade_forecasts(connection, done, NOW)
+        earlier(connection)
     live = Live(settings)
     live.snapshot = Snapshot(NOW, forecast, board, rated, since)
     play(live, forecast)
     live.problem = None
     return live
+
+
+def earlier(connection: database.Connection) -> None:
+    """The finished picks again on 60 earlier days, with other prices, so that days differ."""
+    names = [row[1] for row in connection.execute("PRAGMA table_info(picks)")][1:]
+    changed = {
+        "day": "date(day, ?)",
+        "result": "CASE WHEN (id * 7 + ?) % 9 < 4 THEN 'won' ELSE 'lost' END",
+    }
+    wanted = ", ".join(changed.get(name, name) for name in names)
+    for back in range(1, 90):
+        if back % 3:
+            connection.execute(
+                f"INSERT INTO picks ({', '.join(names)}) SELECT {wanted} FROM picks "
+                "WHERE recommended AND result IS NOT NULL AND day = ? AND (id + ?) % 4 = 0",
+                (f"-{back} days", back * back, DAY.isoformat(), back),
+            )
 
 
 def play(live: Live, forecast: tonight.Forecast) -> None:
@@ -264,7 +283,9 @@ class Crawler:
             self.doing = f"{self.page.url.split('#')[-1]}, pressing “{name[:50]}”"
             # An open explanation covers what is under it until the next press anywhere.
             self.page.evaluate("document.querySelector('.tip:popover-open')?.hidePopover()")
-            control.click(timeout=1500)
+            # A mouse opens a "?" on arrival, and on a phone a long text then lies over its button.
+            touch = self.where == "phone" and control.evaluate("node => node.matches('.help')")
+            control.tap(timeout=1500) if touch else control.click(timeout=1500)
         except Error as error:
             if "intercepts pointer events" in str(error):
                 self.report(f"something covers “{name[:50]}”")

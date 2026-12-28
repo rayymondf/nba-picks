@@ -65,7 +65,7 @@ export function versus(value, error, most) {
 export function calibration(bands) {
   const at = (share) => `${((share - 0.45) / 0.55) * 100}%`;
   const largest = Math.max(...bands.map((band) => band.lines));
-  const rest = "Each dot is a group of forecasts. On the line means the chances were honest.";
+  const rest = "Each dot is a group of forecasts. Point at one for its numbers.";
   const readout = h("p", { class: "readout" }, rest);
   return h("figure", { class: "chart" },
     h("div", { class: "scatter", role: "group", "aria-label": "Forecast chance against how often it happened", onpointerleave: () => { readout.textContent = rest; } },

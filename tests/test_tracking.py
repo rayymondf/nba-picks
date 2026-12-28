@@ -32,6 +32,7 @@ from nba_picks.tracking.log import found, log_picks, place
 from nba_picks.tracking.record import (
     best_of_each,
     distinct,
+    every_day,
     every_pick,
     load,
     report,
@@ -210,10 +211,13 @@ def test_grading_waits_for_the_box_score(connection, forecast, monkeypatch):
     assert (records["Overs"].won, records["Unders"].picks) == (1, 0)
     late, early = (records[name].picks for name in records if name.startswith("Picked"))
     assert (late, early) == (0, 1)
-    listed = every_pick(connection)
-    [pick] = listed["picks"]
-    assert (pick["result"], pick["actual"], listed["days"]) == ("won", 24.0, [listed["day"]])
-    assert every_pick(connection, "1999-01-01") == listed  # no such night
+    [day] = every_day(connection)
+    [pick] = every_pick(connection, day["day"])
+    assert (pick["result"], pick["actual"]) == ("won", 24.0)
+    assert (day["picks"], day["won"], day["lost"], day["waiting"]) == (1, 1, 0, 0)
+    assert day["profit"] == pytest.approx(pick["price"] - 1)
+    assert (day["expected_wins"], day["current"]) == (pytest.approx(pick["chance"]), True)
+    assert every_pick(connection, "1999-01-01") == []
 
 
 def test_a_bet_one_rule_held_back_is_followed_apart(connection, forecast, monkeypatch):
@@ -225,7 +229,7 @@ def test_a_bet_one_rule_held_back_is_followed_apart(connection, forecast, monkey
     assert (rule, record.picks, record.waiting) == ("Two other sportsbooks", 1, 1)
     assert load(connection).is_empty()
     assert report(connection)["All recommended picks"].picks == 0
-    assert every_pick(connection)["picks"] == []
+    assert every_day(connection) == []
 
 
 def test_a_night_lists_the_picks_of_the_version_last_in_use(connection, forecast, monkeypatch):
@@ -237,7 +241,9 @@ def test_a_night_lists_the_picks_of_the_version_last_in_use(connection, forecast
     log_day(connection, forecast)
     connection.execute("UPDATE picks SET label = version")
     connection.execute("UPDATE picks SET made_at = '2020' WHERE version = 'older'")
-    assert [pick["label"] for pick in every_pick(connection)["picks"]] == ["newer"]
+    [day] = every_day(connection)
+    assert (day["picks"], day["waiting"], day["profit"]) == (1, 1, 0)
+    assert [pick["label"] for pick in every_pick(connection, day["day"])] == ["newer"]
 
 
 def night(star, points=30, status="final", missing=()):
@@ -372,8 +378,8 @@ def test_empty_record(connection):
     assert report(connection)["All recommended picks"].roi is None
 
 
-def test_no_picks_no_night(connection):
-    assert every_pick(connection) == {"day": None, "days": [], "picks": []}
+def test_no_picks_no_days(connection):
+    assert every_day(connection) == []
 
 
 def test_next_slate():
@@ -412,7 +418,9 @@ def test_service_shows_picks_and_games(client):
     names = [p["player_name"] for game in web.get("/api/games").json() for p in game["players"]]
     assert star["player_name"] in names
     assert "All recommended picks" in web.get("/api/record").json()
-    assert web.get("/api/night").json()["picks"] == []
+    assert web.get("/api/days").json() == []
+    assert web.get("/api/day", params={"day": "2026-02-09"}).json() == []
+    assert web.get("/api/day", params={"day": "x"}).status_code == 422
     assert web.get("/api/rules").json() == {}
     assert web.get("/api/both").json()["pairs"] == []  # needs two sportsbooks
 

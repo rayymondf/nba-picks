@@ -1,4 +1,4 @@
 """NBA betting pick analysis."""
 
-VERSION = "2.37"
+VERSION = "2.38"
 TRAINED_BY = "2.17"  # raise it when the model changes, so that saved models are trained again

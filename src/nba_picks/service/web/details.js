@@ -82,10 +82,62 @@ export const parts = (rating) => h("ul", { class: "meters" }, Object.entries(rat
 
 export const fact = (name, value) => h("div", {}, h("dt", {}, name), h("dd", {}, value));
 
-export function pickDetails(pick, game, add, books) {
+// These parts are the same on Today and on My bet, so that a bet is explained once and in one way.
+
+export function decisive({ price, chance, rating }, one = "bets") {
+  const needed = 1 / price;
+  const checked = rating.realistic !== null;
+  return [
+    h("dl", { class: "facts hero" }, fact("Price", odds(price)), fact(["Needs to win", help("needs")], percent(needed)),
+      fact([rating.recommended ? "Realistic return" : "Return, if the chance is right", help("realistic")], checked ? `${signed(rating.realistic)}%` : "Unknown"), rating.recommended && fact(["Score", help("score")], `${rating.score} (${rating.grade})`)),
+    h("p", {}, `Of 100 ${one} like this, ${checked ? "we expect" : "our own numbers expect"} about ${Math.round(100 * chance)} to win. At this price ${Math.ceil(100 * needed)} must win, or you lose money over time.`)];
+}
+
+export function whereToLook({ market, side, line, both_sides }) {
+  const stat = STATS[market];
+  if (!stat || stat.yesNo) return null;
+  const number = side === "over" ? Math.floor(line) + 1 : Math.ceil(line) - 1;
+  return h("p", { class: "quiet" }, `It wins with ${number} or ${side === "over" ? "more" : "fewer"}. `, both_sides
+    ? "In your betting app, open the game, then the player props, and look for the list with both over and under, often called \u201cO/U\u201d."
+    : `This line is not in the usual over and under list. In your betting app, open the game, then the player props, and look for ${side === "over" ? `\u201c${number}+ ${stat.name.toLowerCase()}\u201d or ` : ""}\u201calternate\u201d lines.`);
+}
+
+// How to take the risk out of the bet, when another sportsbook pays enough on the other side.
+export function covering(pick, books) {
+  const area = h("div", { class: "covered" });
+  if (STATS[pick.market] && !STATS[pick.market].yesNo) cover(pick, books).then((found) => found && fill(area, found)).catch(() => {}); // only an extra
+  return area;
+}
+
+export function sources(pick) {
   const { rating } = pick;
+  const needed = 1 / pick.price;
+  const checked = pick.others_chance !== null;
+  return h("section", { class: "stack tight" }, h("h3", {}, "Where the chance comes from", help("chance")),
+    h("ul", { class: "meters" },
+      checked && meter(pick.others === 1 ? pick.judges[0] : `${pick.others} other sources`, pick.others_chance, percent(pick.others_chance, 1)),
+      meter("Our own numbers", pick.own_chance, percent(pick.own_chance, 1), undefined, checked ? undefined : needed),
+      checked && meter("Together", pick.chance, percent(pick.chance, 1), undefined, needed)),
+    checked ? h("p", { class: "quiet" }, `Together, the others count for 80% and our own numbers for 20%. The mark is ${percent(needed, 1)}, what this price needs to break even.`)
+      : h("p", { class: "quiet" }, "Nobody else has a price close to this bet right now, so nothing confirms our own numbers."),
+    checked && pick.others > 1 && h("p", { class: "quiet" }, `The other sources: ${pick.judges.join(", ")}.`),
+    checked && rating.realistic > 0 && rating.value < 0 && h("p", {}, `Our own numbers alone say this bet loses ${Math.abs(100 * rating.value).toFixed(1)}%. The profit depends on the others being right.`));
+}
+
+export const startNote = ({ start }) => start !== null && start !== undefined
+  && h("p", { class: "quiet start" }, icon("info"), h("span", {}, `His team has not named its starting five yet. ${likely(start)}, and that is in our numbers.`));
+
+export function moreNumbers(pick) {
   const unit = { h2h: "Expected margin", spreads: "Expected margin", totals: "Expected total", home_total: "Expected points", away_total: "Expected points" }[pick.market] || "We expect";
   const age = pick.price_age_minutes;
+  return h("details", { "data-id": "more numbers" }, h("summary", {}, "More numbers"), h("dl", { class: "facts" },
+    fact("Return at our own chance alone", `${signed(pick.rating.value)}%`),
+    !STATS[pick.market]?.yesNo && fact(unit, pick.expected.toFixed(1)), fact("Best price anywhere", pick.best_price ? odds(pick.best_price) : "Unknown"),
+    fact("Price seen", age === null ? "Typed by you" : age < 1 ? "Just now" : `${Math.round(age)} min ago`)));
+}
+
+export function pickDetails(pick, game, add, books) {
+  const { rating } = pick;
   const chart = h("div", { class: "loading" });
   if (STATS[pick.market]) {
     loadPlayer(pick.game_id, pick.player_id, pick.expected)
@@ -93,42 +145,21 @@ export function pickDetails(pick, game, add, books) {
       .catch((error) => fill(chart, notice("bad", "warning", error.message)))
       .finally(() => chart.classList.remove("loading"));
   }
-  const covered = h("div", {});
-  if (STATS[pick.market] && !STATS[pick.market].yesNo) cover(pick, books).then((found) => found && fill(covered, found)).catch(() => {}); // only an extra
-  const stat = STATS[pick.market];
-  const number = pick.side === "over" ? Math.floor(pick.line) + 1 : Math.ceil(pick.line) - 1;
-  const needed = 1 / pick.price;
-  const checked = pick.others_chance !== null;
   return h("article", { class: "details" },
-    h("div", { class: "details-head" }, h("div", {}, h("h2", {}, pick.label), h("p", { class: "quiet" }, game)), ring(pick.chance, needed, rating.recommended)),
+    h("div", { class: "details-head" }, h("div", {}, h("h2", {}, pick.label), h("p", { class: "quiet" }, game)), ring(pick.chance, 1 / pick.price, rating.recommended)),
     rules(rating),
-    h("dl", { class: "facts hero" }, fact("Price", odds(pick.price)), fact(["Needs to win", help("needs")], percent(needed)),
-      fact([rating.recommended ? "Realistic return" : "Return, if the chance is right", help("realistic")], checked ? `${signed(rating.realistic)}%` : "Unknown"), rating.recommended && fact(["Score", help("score")], `${rating.score} (${rating.grade})`)),
-    h("p", {}, `Of 100 bets like this, ${checked ? "we expect" : "our own numbers expect"} about ${Math.round(100 * pick.chance)} to win. At this price ${Math.ceil(100 * needed)} must win, or you lose money over time.`),
+    decisive(pick),
     h("div", { class: "row wrap start-row" }, button("filled", "Add to my bet", () => add(pick), "add"),
       button("tonal", "I placed this", () => writeDown([{ ...pick, stake: settings.stake || 10 }], books), "check")),
-    stat && !stat.yesNo && h("p", { class: "quiet" }, `It wins with ${number} or ${pick.side === "over" ? "more" : "fewer"}. `, pick.both_sides
-      ? "In your betting app, open the game, then the player props, and look for the list with both over and under, often called “O/U”."
-      : `This line is not in the usual over and under list. In your betting app, open the game, then the player props, and look for ${pick.side === "over" ? `“${number}+ ${stat.name.toLowerCase()}” or ` : ""}“alternate” lines.`),
-    covered,
-    h("section", { class: "stack tight" }, h("h3", {}, "Where the chance comes from", help("chance")),
-      h("ul", { class: "meters" },
-        checked && meter(pick.others === 1 ? pick.judges[0] : `${pick.others} other sources`, pick.others_chance, percent(pick.others_chance, 1)),
-        meter("Our own numbers", pick.own_chance, percent(pick.own_chance, 1), undefined, checked ? undefined : needed),
-        checked && meter("Together", pick.chance, percent(pick.chance, 1), undefined, needed)),
-      checked ? h("p", { class: "quiet" }, `Together, the others count for 80% and our own numbers for 20%. The mark is ${percent(needed, 1)}, what this price needs to break even.`)
-        : h("p", { class: "quiet" }, "Nobody else has a price close to this bet right now, so nothing confirms our own numbers."),
-      checked && pick.others > 1 && h("p", { class: "quiet" }, `The other sources: ${pick.judges.join(", ")}.`),
-      checked && rating.realistic > 0 && rating.value < 0 && h("p", {}, `Our own numbers alone say this bet loses ${Math.abs(100 * rating.value).toFixed(1)}%. The profit depends on the others being right.`)),
-    pick.start !== null && pick.start !== undefined && h("p", { class: "quiet start" }, icon("info"), h("span", {}, `His team has not named its starting five yet. ${likely(pick.start)}, and that is in our numbers.`)),
+    whereToLook(pick),
+    covering(pick, books),
+    sources(pick),
+    startNote(pick),
     h("h3", {}, `What moves our own ${percent(pick.own_chance)}`, help("factors")),
     reasons(pick.factors),
     STATS[pick.market] && [h("h3", {}, STATS[pick.market].yesNo ? "Recent games" : "Recent games and other lines"), chart],
     h("h3", {}, "Stake"), stakes(pick.price, rating),
     h("details", {}, h("summary", {}, "Every factor"), factorList(pick.factors)),
     rating.recommended && h("details", {}, h("summary", {}, "How the score was made"), parts(rating)),
-    h("details", {}, h("summary", {}, "More numbers"), h("dl", { class: "facts" },
-      fact("Return at our own chance alone", `${signed(rating.value)}%`),
-      !STATS[pick.market]?.yesNo && fact(unit, pick.expected.toFixed(1)), fact("Best price anywhere", pick.best_price ? odds(pick.best_price) : "Unknown"),
-      fact("Price seen", age === null ? "Typed by you" : age < 1 ? "Just now" : `${Math.round(age)} min ago`))));
+    moreNumbers(pick));
 }

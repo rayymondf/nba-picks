@@ -15,12 +15,12 @@ window.look = () => {
     const box = node.getBoundingClientRect();
     const label = node.closest("label")?.textContent || "";
     if (!(node.getAttribute("aria-label") || node.textContent || label).trim()) found.push(`no name: ${node.outerHTML.slice(0, 80)}`);
-    if (!node.matches(".column, .point, input[type=checkbox]") && (box.width < 24 || box.height < 24)) found.push(`hard to press, ${Math.round(box.width)} by ${Math.round(box.height)}: ${say(node)}`);
+    if (!node.matches(".column, .point, .year .day, input[type=checkbox]") && (box.width < 24 || box.height < 24)) found.push(`hard to press, ${Math.round(box.width)} by ${Math.round(box.height)}: ${say(node)}`);
   }
   for (const node of (modal || document).querySelectorAll("h1, h2, h3, h4, p, span, strong, b, button, a, dd, dt, li, label, summary")) {
     if (!seen(node) || !node.textContent.trim() || node.children.length) continue;
     const box = node.getBoundingClientRect();
-    const scrolls = node.closest(".segments, .chips, .columns, .axis, .chart");
+    const scrolls = node.closest(".segments, .chips, .columns, .axis, .chart, .scroller");
     if (!scrolls && box.width && (box.right > innerWidth + 1 || box.left < -1)) found.push(`off screen: ${say(node)}`);
     if (getComputedStyle(node).overflow === "hidden" && node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).textOverflow !== "ellipsis") found.push(`cut off: ${say(node)}`);
   }

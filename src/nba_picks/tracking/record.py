@@ -150,29 +150,45 @@ def _mean(rows: pl.DataFrame, column: str) -> tuple[float | None, float | None]:
     return mean, sqrt(spread) / len(known)
 
 
-def every_pick(connection: Connection, day: str | None = None) -> dict[str, object]:
-    """Every recommended bet of one night with its result. Without `day`, the latest night.
+def _picked(connection: Connection, day: str | None = None) -> pl.DataFrame:
+    """Every recommended bet, of one day or of all, each once.
 
     All versions of the model are shown: this is a list to look through, not a test. When the app
     was updated during the day, each game shows the picks of the version that was last in use.
     """
-    rows = connection.execute(
-        "SELECT day, max(result IS NOT NULL) FROM picks WHERE recommended GROUP BY day ORDER BY day"
-    ).fetchall()
-    days = [each for each, _ in rows]
-    finished = [each for each, settled in rows if settled]
-    day = day if day in days else (finished or days or [None])[-1]
     cursor = connection.execute(
         "SELECT version, day, game_id, market, player_id, made_at, book, label, side, line, price, "
-        "chance, score, grade, result, actual FROM picks WHERE recommended AND day = ? ORDER BY id",
+        "chance, score, grade, result, actual FROM picks "
+        "WHERE recommended AND day = coalesce(?, day) ORDER BY id",
         [day],
     )
     names = [column[0] for column in cursor.description]
     picks = pl.DataFrame(cursor.fetchall(), schema=names, orient="row", infer_schema_length=None)
-    last = pl.col("version").sort_by("made_at", maintain_order=True).last().over("game_id")
-    picks = picks.filter(pl.col("version") == last).drop("version")
-    shown = distinct(picks).sort("score", "chance", descending=True).drop("day")
-    return {"day": day, "days": days, "picks": shown.to_dicts()}
+    last = pl.col("version").sort_by("made_at", maintain_order=True).last()
+    return distinct(picks.filter(pl.col("version") == last.over("day", "game_id")))
+
+
+def every_pick(connection: Connection, day: str) -> list[dict[str, object]]:
+    """The picks of one day with their results, best first."""
+    picks = _picked(connection, day).sort("score", "chance", descending=True)
+    return picks.drop("day", "version").to_dicts()
+
+
+def every_day(connection: Connection) -> list[dict[str, object]]:
+    """What each day's picks came to, with one unit on each. Months and years add up from these."""
+    result, price = pl.col("result"), pl.col("price")
+    settled = result.is_in(["won", "lost"]).fill_null(False)
+    paid = pl.when(result == "won").then(price - 1).when(result == "lost").then(-1.0).otherwise(0.0)
+    days = _picked(connection).group_by("day").agg(
+        picks=pl.len(),
+        won=(result == "won").sum(),
+        lost=(result == "lost").sum(),
+        waiting=result.is_null().sum(),
+        profit=paid.sum(),
+        expected_wins=pl.col("chance").filter(settled).sum(),  # of the settled ones
+        current=(pl.col("version") == VERSION).all(),
+    )  # fmt: skip
+    return days.sort("day").to_dicts()
 
 
 def report(connection: Connection) -> dict[str, Record]:

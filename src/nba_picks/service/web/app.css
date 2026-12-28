@@ -322,7 +322,8 @@ details[open] > :not(summary) { margin: .25rem 0 .75rem; }
 .verdict-card h3 { font-size: 1.5rem; line-height: 1.875rem; font-weight: 700; letter-spacing: -.02em; }
 .verdict-card.good :is(.quiet, .ends, .help) { color: inherit; }
 .verdict-card .track { background: var(--surface); }
-.gauge { display: grid; gap: .5rem; }
+.verdict-card .hero { background: var(--surface); }
+.covered:empty { display: none; }
 .bullets li { list-style: disc; margin-left: 1.125rem; }
 .app-row { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem 5rem; gap: .75rem; align-items: center; margin: 0 -.5rem; padding: .25rem .5rem; border-radius: .75rem; }
 .app-row > :last-child { text-align: right; }
@@ -351,7 +352,6 @@ details[open] > :not(summary) { margin: .25rem 0 .75rem; }
 .figure strong { font-size: 3rem; line-height: 3.25rem; font-weight: 750; letter-spacing: -.03em; }
 .surprises, .sources { display: grid; gap: .875rem; }
 .surprises li { display: flex; gap: .75rem; align-items: baseline; }
-.field.night { grid-template-columns: auto minmax(0, 15rem); align-items: center; gap: .75rem; }
 .endings { display: grid; gap: .25rem; }
 .groups { width: 100%; margin-top: 1rem; border-collapse: collapse; font-size: .875rem; }
 .groups caption { padding-bottom: .5rem; text-align: left; font-size: 1rem; font-weight: 600; }
@@ -378,6 +378,63 @@ details[open] > :not(summary) { margin: .25rem 0 .75rem; }
 .tried b { text-align: right; font-weight: 600; }
 .tried .kept { padding: .75rem; margin: 0 -.75rem; border-radius: 1rem; background: var(--good-container); color: var(--on-good-container); }
 .tried .kept .quiet { color: inherit; }
+
+/* Results: the calendar of days, and charts in pairs */
+.part { grid-column: 1 / -1; margin-top: 1rem; }
+.link { color: var(--link); font-weight: 600; min-height: 1.5rem; }
+.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .75rem 1rem; }
+.totals > div { display: grid; align-content: start; }
+.totals dt { display: flex; align-items: center; font-size: .875rem; line-height: 1.5rem; color: var(--on-surface-variant); }
+.totals dd { display: grid; font-size: 1.375rem; line-height: 1.75rem; font-weight: 700; }
+.side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; align-content: start; }
+.scroller { overflow-x: auto; margin: 0 -.25rem; padding: .25rem; }
+.year { display: grid; grid-template-columns: auto repeat(54, minmax(1.5rem, 1fr)); grid-template-rows: 1.5rem; gap: 3px; }
+.month { min-width: 1.5rem; text-align: left; font-size: .75rem; line-height: 1rem; color: var(--on-surface-variant); }
+.month:hover { color: var(--link); text-decoration: underline; }
+.weekday { align-self: center; padding-right: .375rem; font-size: .75rem; line-height: 1rem; color: var(--on-surface-variant); }
+.one-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
+.one-month .weekday { padding: 0; text-align: center; }
+.day { position: relative; display: block; aspect-ratio: 1; border-radius: .25rem; background: var(--surface-container-high); --fill: var(--good); }
+.day.loss { --fill: var(--bad); }
+.day.open { background: none; box-shadow: inset 0 0 0 2px var(--link); }
+.shade-1 { background: color-mix(in oklab, var(--fill) 35%, var(--surface-container-low)); }
+.shade-2 { background: color-mix(in oklab, var(--fill) 55%, var(--surface-container-low)); }
+.shade-3 { background: color-mix(in oklab, var(--fill) 73%, var(--surface-container-low)); }
+.shade-4 { background: var(--fill); }
+.year .loss::after, .legend .loss::after { content: ""; position: absolute; inset: 0; margin: auto; width: 45%; height: 2px; background: var(--surface); } /* not by color alone */
+button.day:hover { filter: brightness(1.12); }
+button.day[aria-pressed="true"] { outline: 3px solid var(--on-surface); outline-offset: 1px; }
+.one-month .day { aspect-ratio: auto; min-height: 3.5rem; padding: .375rem .5rem; border-radius: .5rem; text-align: left; font-size: .8125rem; line-height: 1.125rem; }
+.one-month .none { color: var(--on-surface-variant); }
+.one-month .day b { display: block; font-weight: 700; white-space: nowrap; }
+.one-month .shade-3 { color: var(--on-accent); }
+.one-month .shade-4 { color: var(--surface); }
+.legend { display: grid; gap: .375rem; font-size: .875rem; line-height: 1.25rem; }
+.legend p:not(.quiet) { display: flex; justify-content: space-between; align-items: center; }
+.legend p > :last-child { display: flex; gap: 3px; }
+.legend .day { width: 1rem; border-radius: .1875rem; }
+.day-tip { width: min(20rem, calc(100vw - 1rem)); pointer-events: none; }
+.day-tip .totals { grid-template-columns: 1fr; gap: .25rem; }
+.day-tip .totals > div { display: flex; justify-content: space-between; gap: 1rem; }
+.day-tip .totals :is(dt, dd, .quiet) { font-size: .875rem; line-height: 1.25rem; color: inherit; }
+.day-tip :is(.help-spot, dd .quiet) { display: none; }
+.quarter .columns { height: 100%; min-height: 8.5rem; }
+.quarter .chart { grid-template-rows: 1fr; }
+.surprises { grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); }
+
+@media (max-width: 599px) { .one-month .day { padding: .25rem; font-size: .6875rem; } }
+
+@media (min-width: 840px) {
+  .calendar { grid-template-columns: minmax(0, 1fr) 13rem; column-gap: 2rem; }
+  .calendar { grid-template-rows: auto auto 1fr; }
+  .calendar > h2 { grid-column: 1 / -1; }
+  .calendar > .stack { grid-area: 2 / 1 / span 2; }
+  .side { grid-area: 2 / 2; grid-template-columns: minmax(0, 1fr); }
+  .legend { grid-area: 3 / 2; align-content: start; }
+  .year { grid-template-columns: auto repeat(54, minmax(.5rem, 1fr)); }
+  .paired { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .quarter { grid-row: span 4; grid-template-rows: subgrid; }
+}
 
 /* Dialog and snackbar */
 dialog {

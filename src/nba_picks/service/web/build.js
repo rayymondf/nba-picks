@@ -1,9 +1,10 @@
 // Build a bet or parlay and see it rated at every sportsbook the user chose.
-import { factorList, parts, reasons, stakes } from "./details.js";
+import { ring } from "./charts.js";
+import { covering, decisive, factorList, moreNumbers, parts, reasons, sources, stakes, startNote, whereToLook } from "./details.js";
 import { parts as switcher, writeDown } from "./diary.js";
 import { explorer, loadPlayer } from "./explorer.js";
 import { help } from "./help.js";
-import { LINES, STATS, api, button, capital, chips, dot, fill, grade, h, icon, matchup, notice, odds, percent, redraw, saveSettings, say, segments, settings, short, signed, statBet, whyNot } from "./ui.js";
+import { LINES, STATS, api, button, capital, chips, dot, fill, h, icon, matchup, notice, odds, percent, redraw, saveSettings, say, segments, settings, short, signed, statBet, whyNot } from "./ui.js";
 
 const MOST = 6;
 const slip = JSON.parse(sessionStorage.getItem("slip") || "[]");
@@ -147,19 +148,16 @@ export async function buildScreen(status, games) {
     const { price } = answer(result);
     const { chance } = rating;
     const checked = rating.realistic !== null;
-    const needed = 1 / price;
     const good = rating.recommended;
     const title = good ? `Good bet at ${names[book]}` : rating.realistic > 0 ? "Close, but not a pick" : "Skip this one";
     const enough = checked && price >= rating.worth_from;
     return h("article", { class: `card verdict-card ${good ? "good" : ""}` },
-      h("div", { class: "row" }, h("h3", {}, title), h("span", {}, grade(rating), good && help("score"))),
-      h("p", {}, `${checked ? "The other sportsbooks and our own numbers together say" : "By our own numbers"} it wins ${percent(chance)} of the time. ${names[book]} pays ${odds(price)}, which has to win ${percent(needed)} to break even.`),
-      h("div", { class: "gauge", role: "img", "aria-label": `Chance ${percent(chance)}, needed ${percent(needed)}` },
-        h("span", { class: "track big-track" }, h("i", { style: { width: percent(chance, 1) } }), h("em", { style: { left: percent(needed, 1) } })),
-        h("p", { class: "ends" }, h("span", {}, `Chance ${percent(chance)}`), h("span", {}, `The line marks ${percent(needed)}, break even`))),
+      h("div", { class: "details-head" }, h("div", {}, h("h3", {}, title), h("p", { class: "quiet" }, `${good ? "" : `At ${names[book]}. `}Chance by ${checked ? "the other sportsbooks and our own numbers together" : "our own numbers alone"}`)), ring(chance, 1 / price, good)),
+      decisive({ price, chance, rating }, slip.length > 1 ? "parlays" : "bets"),
       checked && h("p", {}, h("strong", {}, `Worth it from ${odds(rating.worth_from)}`), enough ? " and up, so this price is high enough." : ", and this price is lower than that.", help("worth")),
       !good && best && h("p", {}, h("strong", {}, `It is a good bet at ${names[best[0]]}, `), `which pays ${odds(answer(best[1]).price)}.`),
-      !good && h("div", {}, h("p", {}, h("strong", {}, "Why it is not a pick"), help("rules")), whyNot(rating)));
+      !good && h("div", {}, h("p", {}, h("strong", {}, "Why it is not a pick"), help("rules")), whyNot(rating)),
+      slip.length === 1 && [whereToLook(result.legs[0]), covering(result.legs[0], status.books)]);
   }
 
   // What we expect tonight, and how often this bet would have won lately.
@@ -264,14 +262,16 @@ export async function buildScreen(status, games) {
         h("div", { class: "app-row app-head" }, h("h3", {}, "Your apps"), h("span", { class: "quiet" }, "Price", help("prices")), h("span", { class: "quiet" }, "Return", help("realistic"))),
         h("ul", {}, order.map((each) => appRow(each, book, reply.same_game)))),
       h("details", { "data-id": "apps", open: !books.length }, h("summary", {}, "Choose which apps to compare"), apps),
-      reply.judged.map((judgment, at) => h("section", { class: "card" },
-        h("h3", {}, slip.length > 1 ? judgment.label : `What moves our own ${percent(judgment.chance)}`, help("factors")), outlook(slip[at], judgment),
+      reply.judged.map((judgment, at) => h("section", { class: "card" }, slip.length > 1 && h("h3", {}, judgment.label),
+        late === 0 && result?.legs[at] && [sources(result.legs[at]), startNote(result.legs[at])],
+        slip.length === 1 && h("h3", {}, `What moves our own ${percent(judgment.chance)}`, help("factors")), outlook(slip[at], judgment),
         slip.length > 1 ? h("details", { "data-id": `reasons ${JSON.stringify(slip[at])}` }, h("summary", {}, `What moves our own ${percent(judgment.chance)}`), reasons(judgment.factors)) : reasons(judgment.factors),
         STATS[slip[at].market] && !STATS[slip[at].market].yesNo && otherLines(slip[at], at),
         h("details", { "data-id": `why ${JSON.stringify(slip[at])}` }, h("summary", {}, "Every factor"), factorList(judgment.factors)))),
       late === 0 && rating && h("section", { class: "card" }, h("h3", {}, "What you could win"), stakes(answer(result).price, rating),
         slip.length === 1 && button("tonal", "I placed this", () => writeDown([{ ...slip[0], label: reply.judged[0].label, book, price: answer(result).price, stake: settings.stake || 10 }], status.books), "check")),
-      late === 0 && rating?.recommended && h("details", { "data-id": "score" }, h("summary", {}, "How the score was made"), parts(rating)));
+      late === 0 && rating?.recommended && h("details", { "data-id": "score" }, h("summary", {}, "How the score was made"), parts(rating)),
+      late === 0 && slip.length === 1 && result?.legs[0] && moreNumbers(result.legs[0]));
   }
 
   if (!players.some((player) => player.player_id === form.player_id)) form.player_id = null;

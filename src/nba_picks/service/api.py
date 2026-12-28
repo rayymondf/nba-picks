@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager, contextmanager
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from ipaddress import ip_address
 from math import prod
 from pathlib import Path
@@ -40,7 +40,7 @@ from nba_picks.storage import database
 from nba_picks.tracking import diary
 from nba_picks.tracking.forecasts import morning
 from nba_picks.tracking.log import place
-from nba_picks.tracking.record import every_pick, report, rules_on_trial
+from nba_picks.tracking.record import every_day, every_pick, report, rules_on_trial
 from nba_picks.tracking.trust import learn
 
 # Windows can report .js files as plain text, which browsers refuse to run.
@@ -471,7 +471,10 @@ def create_app(
                     shown.append(None)
                     continue
                 pick = rate_own(snapshot.forecast, snapshot.board, bet, book, price)
-                shown.append(show(pick, now, snapshot.made_at) if known else None)
+                two = book in snapshot.board.offers.get(other_side(bet), {})
+                shown.append(
+                    show(pick, now, snapshot.made_at) | {"both_sides": two} if known else None
+                )
                 legs.append(pick.leg)
             parlay, problem = None, None
             if len(bets) > 1 and len(legs) == len(bets):
@@ -510,11 +513,17 @@ def create_app(
         with history() as connection:
             return {name: asdict(entry) for name, entry in rules_on_trial(connection).items()}
 
-    @app.get("/api/night")
-    def picks_of(day: str | None = None) -> dict[str, Any]:
-        """Every pick of one night, each with its result."""
+    @app.get("/api/days")
+    def days() -> list[dict[str, Any]]:
+        """What the picks of each day came to."""
         with history() as connection:
-            return every_pick(connection, day)
+            return every_day(connection)
+
+    @app.get("/api/day")
+    def picks_of(day: date) -> list[dict[str, Any]]:
+        """Every pick of one day, each with its result."""
+        with history() as connection:
+            return every_pick(connection, day.isoformat())
 
     @app.get("/api/diary")
     def placed_bets() -> dict[str, Any]:

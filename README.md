@@ -84,6 +84,10 @@ Scores can be up to two minutes old. Live predictions are for following a game, 
 
 ### Results
 
+**Every day** is a calendar with one square for each day. Green days made money and red days lost it, counted as if $10 was on every pick.
+Point at a square for its picks, wins, losses, money and chances. Press it to list every pick of that day below, and press it again to hide them.
+Choose a year or a month beside it to jump there and to see its totals. Only picks saved before the games are in it.
+
 Minutes after a game ends the app compares every forecast it made with the result: how often it was right,
 how far off it was, and whether we or the sportsbooks were closer. Good and bad nights are both
 shown. Overs and unders are counted apart, and so are picks made before and after the starting fives are known.
