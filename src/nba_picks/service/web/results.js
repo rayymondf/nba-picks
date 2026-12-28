@@ -23,7 +23,7 @@ const BROKEN = {
   "40% chance": "Wins less than 40% of the time",
   "70% chance": "Wins more than 70% of the time, which was mostly a trap",
   "Two other sportsbooks": "Only one other price source",
-  "Within 12 points": "More than 12 points from the others' chance",
+  "Within 12 points": "Our forecast is more than 12 points from the other sources",
   "Same view of the game": "We see the whole game very differently",
   "15 minutes": "Under 15 minutes expected",
   "15 games": "Under 15 games this season",
@@ -35,9 +35,9 @@ const range = (value, error) => (value === null ? "Not yet" : `${signed(value)}%
 
 function against(accuracy) {
   if (accuracy.gain === null) return "There were no sportsbook prices to compare with.";
-  if (!accuracy.gain_error) return `${accuracy.gain > 0 ? "Our" : "The sportsbooks'"} chances have been closer so far, but this is too few games to judge.`;
+  if (!accuracy.gain_error) return `${accuracy.gain > 0 ? "Our forecasts" : "The sportsbooks' chances"} have been closer so far, but this is too few games to judge.`;
   if (Math.abs(accuracy.gain) < 2 * accuracy.gain_error) return "Too close to call against the sportsbooks so far.";
-  return accuracy.gain > 0 ? "Our chances have been closer to what happened than the sportsbooks'." : "The sportsbooks' chances have been closer to what happened than ours.";
+  return accuracy.gain > 0 ? "Our forecasts have been closer to what happened than the sportsbooks' chances." : "The sportsbooks' chances have been closer to what happened than our forecasts.";
 }
 
 function surprise({ market, expected, line, actual }) {
@@ -50,7 +50,7 @@ function night(day, accuracy) {
   const expected = accuracy.expected_right / accuracy.lines;
   const share = accuracy.right / accuracy.lines;
   return [h("p", { class: "figure" }, h("strong", {}, `${accuracy.right} of ${accuracy.lines}`), h("span", {}, "players' lines ended on the side we thought more likely")),
-    h("p", { class: "quiet" }, `That is ${percent(share)}. Our chances said to expect ${percent(expected)}. Our forecast was off by ${accuracy.miss.toFixed(1)} on average, and the sportsbooks' line by ${accuracy.line_miss.toFixed(1)}.`)];
+    h("p", { class: "quiet" }, `That is ${percent(share)}. Our forecast said to expect ${percent(expected)}. Our forecast was off by ${accuracy.miss.toFixed(1)} on average, and the sportsbooks' line by ${accuracy.line_miss.toFixed(1)}.`)];
 }
 
 function forecasts(results) {
@@ -85,15 +85,15 @@ function charts(results) {
       columns(days.map(([day, each]) => ({ value: each.right / each.lines, on: each.right >= each.expected_right, label: days.length < 9 ? shortDay(day) : "",
         text: `${shortDay(day)}: ${each.right} of ${each.lines} right, ${percent(each.expected_right / each.lines)} expected` })),
       { most: 0.8, line: 0.5, lineText: "coin toss", name: "Share of lines we had right each night", rest: "Point at a bar for its numbers." }),
-      "Blue nights did at least as well as our chances said."),
+      "Blue nights did at least as well as our forecast said."),
     chartCard("Are the chances honest?", "honest", "What we said would happen, against how often it did.", calibration(results.bands),
       "On the line means the chances were honest. A bigger dot is more forecasts."),
     chartCard("By stat", "", "How often the side we thought more likely was right.",
       h("ul", { class: "meters" }, Object.entries(results.markets).map(([market, each]) =>
         meter([dot(STATS[market].color), STATS[market].name], each.right / each.lines, `${percent(each.right / each.lines)} of ${each.lines}`, STATS[market].color, each.expected_right / each.lines))),
-      "The mark on each bar is what our chances said to expect."),
+      "The mark on each bar is what our forecast said to expect."),
     chartCard("When we disagree with the sportsbooks", "trust",
-      `The truth has been about ${percent(results.trust.all.share)} of the way from their chance to ours. Our picks go 20% of the way.`,
+      `The truth has been about ${percent(results.trust.all.share)} of the way from their chance to our forecast. Our picks go 20% of the way.`,
       h("ul", { class: "meters" }, Object.entries(results.trust).filter(([market]) => market !== "all").map(([market, each]) =>
         meter([dot(STATS[market].color), STATS[market].name], each.share, `${percent(each.share)} \u00b1 ${percent(each.error)}`, STATS[market].color, results.trust.all.share))),
       "The mark is all stats together. It moves slowly, so that one lucky night cannot change much."),

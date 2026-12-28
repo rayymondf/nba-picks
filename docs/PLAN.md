@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 5:12 PM.
+Last updated: Monday, December 28, 2026, 5:42 PM.
 
 ## Where we are
 
@@ -18,8 +18,8 @@ Last updated: Monday, December 28, 2026, 5:12 PM.
 | 2. Model | Model 9. Beats simple averages by 3% to 6%. Its player chances are within about 1 point of reality |
 | 3. Rating | Rules version 11: other sportsbooks, betting exchanges and our own chance choose together. Picks on points, rebounds and assists only |
 | 4. Paper trading | Night 1 of 14 was with model 6. The count starts again tonight with rules 11, because they make other picks. **No proof yet that picks make money** |
-| 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.38 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| 5. Screens | Reviewed and tidied on December 28. Four screens: Today, Games, My bet, Results. Raymond is trying them |
+| Running it | Version 2.39 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 191 past games rules 9 returned about +4% ± 1.2 on 9,000 bets, before our own 20% is added. That is promising but fragile: +1.0% in the
@@ -45,18 +45,17 @@ live, side by side. Three nights are too few to prove a profit.
 
 ## A stronger foundation first
 
-Raymond asked on December 28 at 4:57 PM to stop adding features and to review the whole app. **Until this is settled, no new
-features and no new rules.** The evidence is in `EXPERIMENTS.md` under "Is every number in the app right and clear?". Proposed,
-in this order, each step only after the one before is checked on phone and computer:
+Raymond asked on December 28 at 4:57 PM to stop adding features and to review the whole app. He chose "Charts first, then tidy
+everything" at 5:27 PM. **No new features and no new rules until the review on December 31.** The evidence is in `EXPERIMENTS.md` under "Is every number in the app right and clear?". The steps, all in version 2.39:
 
 | Step | What changes | Why | State |
 | --- | --- | --- | --- |
-| 1 | **One way to explain a bet**, on Today and My bet: verdict, prices of everybody else as a chart, his games and other lines, our forecast, then the rest folded | The reason for a pick was not shown, and the charts had moved out of sight | Draft on the branch `clearer`, waits for Raymond |
-| 2 | **One chance and one rounding everywhere**, one decimal where it decides | 11,071 bets showed two different break-even numbers | With step 1 |
-| 3 | **Picks first on Today.** The filters fold away, and several picks on one player become one card | The first pick started below the first screen, at 870 of 835 pixels | After step 1 |
-| 4 | **Results in two parts**: "Our picks" and "Our forecasts". Tables that only say "waiting" stay hidden | 5,271 pixels and 11 question marks on one page | After step 1 |
-| 5 | **Model moves into Settings**, so four screens remain: Today, Games, My bet, Results | It is about the machine, not about a bet | After step 1 |
-| 6 | Bets where a harder line shows a higher chance, or a chance above what others charge, get checked and repaired | 15 of 16,433 lines, and 7 bets | Test first |
+| 1 | **One way to explain a bet**, on Today and My bet: verdict, prices of everybody else as a chart, his games and other lines, our forecast, then the rest folded | The reason for a pick was not shown, and the charts had moved out of sight | Done |
+| 2 | **One chance and one rounding everywhere**, one decimal where it decides | 11,071 bets showed two different break-even numbers | Done. Words too: "our forecast" never saw a price, "our chance" is the forecast and the other sources together |
+| 3 | **Picks first on Today.** The filters fold away, and several picks on one player become one card | The first pick started below the first screen, at 870 of 835 pixels | Done |
+| 4 | **Results in two parts**: "Our picks" and "Our forecasts". Tables that only say "waiting" stay hidden | 5,271 pixels and 11 question marks on one page | Done |
+| 5 | **Model moves into Settings**, so four screens remain: Today, Games, My bet, Results | It is about the machine, not about a bet | Done |
+| 6 | Bets where a harder line shows a higher chance, or a chance above what others charge, get checked and repaired | 15 of 16,433 lines, and 7 bets | The first is repaired: Polymarket no longer decides alone. The second was tested and waits for the review, because it changes a rule |
 
 ## What needs work
 
@@ -127,6 +126,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 5:42 PM | New, 2.39 | **One explanation of a bet, charts first**, chosen by Raymond: the answer, a chart with what each source thinks, his games and other lines, our forecast, then the rest folded. The same on My bet. Several picks on one player share a card, the filters fold away, Results has two parts, and Model is under Settings. Polymarket no longer decides a chance alone, which changed 222 bets and no pick |
 | 5:12 PM | **Review of the whole app** | Asked by Raymond, who found the explanation of a bet worse than before. He was right: 70% more words than this morning and the charts 590 pixels further down. All 27,880 bets of tonight were checked by program, every screen was read with real prices, and a draft was built, not installed. The plan is under "A stronger foundation first" |
 | 4:56 PM | New, 2.38 | **Results has a calendar of days**, as approved by Raymond: picks, wins, losses, money and chances of each day, totals of any month or year, and the picks of the day you press. The charts stand in equal pairs. **My bet now explains a bet like Today does**: the ring, the four main numbers, where the chance comes from, how to find it in the app, and how to take the risk out. Raymond saw that these were missing |
 | 4:40 PM | Changed, 2.37, **rules 11** | Raymond asked that every pick of today reflects the current algorithm. The 55 picks saved since 1:30 PM were partly made before the repair of the leftover prices. So the record starts again now, three hours before the first game, and all picks are saved anew. 20 picks were left at 4:41 PM. The earlier ones stay in the database, apart |

@@ -31,7 +31,7 @@ To use it on your phone, open Settings in the app and scan the code there with y
 camera. Both must be on the same Wi-Fi. If Windows asks whether to allow access, allow it on
 private networks only.
 
-## The five screens
+## The screens
 
 | Screen | What it is for |
 | --- | --- |
@@ -39,16 +39,17 @@ private networks only.
 | **Games** | Every game and player, with our expected stats |
 | **My bet** | Build your own bet or parlay and see it rated at each of your sportsbooks |
 | **Results** | How our forecasts and picks compare with what really happened, and every pick with won or lost |
-| **Model** | How fresh everything is, what runs next, and how the search for better settings went |
+| **Model**, under Settings | How fresh everything is, what runs next, and how the search for better settings went |
 
 ### Today
 
 1. Pick a sportsbook at the top. Half of the good prices are gone after about 20 minutes. In Settings you can let the app show a message when
    there is a new pick, as long as its page is open on this computer.
 2. Read the cards from the top down, best first. Only bets that pass every rule are shown.
-3. Move the sliders for the least return or chance you accept, or filter by bet type.
-4. Open a card for the reasons, the last ten games, the score and any broken rules.
-5. Drag the line slider to see our chance at any other line.
+3. Open "Filters and sorting" to ask for a higher return or chance, or for one kind of bet.
+4. Open a card. First comes the answer: what the price needs and what we give the bet. Then a chart with what each sportsbook and exchange
+   thinks, his last games, a slider for any other line, and what our forecast looked at. Stake, score and smaller facts are folded below.
+5. Several picks on one player share a card, because they mostly win or lose together. Choose one of them.
 
 Picks start 6 hours before a game, because bets chosen earlier did not pay on past prices. If no bet passes, the app says so. The switch "Only our picks" shows the others when you turn it off, each with
 the rules it breaks. A day without a pick is a normal day. Do not force one.
@@ -60,11 +61,10 @@ page finds the best line to use it on.
 
 ### My bet
 
-Search for a player, choose the stat and the line, and press Add. The answer comes first: a good
-bet, close, or skip it, and at which app. Below it are your apps with their prices, the best
+Search for a player, choose the stat and the line, and press Add. The answer comes first: a pick or
+not, why, and at which app. Below it are your apps with their prices, the best
 first. The prices are filled in for you. Type over one only if your app shows something else, or
-for bet365, which has no free feed. Then come the reasons for and against, recent games and other
-lines, and what you could win.
+for bet365, which has no free feed. Then the bet is explained in the same way as on Today.
 
 Add more bets to make a parlay. For a parlay from one game, always type the price of the whole
 parlay. Bets on a game that has started are not rated, because our chances are for a whole game.
@@ -84,11 +84,11 @@ Scores can be up to two minutes old. Live predictions are for following a game, 
 
 ### Results
 
-**Every day** is a calendar with one square for each day. Green days made money and red days lost it, counted as if $10 was on every pick.
+**Our picks** starts with a calendar with one square for each day. Green days made money and red days lost it, counted as if $10 was on every pick.
 Point at a square for its picks, wins, losses, money and chances. Press it to list every pick of that day below, and press it again to hide them.
 Choose a year or a month beside it to jump there and to see its totals. Only picks saved before the games are in it.
 
-Minutes after a game ends the app compares every forecast it made with the result: how often it was right,
+**Our forecasts** is the second part. Minutes after a game ends the app compares every forecast it made with the result: how often it was right,
 how far off it was, and whether we or the sportsbooks were closer. Good and bad nights are both
 shown. Overs and unders are counted apart, and so are picks made before and after the starting fives are known.
 The record of recommended picks says "too early" until they cover 300 players on 14 nights.
@@ -100,11 +100,11 @@ The small "?" beside a term explains it. Point at it, or tap it on a phone.
 
 | On the card | Meaning |
 | --- | --- |
-| Chance | How often the bet should win: what the other sportsbooks and betting exchanges think, moved 20% towards our own number |
+| Chance | How often the bet should win: what the other sportsbooks and betting exchanges think, moved 20% towards our forecast |
 | Needs to win | How often it must win for the price to break even |
 | Realistic return | Average profit per dollar at that chance |
 | Score and grade | 0 to 100. A is 70 or more, B is 55, C is 35 |
-| Our own numbers | What we think from basketball only, without seeing a price |
+| Our forecast | What we think from basketball only, without seeing a price |
 | Stake | A quarter of the Kelly formula, at most 1% of your bankroll |
 | Price age | How old the price is. Always check it in your app before betting |
 

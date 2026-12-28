@@ -179,7 +179,7 @@ def _problems(market: Market, judgment: Judgment, offer: Offer) -> list[str]:
             )
         if abs(judgment.chance / (1 - judgment.push) - offer.others_chance) > MAX_MARKET_GAP:
             broken.append(
-                "we disagree with the others. Our own chance is more than "
+                "we disagree with the others. Our forecast is more than "
                 f"{100 * MAX_MARKET_GAP:.0f} points away from theirs, and that usually means that "
                 "somebody missed news"
             )

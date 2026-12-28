@@ -13,7 +13,7 @@ const SCREENS = {
   games: { name: "Games", icon: "sports_basketball", draw: gamesScreen, live: true },
   build: { name: "My bet", icon: "stylus_note", draw: buildScreen, live: true },
   results: { name: "Results", icon: "leaderboard", draw: resultsScreen },
-  model: { name: "Model", icon: "neurology", draw: modelScreen },
+  model: { name: "Model", draw: modelScreen, under: "settings" }, // opened from Settings and from the time of the prices
   both: { name: "Both sides", draw: bothScreen, live: true, under: "picks" }, // opened from Today
   placed: { name: "Bets I placed", draw: placedScreen, under: "build" }, // opened from My bet
 };
@@ -105,8 +105,11 @@ function openSettings() {
       h("input", { type: "number", min: "0", inputmode: "decimal", value: settings.bankroll, onchange: (event) => { saveSettings({ bankroll: event.target.value }); draw(true); } })),
     h("p", { class: "quiet" }, "Used only to turn stake limits into dollars. It stays in this browser."),
     phone,
+    h("h3", {}, "How the app learns"),
+    h("p", { class: "quiet" }, "How fresh the stats, prices and injuries are, what runs next, and which versions of the model were tested."),
+    h("a", { class: "button tonal", href: "#model", onclick: () => document.getElementById("dialog").close() }, "Look at the model"),
     h("h3", {}, "Who guarded whom"),
-    h("p", { class: "quiet" }, `Whether our numbers use which defender guarded which player. It is ${status.who_guarded_whom ? "on" : "off"}. To change it, set MATCHUPS=true or MATCHUPS=false in the .env file, then start the app again.`),
+    h("p", { class: "quiet" }, `Whether our forecast uses which defender guarded which player. It is ${status.who_guarded_whom ? "on" : "off"}. To change it, set MATCHUPS=true or MATCHUPS=false in the .env file, then start the app again.`),
     h("p", { class: "quiet" }, `Version ${status.version}`),
   ]);
 }

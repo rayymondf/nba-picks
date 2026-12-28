@@ -4,7 +4,7 @@ import { lineup, meter, ring } from "./charts.js";
 import { writeDown } from "./diary.js";
 import { explorer, loadPlayer } from "./explorer.js";
 import { help } from "./help.js";
-import { STATS, api, button, fill, h, icon, money, notice, odds, percent, saveSettings, settings, signed, slider, whyNot } from "./ui.js";
+import { STATS, api, button, capital, dot, fill, h, icon, money, notice, odds, percent, saveSettings, settings, signed, slider, statBet, whyNot } from "./ui.js";
 
 const FULL = { "Return": 70, "Chance of winning": 30 };
 
@@ -71,29 +71,29 @@ function covering(pick, books) {
 }
 
 const startNote = ({ start }) => start !== null && start !== undefined
-  && h("p", { class: "quiet start" }, icon("info"), h("span", {}, `His team has not named its starting five yet. ${likely(start)}, and that is in our numbers.`));
+  && h("p", { class: "quiet start" }, icon("info"), h("span", {}, `His team has not named its starting five yet. ${likely(start)}, and our forecast counts with that.`));
 
 function moreNumbers(pick) {
   const unit = { h2h: "Expected margin", spreads: "Expected margin", totals: "Expected total", home_total: "Expected points", away_total: "Expected points" }[pick.market] || "We expect";
   const age = pick.price_age_minutes;
   return h("details", { "data-id": "more numbers" }, h("summary", {}, "More numbers"), h("dl", { class: "facts" },
-    fact("Return at our own chance alone", `${signed(pick.rating.value)}%`),
+    fact("Return if only our forecast is right", `${signed(pick.rating.value)}%`),
     !STATS[pick.market]?.yesNo && fact(unit, pick.expected.toFixed(1)), fact("Best price anywhere", pick.best_price ? odds(pick.best_price) : "Unknown"),
     fact("Price seen", age === null ? "Typed by you" : age < 1 ? "Just now" : `${Math.round(age)} min ago`)));
 }
 
 // This price against what everybody else thinks, which is the reason for most picks.
-function compared(pick, name) {
+function compared(pick) {
   const needed = 1 / pick.price;
   const area = h("div", { class: "loading" });
   const question = new URLSearchParams({ game: pick.game_id, market: pick.market, side: pick.side, player: pick.player_id, line: pick.line, price: pick.price });
   api(`opinions/${pick.book}?${question}`).then((others) => fill(area, lineup([
-    ...others.map((each) => ({ name: each.name, chance: each.chance, note: each.line === pick.line ? odds(each.price) : `has ${each.line}`,
+    ...others.map((each) => ({ name: each.name, chance: each.chance, note: each.line === pick.line ? odds(each.price) : `line ${each.line}`,
       text: each.line === pick.line ? `${each.name} pays ${odds(each.price)}. Without its cut that means ${percent(each.chance, 1)}.`
         : `${each.name} pays ${odds(each.price)} for ${pick.side} ${each.line}. For ${pick.line} that means ${percent(each.chance, 1)}.` })),
     { name: "Our forecast", chance: pick.own_chance, text: `From basketball stats and news, without any price: ${percent(pick.own_chance, 1)}.` },
-    { name: "Our chance", chance: pick.chance, kind: "total", text: `${percent(pick.chance, 1)}. The others together count for 80%, our forecast for 20%.` }],
-  needed, `${name} needs ${percent(needed, 1)}`)))
+    { name: "Our chance", chance: pick.chance, kind: "total", text: `${percent(pick.chance, 1)}. The other sources together count for 80%, our forecast for 20%.` }],
+  needed, `This price needs ${percent(needed, 1)}`)))
     .catch((error) => fill(area, notice("bad", "warning", error.message))).finally(() => area.classList.remove("loading"));
   return area;
 }
@@ -105,22 +105,23 @@ export function verdict({ price, chance, rating }, name, one = "bets") {
   const checked = rating.realistic !== null;
   const text = h("p", {}, `At ${odds(price)} it must win ${percent(needed, 1)} of the time to break even. ${checked ? "We give it" : "Our forecast gives it"} ${percent(chance, 1)}, so about ${Math.round(100 * (1 - chance))} of 100 ${one} like this lose.`);
   return [
-    rating.recommended ? notice("good", "check", h("strong", {}, `Our pick: ${name} pays more than it is worth`), help("rules"), text)
-      : notice("plain", "warning", h("strong", {}, "Not a pick: we advise against it"), help("rules"), text, whyNot(rating)),
+    rating.recommended ? notice("good", "check", h("strong", {}, `Our pick: ${name} pays more than this ${one.slice(0, -1)} is worth`), help("rules"), text)
+      : notice("plain", "warning", h("strong", {}, `Not a pick: we advise against this ${one.slice(0, -1)}`), help("rules"), text, whyNot(rating)),
     h("dl", { class: "facts hero three" }, fact(`Price at ${name}`, odds(price)),
       fact([checked ? "Realistic return" : "Return, if we are right", help("realistic")], `${signed(rating.realistic ?? rating.value)}%`),
       rating.recommended && fact(["Score", help("score")], `${rating.score} (${rating.grade})`))];
 }
 
-export function others(pick, name) {
+export function others(pick) {
   if (!pick.player_id) return null;
-  return h("section", { class: "stack tight" }, h("h3", {}, "What everybody else thinks", help("chance")),
-    pick.others ? [h("p", { class: "quiet" }, "How likely each source thinks this bet is. Right of the line is good for you."), compared(pick, name)]
+  return h("section", { class: "stack tight" }, h("h3", {}, "What each source thinks", help("chance")),
+    pick.others ? [h("p", { class: "quiet" }, "How likely this bet is to win, by each source. A dot right of the line means that the price is good."), compared(pick)]
       : h("p", { class: "quiet" }, "Nobody else has a price close to this bet right now, so nothing confirms our forecast."));
 }
 
 export const forecast = (pick) => h("section", { class: "stack tight" }, h("h3", {}, "What our forecast looked at", help("factors")),
   h("p", { class: "quiet" }, `Our forecast alone gives this bet ${percent(pick.own_chance, 1)}. It counts for ${pick.others ? "20%" : "everything"} of our chance.`),
+  pick.rating?.realistic > 0 && pick.rating.value < 0 && h("p", {}, "On its own, our forecast says that this bet loses money. The profit depends on the other sources being right."),
   startNote(pick), factorChart(pick.factors));
 
 export const beforeYouBet = (pick, books, ...more) => h("section", { class: "stack tight" }, h("h3", {}, "Before you bet"),
@@ -129,7 +130,8 @@ export const beforeYouBet = (pick, books, ...more) => h("section", { class: "sta
   pick.rating.recommended && h("details", { "data-id": "score" }, h("summary", {}, "How the score was made"), parts(pick.rating)),
   moreNumbers(pick), ...more);
 
-export function pickDetails(pick, game, add, books) {
+/* `also` are the other picks on the same player, and `choose` opens one of them. */
+export function pickDetails(pick, game, add, books, also = [], choose) {
   const name = books.find((book) => book.key === pick.book)?.name || pick.book;
   const chart = h("div", { class: "loading" });
   if (STATS[pick.market]) {
@@ -143,7 +145,9 @@ export function pickDetails(pick, game, add, books) {
     verdict(pick, name),
     h("div", { class: "row wrap start-row" }, button("filled", "Add to my bet", () => add(pick), "add"),
       button("tonal", "I placed this", () => writeDown([{ ...pick, stake: settings.stake || 10 }], books), "check")),
-    others(pick, name),
+    also.length > 0 && h("div", { class: "stack tight" }, h("p", { class: "quiet" }, "Also picks on this player. They mostly win or lose together, so choose one."),
+      h("div", { class: "chips" }, also.map((other) => h("button", { type: "button", class: "chip", onclick: () => choose(other) }, dot(STATS[other.market].color), `${capital(statBet(other))}, ${signed(other.rating.realistic)}%`)))),
+    others(pick),
     STATS[pick.market] && [h("h3", {}, "His games, and other lines"), chart],
     forecast(pick),
     beforeYouBet(pick, books));
@@ -154,7 +158,7 @@ function factorChart(factors) {
   const found = factors.filter((factor) => Math.abs(factor.effect) >= 0.0005).sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect));
   if (!found.length) return h("p", { class: "quiet" }, "Nothing out of the ordinary tonight.");
   const largest = Math.max(0.03, Math.abs(found[0].effect));
-  const rest = "Green helps this bet, red is against it. Point at a row to read what it means.";
+  const rest = "Green helps this bet, red is against it. Point at a row, or tap it, to read what it means.";
   const readout = h("p", { class: "readout", "aria-live": "polite" }, rest);
   const row = (factor) => {
     const tell = () => { readout.textContent = `${factor.name}: ${MEANING[factor.name].toLowerCase()}.`; };

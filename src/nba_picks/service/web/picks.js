@@ -45,8 +45,16 @@ export async function picksScreen(status, games) {
   let waiting;
   let latest;
 
+  // `group` has every pick on one player, and its card shows the one that is open.
   function select(pick, card, asked = true) {
-    const details = () => pickDetails(pick, matchups.get(pick.game_id), add, status.books);
+    const { group } = card;
+    const choose = (other) => {
+      const next = drawCard(group, other);
+      card.replaceWith(next);
+      cards[cards.indexOf(card)] = next;
+      select(other, next);
+    };
+    const details = () => pickDetails(pick, matchups.get(pick.game_id), add, status.books, group.filter((other) => other !== pick), choose);
     if (wide.matches) {
       cards.forEach((other) => other.setAttribute("aria-current", String(other === card)));
       fill(pane, details());
@@ -65,13 +73,14 @@ export async function picksScreen(status, games) {
       h("span", { class: "quiet" }, `Won ${pick.recent.filter(wins).length} of last ${pick.recent.length}`));
   }
 
-  function card(pick) {
+  function drawCard(group, pick = group[0]) {
     const broken = pick.rating.broken.filter((rule) => !rule.startsWith("last night"));
     const node = h("button", { type: "button", class: "card pick", onclick: () => select(pick, node) },
       h("span", { class: "pick-top" }, h("span", { class: "tag" }, dot(STATS[pick.market]?.color), marketName(pick.market)), grade(pick.rating)),
       h("span", { class: "pick-main" },
         h("span", { class: "pick-text" }, h("span", { class: "who" }, whoOf(pick)), h("span", { class: "bet" }, betName(pick)),
           h("span", { class: "quiet" }, matchups.get(pick.game_id)),
+          group.length > 1 && h("span", { class: "quiet" }, `And ${group.length - 1} other ${group.length === 2 ? "pick" : "picks"} on him`),
           pick.found_at && h("span", { class: "quiet" }, "Found ", h("span", { "data-stamp": pick.found_at }, ago(pick.found_at)))),
         ring(pick.chance, 1 / pick.price, pick.rating.recommended)),
       lately(pick),
@@ -79,7 +88,7 @@ export async function picksScreen(status, games) {
         h("span", { class: realistic(pick) > 0 && pick.rating.recommended ? "return up" : "return" }, pick.rating.realistic === null ? "Nobody else prices this" : `${signed(realistic(pick))}% ${pick.rating.recommended ? "realistic return" : "if the chance is right"}`)),
       !pick.rating.recommended && broken.length > 0 && h("span", { class: "why-not" }, icon("warning"),
         h("span", {}, reason(broken[0]).title, broken.length > 1 && `, and ${broken.length - 1} more ${broken.length === 2 ? "reason" : "reasons"}`)));
-    node.pick = pick;
+    node.group = group;
     return node;
   }
 
@@ -130,19 +139,34 @@ export async function picksScreen(status, games) {
       && (!settings.stats.length || settings.stats.includes(kindOf(pick.market)))
       && (everything || pick.rating.recommended))
       .sort((a, b) => SORTS[settings.sort].by(b) - SORTS[settings.sort].by(a));
-    const visible = wanted.slice(0, count);
-    cards = visible.map(card);
+    // Picks on one player mostly win or lose together, so they share a card. The best comes first.
+    const players = new Map();
+    for (const pick of wanted) {
+      const player = everything || everyLine || !pick.player_id ? pick : pick.player_id;
+      players.set(player, [...(players.get(player) || []), pick]);
+    }
+    const groups = [...players.values()];
+    const visible = groups.slice(0, count);
+    cards = visible.map((group) => drawCard(group));
     clearTimeout(waiting);
-    waiting = setTimeout(() => showParlays(visible), 200); // once a slider stops moving
-    fill(heading, h("h2", {}, `${wanted.length.toLocaleString("en-CA")} ${everything ? "bet" : "pick"}${wanted.length === 1 ? "" : "s"}`),
-      h("p", { class: "quiet" }, h("span", { class: "counted" }, `${page.rated.toLocaleString("en-CA")} prices checked at ${book.name}`, help("checked")), h("span", { class: "counted" }, `${passing} ${passing === 1 ? "bet passes" : "bets pass"} every rule`, help("rules"))),
-      cards.length > 0 && h("p", { class: "quiet legend" }, "The ring is the chance of winning, and the mark on it is what the price needs to break even. ", everything ? "A blue ring is a pick. Grey means that we advise against the bet." : "Every pick is filled past its mark."),
+    waiting = setTimeout(() => showParlays(visible.flat()), 200); // once a slider stops moving
+    const hidden = passing - wanted.length;
+    fill(heading, h("h2", {}, `${wanted.length.toLocaleString("en-CA")} ${everything ? "bet" : "pick"}${wanted.length === 1 ? "" : "s"}${groups.length < wanted.length ? ` on ${groups.length} player${groups.length === 1 ? "" : "s"}` : ""}`, help("rules")),
+      h("p", { class: "quiet" }, h("span", { class: "counted" }, `Out of ${page.rated.toLocaleString("en-CA")} prices at ${book.name}`, help("checked")),
+        !everything && hidden > 0 && h("span", { class: "counted" }, `Your filters hide ${hidden} more`), everything && h("span", { class: "counted" }, `${passing} of them ${passing === 1 ? "is a pick" : "are picks"}`)),
+      cards.length > 0 && h("p", { class: "quiet legend" }, "The ring is our chance that the bet wins. The mark on it is how often it must win to break even at this price. ", everything ? "A blue ring is a pick. Grey means that we advise against the bet." : "Every pick is filled past its mark."),
       cards.length > 0 && everything && notice("plain", "info", h("strong", {}, "Most of these are not picks"),
         h("p", {}, "Look at the reason on each card first. A likely bet with a high return is rare, and often a price that is old or wrong: on 191 past games, bets above 70% that promised 10% or more won 65 times in 100 instead of 77.")));
     fill(list, cards.length ? cards : nothing());
-    fill(more, wanted.length > count && button("tonal", `Show ${Math.min(AT_ONCE, wanted.length - count)} more`, () => show(count + AT_ONCE)));
-    const open = cards.find((each) => keyOf(each.pick) === settings.open) || cards[0];
-    if (open) select(open.pick, open, false);
+    fill(more, groups.length > count && button("tonal", `Show ${Math.min(AT_ONCE, groups.length - count)} more`, () => show(count + AT_ONCE)));
+    const asked = visible.flat().find((pick) => keyOf(pick) === settings.open);
+    const at = asked ? visible.findIndex((group) => group.includes(asked)) : 0;
+    if (asked && asked !== visible[at][0]) {
+      const next = drawCard(visible[at], asked);
+      cards[at].replaceWith(next);
+      cards[at] = next;
+    }
+    if (cards.length) select(asked || visible[0][0], cards[at], false);
     else fill(pane, h("p", { class: "quiet" }, "Choose a bet to see why it is rated the way it is."));
   }
   const only = h("div", { class: "stack tight" });

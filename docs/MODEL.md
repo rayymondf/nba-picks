@@ -124,7 +124,7 @@ the price, so each bet is rated again at each sportsbook's own price.
 ## Rating rules
 
 Rules 11, used by `src/nba_picks/rating`. Raymond chose on December 28, 2026, that prices of other sportsbooks may help to
-choose picks. Our own chance still never sees a price.
+choose picks. Our forecast still never sees a price.
 
 1. **Judge.** The model gives its own chance without seeing any price.
 2. **Ask the others.** Every other sportsbook with a line up to 2 away gives its chance, without its margin. A
@@ -146,7 +146,7 @@ choose picks. Our own chance still never sees a price.
 | Price | Under 5 minutes old |
 | Chance of winning | 40% to 70%, parlays at least 25%. A good price on a more likely bet was mostly a trap |
 | Player | Not questionable, doubtful or out; 15+ games; 15+ projected minutes; not the first game after 17 or more days out |
-| Missed news | Our own chance is within 12 percentage points of the others |
+| Missed news | Our forecast is within 12 percentage points of the other sources |
 | Different game | Within 20 percentage points of the market on who wins the game, or held until the lineups are known |
 | Price mistake | Pays at most 25% more than the other sportsbooks think fair. Not for prices you type, which may be a boost |
 | Fresh stats | Last night's games are included |

@@ -57,8 +57,8 @@ export function explorer(data, start, changed = () => {}) {
       const hits = data.games.filter((game) => wins(game[key])).length;
       title.textContent = capital(statBet(now));
       big.textContent = percent(chance);
-      fair.textContent = `Fair price: ${odds(1 / Math.min(0.99, Math.max(0.01, chance)))}`;
-      outcomes.update((bar) => wins(bar.at), undefined, undefined, `We expect ${data.expected[key].toFixed(1)}. Colored bars win the bet.`);
+      fair.textContent = `Breaks even at ${odds(1 / Math.min(0.99, Math.max(0.01, chance)))}`;
+      outcomes.update((bar) => wins(bar.at), undefined, undefined, `Our forecast expects ${data.expected[key].toFixed(1)}. Colored bars win the bet.`);
       past.update((bar) => wins(bar.value), now.line, yesNo ? "" : now.line, `Would have won ${hits} of the last ${data.games.length} games.`);
       changed({ ...now, chance });
     }
@@ -67,7 +67,7 @@ export function explorer(data, start, changed = () => {}) {
       Object.entries(STATS).map(([market, stat]) => h("option", { value: market, selected: market === now.market }, stat.name)));
     fill(node,
       h("div", { class: "explorer-pick" }, stats, segments("Side", [{ key: "over", name: yesNo ? "Yes" : "Over" }, { key: "under", name: yesNo ? "No" : "Under" }], now.side, (side) => { now.side = side; paint(); })),
-      h("div", { class: "explorer-head" }, h("div", {}, title, fair), h("div", { class: "big" }, big, h("span", { class: "quiet" }, together && now.market === start.market ? "chance" : "by our forecast"))),
+      h("div", { class: "explorer-head" }, h("div", {}, title, fair), h("div", { class: "big" }, big, h("span", { class: "quiet" }, together && now.market === start.market ? "our chance" : "by our forecast"))),
       data.games.length > 0 && [h("h4", {}, `Last ${data.games.length} games`), past],
       !yesNo && line,
       !yesNo && offered.lines.length > 0 && h("div", { class: "row start wrap" }, h("span", { class: "quiet" }, "Lines at sportsbooks"),

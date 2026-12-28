@@ -650,7 +650,7 @@ gets harder. **What was wrong or unclear:**
 
 - What a price needs was rounded down in one place and up in another, so 11,071 bets showed two numbers, such as 71% and 72.
 - 15 of 16,433 neighbouring lines show a higher chance for the harder line, by 9.8 points at most. The cause: Polymarket, which has
-  no say because it added nothing on past games, still decided alone where nobody else had a price (222 bets). In the draft it no
+  no say because it added nothing on past games, still decided alone where nobody else had a price (222 bets). Since 2.39 it no
   longer does. That leaves 2 such lines, both below 1%, and changes no pick.
 - For 8 of 29 picks the facts shown under "What moves our own number" were against the bet. The real reason was not on the
   screen: 28 of the 29 are picks because the sportsbook pays more than the other prices say it should.
@@ -671,7 +671,7 @@ not be far above it. On 590,754 past bets with a return of -6% or more:
 So a chance more than 3 points above what the others ask is not to be trusted. Leaving such bets out moves the return of the
 picks from +5.7% ± 1.8 to +6.3% ± 1.9, which is far too little to prove anything. The rules stay as they are until the review.
 
-**One chance for the line slider.** The slider showed our forecast alone, so a bet had two chances. Now it could move both
+**One chance for the line slider.** The slider showed our forecast alone, so a bet had two chances. Since 2.39 it moves both
 together: what the others add at the bet's own line is added at the next lines too. Against the chances of lines that
 really have prices:
 

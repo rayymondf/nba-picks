@@ -142,7 +142,7 @@ export async function buildScreen(status, games) {
     const rating = result && ratingOf(result);
     if (!rating) {
       return h("article", { class: "card verdict-card" }, h("h3", {}, "Type a price to rate it"),
-        h("p", { class: "quiet" }, result?.problem ? `${capital(result.problem)}.` : `By our own numbers it wins ${percent(own)} of the time. Type what ${book ? names[book] : "your app"} pays below to see if that is worth it.`),
+        h("p", { class: "quiet" }, result?.problem ? `${capital(result.problem)}.` : `By our forecast it wins ${percent(own)} of the time. Type what ${book ? names[book] : "your app"} pays below to see if that is worth it.`),
         !result?.problem && slip.length === 1 && STATS[slip[0].market] && h("p", { class: "quiet" }, "None of these apps has this exact line in our prices. Below you see the lines they do have."));
     }
     const { price } = answer(result);
@@ -174,10 +174,10 @@ export async function buildScreen(status, games) {
   }
 
   // Everything behind one bet, in the same order as on Today. `rated` is missing without a price.
-  function explained(leg, at, judgment, rated, name) {
+  function explained(leg, at, judgment, rated) {
     const pick = rated || { ...leg, ...judgment, own_chance: judgment.chance, others: 0 };
     return [
-      rated && others(rated, name),
+      rated && others(rated),
       STATS[leg.market] ? [h("h3", {}, "His games, and other lines"), otherLines(leg, at, rated)]
         : h("p", { class: "quiet" }, expectation(leg, judgment)),
       forecast(pick),
@@ -193,7 +193,7 @@ export async function buildScreen(status, games) {
     const share = (each) => percent(each, each < 0.1 ? 1 : 0);
     const apart = judged.reduce((total, leg) => total * leg.chance, 1);
     return h("div", { class: "together" },
-      h("p", {}, h("strong", {}, share(chance)), " chance that all of them win, by our own numbers. ",
+      h("p", {}, h("strong", {}, share(chance)), " chance that all of them win, by our forecast. ",
         `At that chance the price has to pay more than ${odds(1 / chance)}.`),
       h("p", { class: "quiet" }, `Results in one game affect each other. If they didn't, the chance would be ${share(apart)}.`),
       h("p", { class: "quiet" }, "Sportsbooks keep more of a parlay on one game: about 19% of two bets when we checked 323 prices, against about 12% when the bets are on different games."));
@@ -256,10 +256,10 @@ export async function buildScreen(status, games) {
         h("div", { class: "app-row app-head" }, h("h3", {}, "Your apps"), h("span", { class: "quiet" }, "Price", help("prices")), h("span", { class: "quiet" }, "Return", help("realistic"))),
         h("ul", {}, order.map((each) => appRow(each, book, reply.same_game)))),
       h("details", { "data-id": "apps", open: !books.length }, h("summary", {}, "Choose which apps to compare"), apps),
-      late === 0 && (slip.length === 1 ? reply.judged.map((judgment) => h("section", { class: "card stack" }, explained(slip[0], 0, judgment, result?.legs[0], names[book]),
+      late === 0 && (slip.length === 1 ? reply.judged.map((judgment) => h("section", { class: "card stack" }, explained(slip[0], 0, judgment, result?.legs[0]),
         result?.legs[0] && beforeYouBet(result.legs[0], status.books),
         rating && button("tonal", "I placed this", () => writeDown([{ ...slip[0], label: judgment.label, book, price: answer(result).price, stake: settings.stake || 10 }], status.books), "check")))
-        : [reply.judged.map((judgment, at) => h("section", { class: "card" }, folded(`leg ${JSON.stringify(slip[at])}`, judgment.label, () => explained(slip[at], at, judgment, result?.legs[at], names[book])))),
+        : [reply.judged.map((judgment, at) => h("section", { class: "card" }, folded(`leg ${JSON.stringify(slip[at])}`, judgment.label, () => explained(slip[at], at, judgment, result?.legs[at])))),
           rating && h("section", { class: "card" }, h("h3", {}, "What you could win"), stakes(answer(result).price, rating),
             rating.recommended && h("details", { "data-id": "score" }, h("summary", {}, "How the score was made"), parts(rating)))]));
   }

@@ -88,7 +88,7 @@ export function lineup(rows, needed, needs) {
   const all = [needed, ...rows.map((row) => row.chance)];
   const low = Math.max(0, Math.min(...all) - 0.02), high = Math.min(1, Math.max(...all) + 0.02);
   const at = (chance) => percent((chance - low) / (high - low), 1);
-  const rest = "Point at a row for its price.";
+  const rest = "Point at a row, or tap it, for its price.";
   const readout = h("p", { class: "readout", "aria-live": "polite" }, rest);
   return h("figure", { class: "chart lineup", style: { "--needs": at(needed) }, onpointerleave: () => { readout.textContent = rest; } },
     h("div", { class: "lineup-row needs" }, h("span", {}), h("span", { class: "lane" }, h("em", { class: needed - low > (high - low) / 2 ? "left" : "" }, needs)), h("b", {})),

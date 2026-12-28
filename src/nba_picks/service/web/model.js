@@ -67,5 +67,5 @@ export async function modelScreen() {
       h("p", { class: "quiet" }, "Right of the centre line means fewer mistakes on games the version had not seen. The bar shows how far luck could move it, so only a version whose whole bar is clearly to the right goes on to a second test, on other games."),
       tested(training), training.others.map((each) => tested(each, 3))),
     notice("plain", "info", "Training never looks at sportsbook prices. It learns only from games."));
-  return { title: "Model", subtitle: "What it knows, and how it is getting better", content };
+  return { title: "Model", subtitle: "How fresh its data is, and how it learns", content };
 }
