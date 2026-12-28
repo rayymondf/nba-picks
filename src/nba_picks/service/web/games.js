@@ -60,7 +60,7 @@ function numbers(game) {
   const played = (player) => !over || Object.keys(player.now).length > 0;
   return [h("p", { class: "quiet" }, over ? "The final number, and in brackets what we expected before the game." : `After ${AFTER[game.quarters_read]}: the number so far, and the final number we expect. The pale part of each bar is still to come.`),
     teams(game, (home) => people(game, home, end, now,
-      (player) => (over ? [played(player) ? now(player) : "Did not play", h("span", { class: "quiet" }, ` (${player.expected[key].toFixed(1)})`)] : [h("span", { class: "quiet" }, `${now(player)} so far, about `), end(player).toFixed(1)]), color))];
+      (player) => (over ? [played(player) ? now(player) : "Did not play", h("span", { class: "quiet" }, ` (${player.expected[key].toFixed(1)})`)] : [h("span", { class: "quiet" }, `${now(player)} of `), end(player).toFixed(1)]), color))];
 }
 
 function people(game, home, value, solid, text, color) {
