@@ -153,6 +153,12 @@ To check the whole app after a change, `uv run --group crawl python tests/crawl.
 everything on every screen at three sizes, in the Chrome or Edge you already have. It uses made-up
 games, so your picks are not touched. Add `--pictures crawl` to also save a picture of each screen.
 
+## History
+
+Every version of the code is kept with Git in the hidden `.git` folder. In PowerShell, in the app's
+folder, `git log --oneline` lists the versions and `git show` shows what the newest one changed.
+Your key, `data/` and `updates/` are never part of it. It is not a backup until it is also on GitHub.
+
 ## What it will not do
 
 It never places a bet, never logs in to a sportsbook and never sends your data anywhere. It does
