@@ -3,13 +3,16 @@ import { add } from "./build.js";
 import { ring } from "./charts.js";
 import { pickDetails } from "./details.js";
 import { help } from "./help.js";
-import { KINDS, STATS, api, button, capital, chips, dayName, dot, fill, grade, h, icon, kindOf, marketName, matchup, notice, odds, openDialog, percent, saveSettings, segments, settings, signed, slider, statBet, toggle } from "./ui.js";
+import { KINDS, STATS, api, button, capital, chips, dayName, dot, fill, grade, h, icon, kindOf, marketName, matchup, notice, odds, openDialog, percent, saveSettings, segments, settings, signed, slider, statBet, time, toggle } from "./ui.js";
 
 const wide = matchMedia("(min-width: 1100px)");
 const roomy = matchMedia("(min-width: 840px)");
 const LOWEST = -0.1;
 let everything = false; // also bets that break a rule, until the app is opened again
-const keyOf = (pick) => [pick.game_id, pick.market, pick.player_id].join("|");
+let everyLine = false; // not only the best line of each player and stat
+const AT_ONCE = 60;
+const WITHIN = 6 * 3600 * 1000; // the rule PICK_WITHIN in rating/score.py
+const keyOf = (pick) => [pick.game_id, pick.market, pick.player_id, ...(everyLine ? [pick.side, pick.line] : [])].join("|");
 // What a bet returns at the chance that the other sportsbooks and ours give together.
 const realistic = (pick) => pick.rating.realistic ?? -1;
 const SORTS = {
@@ -29,12 +32,13 @@ export async function picksScreen(status, games) {
   const mine = free.filter((book) => settings.books.includes(book.key));
   const shown = mine.length ? mine : free;
   const book = shown.find((each) => each.key === settings.book) || shown[0];
-  const page = await api(`board/${book.key}`);
+  const page = await api(`board/${book.key}${everyLine ? "?every=true" : ""}`);
   const matchups = new Map(games.map((game) => [game.game_id, matchup(game)]));
   const pane = h("aside", { class: "pane", "aria-label": "Selected bet" });
   const list = h("div", { class: "cards" });
   const heading = h("div", { class: "row wrap" });
   const passing = page.bets.filter((pick) => pick.rating.recommended).length;
+  const soonest = Math.min(...games.map((game) => new Date(game.starts_at)).filter((start) => start > Date.now()));
   const parlays = h("section", { class: "stack" });
   let cards = [];
   let waiting;
@@ -70,7 +74,7 @@ export async function picksScreen(status, games) {
         ring(pick.chance, 1 / pick.price)),
       lately(pick),
       h("span", { class: "pick-foot" }, h("span", { class: "odds" }, odds(pick.price)),
-        h("span", { class: realistic(pick) > 0 && pick.rating.recommended ? "return up" : "return" }, pick.rating.realistic === null ? "Price can't be checked" : `${signed(realistic(pick))}% realistic return`)),
+        h("span", { class: realistic(pick) > 0 && pick.rating.recommended ? "return up" : "return" }, pick.rating.realistic === null ? "Nobody else prices this" : `${signed(realistic(pick))}% realistic return`)),
       !pick.rating.recommended && broken.length > 0 && h("span", { class: "why-not" }, icon("warning"),
         h("span", {}, capital(broken[0]), broken.length > 1 && `, and ${broken.length - 1} more`)));
     node.pick = pick;
@@ -101,6 +105,10 @@ export async function picksScreen(status, games) {
   function nothing() {
     const why = (title, text, ...more) => h("div", { class: "empty" }, h("h3", {}, title), h("p", {}, text), ...more);
     if (!page.rated) return why("No prices yet", `${book.name} usually puts player lines up on game day.`);
+    if (!everything && Number.isFinite(soonest) && soonest - Date.now() > WITHIN) {
+      return why(`Picks start at ${time(soonest - WITHIN)}`, "On past prices, bets chosen more than 6 hours before a game did not pay. So the app follows the prices, but waits with its picks.",
+        button("tonal", "Look at all bets already", () => showEverything(true)));
+    }
     if (passing || everything) return why("Nothing matches these settings", "Move the sliders left, or choose more kinds of bet.");
     return why("No picks right now", status.stats_days_behind
       ? "The app waits for last night's stats, so that it doesn't judge players on old numbers. Picks come back by themselves."
@@ -108,27 +116,31 @@ export async function picksScreen(status, games) {
     button("tonal", "Show bets that break a rule", () => showEverything(true)));
   }
 
-  function show() {
+  function show(count = AT_ONCE) {
     const wanted = page.bets.filter((pick) =>
       pick.chance >= settings.minChance && (pick.rating.realistic === null ? settings.minReturn <= LOWEST : realistic(pick) >= settings.minReturn)
       && (!settings.stats.length || settings.stats.includes(kindOf(pick.market)))
       && (everything || pick.rating.recommended))
       .sort((a, b) => SORTS[settings.sort].by(b) - SORTS[settings.sort].by(a));
-    const visible = wanted.slice(0, 60);
+    const visible = wanted.slice(0, count);
     cards = visible.map(card);
     clearTimeout(waiting);
     waiting = setTimeout(() => showParlays(visible), 200); // once a slider stops moving
-    fill(heading, h("h2", {}, `${wanted.length} ${wanted.length === 1 ? "bet" : "bets"}`),
-      h("p", { class: "quiet" }, h("span", { class: "counted" }, `${page.rated.toLocaleString("en-CA")} prices checked at ${book.name}`, help("checked")), h("span", { class: "counted" }, `${passing} ${passing === 1 ? "bet passes" : "bets pass"} every rule`, help("rules"))));
+    fill(heading, h("h2", {}, `${wanted.length.toLocaleString("en-CA")} ${everything ? "bet" : "pick"}${wanted.length === 1 ? "" : "s"}`),
+      h("p", { class: "quiet" }, h("span", { class: "counted" }, `${page.rated.toLocaleString("en-CA")} prices checked at ${book.name}`, help("checked")), h("span", { class: "counted" }, `${passing} ${passing === 1 ? "bet passes" : "bets pass"} every rule`, help("rules"))),
+      cards.length > 0 && h("p", { class: "quiet legend" }, `${everyLine ? "Every line is shown." : "Each card is the best line we found for that player and stat."} The ring is the chance of winning. The mark on it shows what the price needs to break even, so a ring filled past its mark is in your favour.`));
     fill(list, cards.length ? cards : nothing());
+    fill(more, wanted.length > count && button("tonal", `Show ${Math.min(AT_ONCE, wanted.length - count)} more`, () => show(count + AT_ONCE)));
     const open = cards.find((each) => keyOf(each.pick) === settings.open) || cards[0];
     if (open) select(open.pick, open, false);
     else fill(pane, h("p", { class: "quiet" }, "Choose a bet to see why it is rated the way it is."));
   }
-  const only = h("div", {});
+  const only = h("div", { class: "stack tight" });
+  const more = h("div", { class: "row" });
   function showEverything(on) {
     everything = on;
-    fill(only, toggle("Only bets that pass every rule", !everything, (value) => showEverything(!value)));
+    fill(only, toggle("Only bets that pass every rule", !everything, (value) => showEverything(!value)),
+      toggle("Every line, not only the best for each player and stat", everyLine, (value) => { everyLine = value; dispatchEvent(new Event("redraw")); }));
     show();
   }
   const change = (key) => (value) => { saveSettings({ [key]: value }); show(); };
@@ -165,9 +177,9 @@ export async function picksScreen(status, games) {
   };
 
   showEverything(everything);
-  return { title: "Today's bets", subtitle: dayName(page.day), content: h("div", { class: "two-pane" },
+  return { title: "Today's bets", subtitle: `${dayName(page.day)}. Picks are bets that pay more than their chance of winning asks for.`, content: h("div", { class: "two-pane" },
     h("div", { class: "stack" }, filters,
       !book.ontario_price && notice("plain", "info", `${book.name}'s prices here may come from outside Ontario. Check the price in your app before you use it.`),
-      heading, list, parlays),
+      heading, list, more, parlays),
     pane) };
 }

@@ -1,6 +1,6 @@
 # The model and the rating rules
 
-Model 9 and rules 8, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
+Model 9 and rules 9, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
 
 ## In short
 
@@ -123,13 +123,13 @@ the price, so each bet is rated again at each sportsbook's own price.
 
 ## Rating rules
 
-Rules 8, used by `src/nba_picks/rating`. Raymond chose on December 28, 2026, that prices of other sportsbooks may help to
+Rules 9, used by `src/nba_picks/rating`. Raymond chose on December 28, 2026, that prices of other sportsbooks may help to
 choose picks. Our own chance still never sees a price.
 
 1. **Judge.** The model gives its own chance without seeing any price.
 2. **Ask the others.** Every other sportsbook with a line up to 2 away gives its chance, without its margin. A
    different line is moved to ours: how far apart we are at 24.5 is taken over at 25.5. The sportsbook you bet at never judges its own price.
-   **In the last six hours before a game, the betting exchanges Novig, ProphetX and Kalshi together count for 80% of this step**, if at
+   **In the last six hours before a game, when we pick, the betting exchanges Novig, ProphetX and Kalshi together count for 80% of this step**, if at
    least two of them have a price. There people bet against each other, and the results sided with them. This is for single
    stats only. For combined stats and earlier in the day every sportsbook and exchange counts the same. Polymarket does not count.
 3. **Mix.** 80% what the others say, 20% ours. This is the chance on the card.
@@ -138,6 +138,7 @@ choose picks. Our own chance still never sees a price.
 | Rule | Requirement |
 | --- | --- |
 | Realistic return | At least +2%, parlays +5% |
+| Time | The game starts within 6 hours. On past prices, bets chosen earlier lost a little, whoever judged them |
 | Kind of bet | Points, rebounds and assists. Other stats and game lines are rated and followed, not picked |
 | Others | At least two other sportsbooks with a line close by, seen at about the same time |
 | Price | Under 5 minutes old |

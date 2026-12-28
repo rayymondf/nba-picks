@@ -78,6 +78,8 @@ export function odds(price) {
 }
 export const money = (amount) =>
   amount.toLocaleString("en-CA", { style: "currency", currency: "CAD" });
+export const time = (stamp) => new Date(stamp).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" });
+
 export function clock(hour) {
   const time = new Date(2000, 0, 1, Math.floor(hour), Math.round((hour % 1) * 60));
   return time.toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" });

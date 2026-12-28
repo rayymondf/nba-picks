@@ -3,7 +3,6 @@
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
-from datetime import timedelta
 from itertools import combinations
 from math import exp, log
 from statistics import mean
@@ -12,12 +11,20 @@ from nba_picks.model.tonight import Forecast
 from nba_picks.odds.models import TEAM_TOTALS, YES_OR_NO, Market, Side
 from nba_picks.rating.board import EXCHANGES, REFERENCE, Board, compare
 from nba_picks.rating.judge import STAT_OF, Bet, Judgment, judge, prepare, stat_name
-from nba_picks.rating.score import MAX_AGE_MINUTES, MAX_LEGS, Leg, Offer, Rating, rate, rate_parlay
+from nba_picks.rating.score import (
+    MAX_AGE_MINUTES,
+    MAX_LEGS,
+    PICK_WITHIN,
+    Leg,
+    Offer,
+    Rating,
+    rate,
+    rate_parlay,
+)
 
 # How far another sportsbook's line may be from the bet and still say something about it.
 LINES_APART = 2.0
-# This long before a game, two or more betting exchanges together get this much of the say.
-EXCHANGES_LEAD = timedelta(hours=6)
+# In the hours in which we pick, two or more betting exchanges together get this much of the say.
 EXCHANGES_SAY = 0.80
 # Not for combined stats, where the exchanges were no better than the sportsbooks.
 ONE_STAT = {
@@ -99,23 +106,25 @@ def check_against_others(
                 apart = _log_odds(other.fair) - _log_odds(_without_ties(forecast, theirs))
                 near[book] = away, apart, other.age_minutes or 0
     ours = _log_odds(_without_ties(forecast, bet))
-    soon = bet.market in ONE_STAT and board.starts[bet.game_id] - board.now <= EXCHANGES_LEAD
+    start = board.starts.get(bet.game_id)
+    early = start is not None and start - board.now > PICK_WITHIN
+    by_exchanges = bet.market in ONE_STAT and not early
     checked = {}
     for book, offer in offers.items():
         latest = (offer.age_minutes or 0) + MAX_AGE_MINUTES
         known = {
             name: apart for name, (_, apart, age) in near.items() if name != book and age <= latest
         }
-        chance = 1 / (1 + exp(-ours - _together(known, soon))) if known else None
-        checked[book] = replace(offer, others=len(known), others_chance=chance)
+        chance = 1 / (1 + exp(-ours - _together(known, by_exchanges))) if known else None
+        checked[book] = replace(offer, others=len(known), others_chance=chance, early=early)
     return checked
 
 
-def _together(known: dict[str, float], soon: bool) -> float:
+def _together(known: dict[str, float], by_exchanges: bool) -> float:
     """The average of what the others think, or mostly that of the exchanges just before a game."""
     exchanges = [apart for name, apart in known.items() if name in EXCHANGES]
     books = [apart for name, apart in known.items() if name not in EXCHANGES | WITHOUT_SAY]
-    if soon and len(exchanges) >= 2:
+    if by_exchanges and len(exchanges) >= 2:
         together = mean(exchanges)
         return together + (1 - EXCHANGES_SAY) * (mean(books) - together) if books else together
     return mean([*exchanges, *books] or known.values())

@@ -15,6 +15,19 @@ const ENDINGS = {
   void: { name: "Cancelled", icon: "info" },
   waiting: { name: "Waiting", icon: "schedule" },
 };
+// The rules are saved by a short name. Here they say what was wrong with the bet.
+const BROKEN = {
+  "Last 6 hours": "Chosen more than 6 hours before the game",
+  "Realistic return": "Returns less than 2%",
+  "40% chance": "Wins less than 40% of the time",
+  "Two other sportsbooks": "Only one other price source",
+  "Within 12 points": "More than 12 points from the others' chance",
+  "Same view of the game": "We see the whole game very differently",
+  "15 minutes": "Under 15 minutes expected",
+  "15 games": "Under 15 games this season",
+  "Not his first game back": "First game back after a long absence",
+  "Not questionable": "Listed as questionable",
+};
 const ending = (pick) => pick.result || "waiting";
 const range = (value, error) => (value === null ? "Not yet" : `${signed(value)}%${error ? ` \u00b1 ${(error * 200).toFixed(1)}` : ""}`);
 
@@ -34,8 +47,8 @@ function surprise({ market, expected, line, actual }) {
 function night(day, accuracy) {
   const expected = accuracy.expected_right / accuracy.lines;
   const share = accuracy.right / accuracy.lines;
-  return [h("p", { class: "figure" }, h("strong", {}, `${accuracy.right} of ${accuracy.lines}`), h("span", {}, "lines went the way we thought")),
-    h("p", { class: "quiet" }, `That is ${percent(share)}. Our chances said to expect ${percent(expected)}. On average we missed by ${accuracy.miss.toFixed(1)}, and the sportsbooks' line by ${accuracy.line_miss.toFixed(1)}.`)];
+  return [h("p", { class: "figure" }, h("strong", {}, `${accuracy.right} of ${accuracy.lines}`), h("span", {}, "players' lines ended on the side we thought more likely")),
+    h("p", { class: "quiet" }, `That is ${percent(share)}. Our chances said to expect ${percent(expected)}. Our forecast was off by ${accuracy.miss.toFixed(1)} on average, and the sportsbooks' line by ${accuracy.line_miss.toFixed(1)}.`)];
 }
 
 function forecasts(results) {
@@ -64,10 +77,10 @@ function forecasts(results) {
       meter([dot(STATS[market].color), STATS[market].name], each.right / each.lines, `${percent(each.right / each.lines)} of ${each.lines}`, STATS[market].color, each.expected_right / each.lines))),
       h("p", { class: "quiet" }, "The mark on each bar is what our chances said to expect.")),
     h("section", { class: "card" }, h("h2", {}, "When we disagree with the sportsbooks", help("trust")),
-      h("p", {}, `So far, about ${percent(results.trust.all.share)} of our disagreement has proved right. Our picks count on 20%, which did best on past prices. This shows if that still fits.`),
+      h("p", {}, `When our chance differs from theirs, the truth has been about ${percent(results.trust.all.share)} of the way from theirs to ours. Our picks go 20% of the way, which did best on past prices. This shows if that still fits.`),
       h("ul", { class: "meters" }, Object.entries(results.trust).filter(([market]) => market !== "all").map(([market, each]) =>
         meter([dot(STATS[market].color), STATS[market].name], each.share, `${percent(each.share)} ± ${percent(each.error)}`, STATS[market].color, results.trust.all.share))),
-      h("p", { class: "quiet" }, "It starts at 39%, from 6,881 past lines, and moves slowly so that one lucky night cannot change it. The mark is the share for all stats together.")),
+      h("p", { class: "quiet" }, "The first value, 39%, came from 6,881 past lines. Each night moves it a little, so one lucky night cannot change much. The mark is all stats together.")),
     results.surprises.length > 0 && h("section", { class: "card" }, h("h2", {}, `Biggest surprises, ${lately}`),
       h("ul", { class: "surprises" }, results.surprises.map((each) => h("li", {}, dot(STATS[each.market].color),
         h("div", {}, h("strong", {}, each.player), h("p", { class: "quiet" }, surprise(each))))))),
@@ -158,13 +171,13 @@ export async function resultsScreen(status) {
       h("span", { class: "track big-track" }, h("i", { style: { width: percent(Math.min(1, all.tests / NEEDED, all.nights / NIGHTS), 1) } })),
       all.picks === 0 ? h("p", { class: "quiet" }, "No picks saved yet.") : [
         h("dl", { class: "facts" }, fact("Saved", all.picks), fact("Waiting for a result", all.waiting), fact("Won", `${all.won} of ${all.settled}`), fact("Wins we expected", all.expected_wins.toFixed(1)),
-          fact("Return at equal stakes", range(all.roi, all.roi_error)), fact("Return at the closing price", range(all.closing_value, all.closing_value_error)),
-          fact(["Took a better price than the close", help("close")], all.beat_close === null ? "Not yet" : percent(all.beat_close)), fact("Ties and cancelled", all.ties_and_voids)),
-        h("p", { class: "quiet" }, "“The old way to pick” is how the app chose until December 28. It is followed to compare.", help("old")),
-        groups("The same picks in parts", "Picks", records.slice(1), names)]),
+          fact("Return, same stake on each", range(all.roi, all.roi_error)), fact(["Return the last price predicts", help("last")], range(all.closing_value, all.closing_value_error)),
+          fact(["Better than the last price", help("close")], all.beat_close === null ? "Not yet" : percent(all.beat_close)), fact("Ties and cancelled", all.ties_and_voids)),
+        h("p", { class: "quiet" }, "“The old way to pick” is how the app chose until December 28. It is followed to compare.", help("old"), " “Held back” means bets we follow but do not pick, because past prices do not show that they pay. The number after ± is how far luck alone could move a return."),
+        groups("The same picks by group", "Picks", records.slice(1), names)]),
     Object.keys(trial).length > 0 && h("section", { class: "card wide" }, h("h2", {}, "Is each rule worth having?", help("trial")),
       h("p", {}, "These bets are not picks, because one rule held them back. We follow them to test that rule: if they keep doing as well as our picks, it is not helping."),
-      groups("Bets held back by one rule", "Rule", Object.entries(trial), names)),
+      groups("Bets held back by one rule", "Why it is not a pick", Object.entries(trial), BROKEN)),
     notice("plain", "info", "Forecasts and picks are saved only while the app is running. Keep it open on game days until the last tip-off."));
   return { title: "Results", subtitle: "Saved before tip-off, checked when the game ends", content };
 }

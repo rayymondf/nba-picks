@@ -10,7 +10,7 @@ from nba_picks.rating.picks import Pick
 from nba_picks.storage.database import Connection, stamp, transaction
 
 # Raise this whenever the model or the rules change, so records are never mixed.
-VERSION = "model 9, rules 8"
+VERSION = "model 9, rules 9"
 # Bets that one rule held back are kept under a version of their own, away from the record.
 HELD_BACK_BY = f"{VERSION}, held back by: "
 # What the old way to pick would have chosen, to see on the same nights which way is better.
@@ -34,7 +34,8 @@ def log_picks(
             versions = [VERSION] if pick.rating.tracked else []
             if rule := pick.rating.held_back_by:
                 versions.append(HELD_BACK_BY + rule)
-            if was_a_pick(pick.bet.market, pick.judgment, pick.offer):
+            # Only in the hours in which we pick too, so that both ways see the same prices.
+            if not pick.offer.early and was_a_pick(pick.bet.market, pick.judgment, pick.offer):
                 versions.append(OLD_WAY)
             if not versions:
                 continue

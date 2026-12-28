@@ -380,6 +380,9 @@ def test_service_shows_picks_and_games(client):
     assert page["rated"] == 2
     [bet] = page["bets"]  # the better side of the only line
     assert len(bet["recent"]) == 10
+    every = web.get("/api/board/fanduel", params={"every": True}).json()["bets"]
+    assert {each["side"] for each in every} <= {"over", "under"}
+    assert all(each["rating"]["realistic"] >= -0.10 for each in every)
     assert web.get("/api/board/nowhere").status_code == 404
     names = [p["player_name"] for game in web.get("/api/games").json() for p in game["players"]]
     assert star["player_name"] in names

@@ -6,6 +6,7 @@ docs/EXPERIMENTS.md.
 """
 
 from dataclasses import dataclass
+from datetime import timedelta
 from math import prod
 
 from scipy.special import expit, logit
@@ -32,6 +33,8 @@ MAX_GAME_GAP = 0.20
 # mistake in the feed or at the book. FanDuel once showed 76.0 for a bet others had at 1.2.
 MAX_PAYBACK = 1.25
 MAX_LEGS = 3
+# Bets chosen earlier than this did not pay on past prices, whoever judged them.
+PICK_WITHIN = timedelta(hours=6)
 GRADES = ((70, "A"), (55, "B"), (35, "C"))
 # The bets that did best on past prices. The others are rated and followed, not picked.
 PROVEN = {Market.POINTS, Market.REBOUNDS, Market.ASSISTS}
@@ -40,6 +43,10 @@ PROVEN = {Market.POINTS, Market.REBOUNDS, Market.ASSISTS}
 HELD_BACK = "our model has not shown it can beat sportsbooks on game lines"
 UNTESTED = "past prices do not show yet that bets on this stat pay"
 ONE_SIDED = "no other sportsbook has a fresh price close to it, so this price cannot be checked"
+EARLY = (
+    f"the game is more than {PICK_WITHIN // timedelta(hours=1)} hours away, "
+    "and bets chosen that early did not pay on past prices"
+)
 TOO_SMALL = f"it returns less than +{MIN_RETURN:.0%} on average"
 # Words that tell which rule a problem comes from. A bet that only one of these rules holds back
 # is followed too, so its results show whether the rule is worth keeping.
@@ -47,6 +54,7 @@ RULES_ON_TRIAL = {
     "only one other sportsbook": "Two other sportsbooks",
     "from the sportsbooks' average": "Within 12 points",
     "expect a very different game": "Same view of the game",
+    EARLY: "Last 6 hours",
     TOO_SMALL: "Realistic return",
     "it wins only": "40% chance",
     "minutes expected": "15 minutes",
@@ -69,6 +77,7 @@ class Offer:
     best_price: float | None = None  # the best price at any book
     market_chance: float | None = None  # the middle chance of all books, to compare ours with
     game_gap: float = 0.0  # for a player's bet: how far apart we are on who wins his game
+    early: bool = False  # the game is still too far away to pick
 
 
 @dataclass(frozen=True)
@@ -138,6 +147,8 @@ def _problems(market: Market, judgment: Judgment, offer: Offer) -> list[str]:
         broken.append(HELD_BACK)
     elif market not in PROVEN:
         broken.append(UNTESTED)
+    if offer.early:
+        broken.append(EARLY)
     if offer.age_minutes is not None and offer.age_minutes > MAX_AGE_MINUTES:
         broken.append(f"the price is {offer.age_minutes:.0f} minutes old")
     if offer.others_chance is None:

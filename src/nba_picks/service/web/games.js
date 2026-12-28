@@ -1,7 +1,7 @@
 // Tonight's games: live, still to come, and over, with everyone who plays in them.
 import { add } from "./build.js";
 import { explorer, loadPlayer } from "./explorer.js";
-import { STATS, ago, api, button, chips, dayName, fill, h, icon, notice, openDialog, percent, short, statBet } from "./ui.js";
+import { STATS, ago, api, button, chips, dayName, fill, h, icon, notice, openDialog, percent, short, statBet, time } from "./ui.js";
 
 const SECTIONS = [["live", "Live now"], ["upcoming", "Coming up"], ["final", "Final"], ["postponed", "Postponed"]];
 const QUARTERS = { 1: "the 1st quarter", 2: "halftime", 3: "the 3rd quarter", 4: "the 4th quarter" };
@@ -20,7 +20,6 @@ function openPlayer(game, player) {
     .finally(() => body.classList.remove("loading"));
 }
 
-const time = (stamp) => new Date(stamp).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" });
 
 // How long until a game starts, in words.
 function until(stamp) {
@@ -140,7 +139,7 @@ export async function gamesScreen(status, games) {
     title: "Games",
     subtitle: live && status.scores_at
       ? ["Scores ", h("span", { "data-stamp": status.scores_at }, ago(status.scores_at)), ". Predictions follow the score, and players' numbers after each quarter."]
-      : `${dayName(status.day)}. Choose a player to try any line.`,
+      : `${dayName(status.day)}. ${board.some((game) => game.status === "upcoming") ? "Choose a player to try any line." : "All games have finished. The next ones are listed when their prices come in."}`,
     content: h("div", { class: "stack" }, tabs, list),
   };
 }

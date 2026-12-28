@@ -12,7 +12,8 @@ export const likely = (start) => (start > 0.97 ? "We are almost sure that he sta
 
 function rules(rating) {
   if (rating.recommended) return notice("good", "check", "Passes every rule", help("rules"));
-  return notice("plain", "warning", h("strong", {}, "Not recommended"), help("rules"),
+  return notice("plain", "warning", h("strong", {}, "Not a pick"), help("rules"),
+    h("p", {}, "The score looks only at return and chance. This holds it back:"),
     h("ul", {}, rating.broken.map((rule) => h("li", {}, capital(rule)))));
 }
 
@@ -98,11 +99,11 @@ export function pickDetails(pick, game, add) {
     rules(rating),
     h("section", { class: "stack tight" }, h("h3", {}, "Where the chance comes from", help("chance")),
       h("ul", { class: "meters" },
-        pick.others_chance !== null && meter(pick.others === 1 ? "The other sportsbook" : `${pick.others} other sportsbooks`, pick.others_chance, percent(pick.others_chance, 1)),
+        pick.others_chance !== null && meter(pick.others === 1 ? "One other price source" : `${pick.others} other price sources`, pick.others_chance, percent(pick.others_chance, 1)),
         meter("Our own numbers", pick.own_chance, percent(pick.own_chance, 1)),
         pick.others_chance !== null && meter("Together", pick.chance, percent(pick.chance, 1), undefined, 1 / pick.price)),
       h("p", { class: "quiet" }, pick.others_chance === null
-        ? "No other sportsbook has this exact bet right now, so nothing confirms our own numbers."
+        ? "Nobody else has a price close to this bet right now, so nothing confirms our own numbers."
         : `The mark is ${percent(1 / pick.price, 1)}, which this price needs to break even.`)),
     pick.start !== null && pick.start !== undefined && h("p", { class: "quiet start" }, icon("info"), h("span", {}, `His team has not named its starting five yet. ${likely(pick.start)}, and that is in our numbers.`)),
     h("h3", {}, "Why", help("factors")),
@@ -112,7 +113,7 @@ export function pickDetails(pick, game, add) {
     h("details", {}, h("summary", {}, "Every factor"), factorList(pick.factors)),
     h("details", {}, h("summary", {}, "How the score was made"), parts(rating)),
     h("details", {}, h("summary", {}, "More numbers"), h("dl", { class: "facts" },
-      fact("Return if only we are right", `${signed(rating.value)}%`),
+      fact("Return at our own chance alone", `${signed(rating.value)}%`),
       !STATS[pick.market]?.yesNo && fact(unit, pick.expected.toFixed(1)), fact("Best price anywhere", pick.best_price ? odds(pick.best_price) : "Unknown"),
       fact("Price seen", age === null ? "Typed by you" : age < 1 ? "Just now" : `${Math.round(age)} min ago`))));
 }

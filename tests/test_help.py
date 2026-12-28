@@ -21,6 +21,7 @@ def text(term):
 
 def test_the_rules_are_the_real_ones():
     rules = text("rules")
+    assert f"within {score.PICK_WITHIN.total_seconds() / 3600:.0f} hours" in rules
     assert f"under {score.MAX_AGE_MINUTES:.0f} minutes" in rules
     assert f"at least {score.MIN_CHANCE:.0%} of the time" in rules
     assert f"realistic return is at least {score.MIN_RETURN:.0%}" in rules
@@ -66,3 +67,9 @@ def test_every_question_mark_has_an_answer():
     assert asked
     for term in asked:
         assert text(term)
+
+
+def test_every_rule_on_trial_is_described():
+    results = (WEB / "results.js").read_text(encoding="utf-8")
+    for name in score.RULES_ON_TRIAL.values():
+        assert f'"{name}": "' in results

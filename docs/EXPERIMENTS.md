@@ -1244,6 +1244,20 @@ Profit on these other bets was no better with the exchanges (+1.6% ± 1.7) than 
 **Our own forecast still helps next to the exchanges.** On teams with the same players as the game before, 30% ± 14 of our difference
 proved right. With 20% ours on top, those bets made +3.3% ± 3.2 against +1.7% ± 3.3 for version 2.20. Far too few to prove a profit.
 
+**Checked on a night that had no part in finding it.** December 27, whose results came in later: 6 games.
+
+| Bets of 2% or more on December 27 | Last 6 hours | 6 to 15 hours before |
+| --- | --- | --- |
+| Sportsbooks only | 203 bets, +0.1% ± 5.0 | 158 bets, -4.6% ± 3.1 |
+| Average of all | 199 bets, +7.0% ± 3.8 | 197 bets, -4.6% ± 3.5 |
+| **80% exchanges, 20% sportsbooks** | 203 bets, +10.4% ± 4.9 | 220 bets, -2.4% ± 3.0 |
+
+Both findings went the same way again. It is one night, so the size means little. With it, all 191 games give +2.7% ± 1.0 (6,287 bets) in
+the last 6 hours, and -0.3% ± 1.0 (5,610) between 6 and 15 hours before.
+
+**In the app since 2.23, rules 9:** a bet is only picked within 6 hours of the game. Early ones are followed apart, to see on live nights
+whether that stays true. The difference between early and late is about 3% ± 1.4, so it is likely but not proven.
+
 **In the app since 2.22:** the exchanges get 80% of what "the others" say, for single stats, in the last 6 hours, when two or more have a price.
 
 | Also tested on these games | Result | Decision |
@@ -1255,6 +1269,53 @@ proved right. With 20% ours on top, those bets made +3.3% ± 3.2 against +1.7% �
 | After a player of 22+ minutes is ruled out, first 30 minutes, 69 cases | Bets on teammates' overs +20.5% ± 9.5 (113), opponents' unders +9.9% ± 5.2 (256), the rest near zero | Promising, too few. Test again with more games |
 | Forecast of where the price goes, with trees and with a formula | Explains 1% to 3% of the moves. +2.3% ± 1.5 against +3.2% ± 1.8 for the simple rule | Dropped |
 | Other bets with the average of all | Threes +7.0% ± 4.5 (1,279), combined +0.6% ± 2.1 (6,990), steals and blocks +3.4% ± 5.6 (755) | Not picks yet. Threes first |
+| Threes again, last 6 hours only, chosen the way of 2.22 | 1,328 bets, +2.8% ± 2.1. Older +5.7% ± 3.7, newer +1.2% ± 2.5. Overs +13.0% ± 6.0 (342), unders -0.8% ± 3.0 (986). Blind bets lose about 6.7% | Better than blind, but a profit is not shown. Followed, not picked |
+| Steals and blocks, the same way | Steals +4.8% ± 3.2 (836), blocks -2.2% ± 3.4 (589) | Followed, not picked |
+| **First-quarter bets** on points, rebounds and assists, 5,310 lines, last 6.5 hours, average of the others | 738 bets, +1.0% ± 3.1. Points +2.1% ± 3.0, rebounds -4.5% ± 16.0 (38), assists -17% ± 21 (26). The sportsbooks keep 7% to 8% there, and blind bets lose 6% to 8% | Not added |
+
+First-quarter numbers were counted from the play-by-play files, which match the full box scores for 99.1% to 99.9% of players.
+Only FanDuel, BetRivers and Hard Rock had enough of these bets with both an over and an under. No exchange had them.
+
+**Same-game parlays leave no room.** For three games of December 28 we asked four sportsbooks for 323 prices of two bets on one game, each
+bet on its middle line. Our own chance that both win uses the links measured on past games, and the sportsbook's own chance for each bet.
+
+| Two bets on one game | Prices | Average return | Best |
+| --- | --- | --- | --- |
+| Points and rebounds over, same player | 40 | -12.5% | -2.3% |
+| Points and assists over, same player | 40 | -12.6% | -4.0% |
+| Points over, two teammates | 36 | -17.6% | -12.6% |
+| Points under, two teammates | 36 | -18.9% | -15.4% |
+| Points over or under, two opponents | 58 | -21.0% | -15.3% |
+| Points over and total over | 40 | -21.2% | -17.4% |
+| Points over and rebounds under, same player | 39 | -28.6% | -21.6% |
+
+By sportsbook: Hard Rock -16.6%, FanDuel -18.4%, BetMGM -19.5%, BetRivers -22.4%. DraftKings gave no price. Two bets on different games cost
+about 12%. So the app keeps building parlays from different games only, and My bet now says what a same-game parlay costs.
+
+**Can the exchanges be read better?** Three ideas from papers, all on the last 6 hours, bets of 2% or more:
+
+- *A small gap between the buying and the selling price means more money and more knowledge.* True for the forecast: an exchange
+  with a gap under 4.5% was right in 95% ± 31 of the difference 3 hours before the game, one with a larger gap in 42% ± 24.
+- *A chance counts more when the exchanges agree with each other.* Too little difference: 139% ± 55 against 90% ± 36.
+- *Another way to take out the sportsbooks' cut* (the "power" method), which gives overs and unders a different share of it.
+
+| Who decides what a bet is worth | Bets | Result | Older | Newer |
+| --- | --- | --- | --- | --- |
+| **As in 2.22** | 6,084 | +2.4% ± 1.0 | +3.3% ± 1.4 | +1.8% ± 1.3 |
+| Exchanges weighted by how small their gap is | 5,498 | +2.5% ± 1.1 | +2.5% ± 1.6 | +2.4% ± 1.4 |
+| Only exchanges with a small gap | 5,568 | +1.6% ± 1.0 | +2.1% ± 1.6 | +1.3% ± 1.3 |
+| The power method | 6,104 | +2.0% ± 1.0 | +1.8% ± 1.5 | +2.1% ± 1.3 |
+| Check: sportsbooks only, but all moved by the usual gap to the exchanges | 4,159 | +0.9% ± 1.3 | -0.3% ± 2.0 | +1.6% ± 1.6 |
+| Check: exchanges without that usual gap | 5,874 | +1.7% ± 1.0 | +1.8% ± 1.6 | +1.6% ± 1.2 |
+
+Nothing changes, since no version picks better. The two checks matter: the exchanges are not only right because they are lower for everybody
+(1.1% to 1.6%), which would mean "bet more unders". Most of what they add is about single players.
+Read for this: [Franck, Verbeek and Nüesch](https://ideas.repec.org/r/eee/intfor/v26yi3p448-459.html), who found Betfair closer than bookmakers on 5,478
+football matches, a [test of Betfair on 200,622 matches](https://mpra.ub.uni-muenchen.de/126351/1/MPRA_paper_126351.pdf) that found no bias in its prices, and
+[a comparison of ways to remove the cut](https://www.mdpi.com/2227-7390/13/24/3976).
+
+**Learned weights.** How much each sportsbook and exchange should count, learned on one half of the games and used on the other: 6,471 bets,
++2.7% ± 1.0, against +2.4% ± 1.0 as it is. No real gain. BET99 got a little more weight in both halves, FanDuel, DraftKings, Hard Rock and TonyBet less.
 
 **What to keep in mind.** The value against the last price of the other sportsbooks is too kind: a sportsbook's own last price knows
 something too, about a third of the total. So results count more than that value from now on. First we had made a mistake: the easier and harder

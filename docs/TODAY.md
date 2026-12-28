@@ -28,13 +28,14 @@ that had to wait can now be tested in hours.
 | 8 | Look for prices more often | Installed | In version 2.22 |
 | 9 | Install the exchanges, the players spelled differently, and the three faults found by the checking thread | Works on the PC | In version 2.22 |
 | 10 | Check that last night's prices were saved, and forecast December 27 again from the full stats | Every gap is explained or fixed | Needs the stats, about 7:30 AM |
-| 11 | Test the exchanges on December 27, whose results are not in the test yet | Added to `EXPERIMENTS.md` | Needs the stats |
+| 11 | Test the exchanges on December 27, whose results are not in the test yet | Added to `EXPERIMENTS.md` | Done: 6 games, +10.4% ± 4.9, sportsbooks only +0.1% ± 5.0. It held |
 | 12 | Morning report | Sent | Needs jobs 10 and 11 |
-| 13 | **Show every line, and clear texts.** A switch on Today for all prices, not only the best line of each player and stat. Then read every title, text and "?" as a new user would, and rewrite what could confuse | Installed and checked on phone and computer | To do |
-| 14 | **First-quarter player bets.** At DraftKings, Hard Rock and FanDuel | Tested on past prices, then added or dropped | To do |
-| 15 | **Threes as picks?** More games, and with our own forecast | It wins by the same rule as the others, or stays out | To do |
-| 16 | **Parlays.** Does a sportsbook's own price for a same-game parlay leave room next to our chance? | Measured on tonight's games | To do |
-| 17 | New ideas: search papers and open projects on exchanges against sportsbooks, and on weighing prices | At least three ideas tested | To do |
+| 13 | **Show every line, and clear texts.** A switch on Today for all prices, not only the best line of each player and stat. Then read every title, text and "?" as a new user would, and rewrite what could confuse | Installed and checked on phone and computer | In version 2.23 |
+| 14 | **First-quarter player bets.** At DraftKings, Hard Rock and FanDuel | Tested on past prices, then added or dropped | Done: 738 bets, +1.0% ± 3.1, and the sportsbooks keep more there. Not added |
+| 15 | **Threes as picks?** More games, and with our own forecast | It wins by the same rule as the others, or stays out | Done: +2.8% ± 2.1 on 1,328 bets, not enough. Followed, not picked |
+| 16 | **Parlays.** Does a sportsbook's own price for a same-game parlay leave room next to our chance? | Measured on tonight's games | Done: no. They keep about 19% of 323 such prices. Parlays stay on different games |
+| 13b | **Pick only in the last 6 hours before a game**, since earlier bets did not pay | Installed | In version 2.23 |
+| 17 | New ideas: search papers and open projects on exchanges against sportsbooks, and on weighing prices | At least three ideas tested | Done: gap between buying and selling price, exchanges that agree, and another way to remove the cut. None picks better than 2.22 |
 | 18 | Follow tonight's games: Pelicans at Raptors 7:30, Cavaliers at Celtics 8:00, Warriors at Suns 9:00, Timberwolves at Nuggets 10:30 | Prices, news and live scores arrive without errors | Needs the games |
 | 19 | Results of the night: every way of picking on the same games | Reported right after the last game, about 1 AM | Needs the results |
 

@@ -116,6 +116,10 @@ def _asked_here(x_app: Annotated[str | None, Header()] = None) -> None:
         raise HTTPException(403, "only the app's own buttons can do this")
 
 
+# The slider on Today starts here. Worse prices are only counted.
+LOWEST_RETURN = -0.10
+
+
 def _short(value: Any) -> Any:
     """Five decimals are plenty for a screen, and make the reply a third smaller."""
     if isinstance(value, float):
@@ -197,8 +201,11 @@ def create_app(
         }
 
     @app.get("/api/board/{book}")
-    def board(book: str) -> dict[str, Any]:
-        """The best-scored bet for each player and stat, and each game line, best first."""
+    def board(book: str, every: bool = False) -> dict[str, Any]:
+        """The best-scored bet for each player and stat, and each game line, best first.
+
+        With `every`, all lines, except those far too expensive to be of use.
+        """
         snapshot, now = current(), datetime.now(UTC)
         if book not in NAMES:
             raise HTTPException(404, "unknown sportsbook")
@@ -207,6 +214,9 @@ def create_app(
         # Bets that pass every rule come first, whatever a rejected one scores.
         for pick in sorted(rated, key=lambda each: not each.rating.recommended):
             best.setdefault((pick.bet.game_id, pick.bet.market, pick.bet.player_id), pick)
+        shown = list(best.values())
+        if every:
+            shown = [each for each in rated if (each.rating.realistic or -1) >= LOWEST_RETURN]
         lately = explore.recent(live.settings.data_dir, snapshot.forecast)
         return {
             "updated_at": snapshot.made_at,
@@ -218,7 +228,7 @@ def create_app(
                         **show(pick, now, snapshot.made_at),
                         "recent": lately.get(pick.bet.player_id, {}).get(pick.bet.market),
                     }
-                    for pick in best.values()
+                    for pick in shown
                 ]
             ),
         }

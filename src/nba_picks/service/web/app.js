@@ -95,12 +95,12 @@ function openSettings() {
     h("h3", {}, "Look"),
     segments("Look", [{ key: "", name: "Automatic" }, { key: "light", name: "Light" }, { key: "dark", name: "Dark" }], settings.theme, (key) => change({ theme: key })),
     h("h3", {}, "Bankroll"),
-    h("label", { class: "field" }, h("span", {}, "Money set aside for betting, in dollars (optional)"),
+    h("label", { class: "field" }, h("span", {}, "Money you set aside for betting, in dollars (optional)"),
       h("input", { type: "number", min: "0", inputmode: "decimal", value: settings.bankroll, onchange: (event) => { saveSettings({ bankroll: event.target.value }); draw(true); } })),
     h("p", { class: "quiet" }, "Used only to turn stake limits into dollars. It stays in this browser."),
     phone,
     h("h3", {}, "Who guarded whom"),
-    h("p", { class: "quiet" }, `${status.who_guarded_whom ? "On" : "Off"}. To change it, set MATCHUPS=true or MATCHUPS=false in the .env file, then start the app again.`),
+    h("p", { class: "quiet" }, `Whether our numbers use which defender guarded which player. It is ${status.who_guarded_whom ? "on" : "off"}. To change it, set MATCHUPS=true or MATCHUPS=false in the .env file, then start the app again.`),
     h("p", { class: "quiet" }, `Version ${status.version}`),
   ]);
 }

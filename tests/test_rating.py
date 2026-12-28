@@ -130,6 +130,7 @@ def test_each_broken_rule_blocks_the_pick(judgment, price, words):
         (judged(0.70), offer(), "Within 12 points"),
         (judged(), offer(others=1, game_gap=0.21), None),  # two rules
         (judged(), offer(1.74), "Realistic return"),
+        (judged(), offer(early=True), "Last 6 hours"),
         (judged(), offer(1.6), None),  # nearly every bet loses this much
         (judged(), offer(age_minutes=6), None),  # says nothing about the bet itself
     ],
@@ -140,7 +141,7 @@ def test_a_bet_held_back_by_one_rule_names_it(judgment, price, rule):
 
 def test_every_rule_on_trial_is_a_real_message():
     code = "".join(inspect.getsource(module) for module in (judging, scoring))
-    for words in scoring.RULES_ON_TRIAL.keys() - {scoring.TOO_SMALL}:
+    for words in scoring.RULES_ON_TRIAL.keys() - {scoring.TOO_SMALL, scoring.EARLY}:
         assert code.count(words) >= 2  # in the list, and where the problem is written
 
 
@@ -430,11 +431,21 @@ def test_a_price_that_must_be_a_mistake_is_held_back(connection, forecast):
 
 def test_exchanges_have_most_of_the_say_just_before_a_game():
     known = {"novig": 0.4, "kalshi": 0.2, "fanduel": -0.1, "betmgm": -0.3, "polymarket_us": 9.0}
-    assert _together(known, soon=True) == pytest.approx(0.8 * 0.3 + 0.2 * -0.2)
-    assert _together(known, soon=False) == pytest.approx(0.05)
-    assert _together({"novig": 0.4, "fanduel": 0.0}, soon=True) == pytest.approx(0.2)
-    assert _together({"novig": 0.4, "kalshi": 0.2}, soon=True) == pytest.approx(0.3)
-    assert _together({"polymarket_us": 0.7}, soon=True) == pytest.approx(0.7)
+    assert _together(known, by_exchanges=True) == pytest.approx(0.8 * 0.3 + 0.2 * -0.2)
+    assert _together(known, by_exchanges=False) == pytest.approx(0.05)
+    assert _together({"novig": 0.4, "fanduel": 0.0}, by_exchanges=True) == pytest.approx(0.2)
+    assert _together({"novig": 0.4, "kalshi": 0.2}, by_exchanges=True) == pytest.approx(0.3)
+    assert _together({"polymarket_us": 0.7}, by_exchanges=True) == pytest.approx(0.7)
+
+
+@pytest.mark.parametrize(("before", "early"), [(7, True), (5, False)])
+def test_a_game_is_picked_in_its_last_hours_only(connection, forecast, before, early):
+    prices = [(book, side, 9.5, 100, None) for book in ("fanduel", "betmgm", "bet99")
+              for side in (Side.OVER, Side.UNDER)]  # fmt: skip
+    _, board = board_with(connection, forecast, prices)
+    board = replace(board, now=NOW + timedelta(hours=3 - before))
+    (first, *_) = rate_board(forecast, board)["fanduel"]
+    assert (scoring.EARLY in first.rating.broken) == early
 
 
 def test_board_groups_books_and_removes_their_margin(connection, forecast):

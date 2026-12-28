@@ -4,18 +4,19 @@ import { h } from "./ui.js";
 // The numbers in here are checked against the real rules by tests/test_help.py.
 const TEXTS = {
   rules: ["Passes every rule", [
+    "The game starts within 6 hours. Bets chosen earlier did not pay on past prices.",
     "The injury report is fresh, and the player is not listed as questionable.",
     "The player has at least 15 games this season, and we expect at least 15 minutes tonight. It is not his first game back after 17 days or more.",
     "It is a bet on points, rebounds or assists. Only for those do past prices suggest that it pays. The others are rated and followed, but are not picks.",
-    "The price is under 5 minutes old, and at least 2 other sportsbooks have a line close to this one.",
+    "The price was under 5 minutes old when we checked it, and at least 2 other sportsbooks have a line close to this one.",
     "Its realistic return is at least 2%, at the chance the other sportsbooks and our own numbers give together.",
     "It wins at least 40% of the time.",
     "Our own chance is within 12 points of the other sportsbooks' chance. A bigger gap usually means there is news we missed.",
     "Our chance for who wins his game is within 20 points of the sportsbooks' chance. If not, a key player may be out.",
   ], "Passing makes it a pick. It does not make it a sure win."],
   trial: ["Testing the rules", ["Each row is a rule. It counts the bets that passed every other rule and failed only this one.", "Compare its return with the return of our picks. One night says little: a rule is changed only after enough games show the same thing."]],
-  checked: ["Prices checked", ["Every price this sportsbook has for these games: each player, stat, line, over and under. All of them go through the same rules each time prices are fetched. The list shows the best line for each player and stat."]],
-  chance: ["Chance of winning", ["How often this bet should win. We take what the other sportsbooks and betting exchanges think, without their cut, and move it 20% of the way to our own number.", "A line up to 2 away counts too: if they have 24.5 and this bet is 25.5, we work out what theirs means at 25.5.", "Our own number comes from basketball stats and injury news only. It never sees a price. On past prices the two together did better than either alone."]],
+  checked: ["Prices checked", ["Every price this sportsbook has for these games: each player, stat, line, over and under. All of them go through the same rules each time prices are fetched. The list shows the best line for each player and stat. Turn on \"Every line\" to see the others, except those that return less than -10%."]],
+  chance: ["Chance of winning", ["How often this bet should win. We take what the other sportsbooks and betting exchanges think, without their cut, and move it 20% of the way to our own number. In the last 6 hours before a game the exchanges count most, because on past prices they were right more often then.", "A line up to 2 away counts too: if they have 24.5 and this bet is 25.5, we work out what theirs means at 25.5.", "Our own number comes from basketball stats and injury news only. It never sees a price. On past prices the two together did better than either alone."]],
   realistic: ["Realistic return", ["What you would win or lose on average for each dollar, at the chance that the other sportsbooks and our own numbers give together.", "+3% means about 3 cents of profit for each dollar bet, over many bets."]],
   factors: ["For and against", ["Each number is what that fact adds to or takes off the chance of winning, compared with an ordinary night. +3% means the chance is 53% instead of 50%, for example."]],
   prices: ["Price in your app", ["The odds your app shows next to the bet, such as 1.91 or -110. We fill in the latest price we have, so you can usually leave it.", "Type over it if your app shows something else. bet365 has no free price feed, so there you always type it."]],
@@ -28,7 +29,8 @@ const TEXTS = {
   honest: ["Are the chances honest?", ["When we say 60%, it should happen about 60 times in 100. Each dot is a group of forecasts, and a bigger dot holds more of them. Dots on the line are right, dots above it happened more often than we said."]],
   trust: ["When we disagree", ["When our chance and the sportsbooks' chance differ, the truth is usually somewhere between. This is how far towards ours it has been. Our picks count on 20%, which did best on past prices."]],
   old: ["The old way to pick", ["Until December 28 the app chose from our own chance, and used prices only to hold bets back. It still writes down what it would have chosen that way, so that both ways are tested on the same nights."]],
-  close: ["The closing price", ["The last price before the game starts. It is the hardest one to beat, so getting a better price than it is the best early sign that picks are good."]],
+  last: ["Return the last price predicts", ["The last price before tip-off is the best guess anyone has of the real chance. This is what our picks would earn if that guess is right.", "It says more than wins and losses while there are few games, because luck plays no part in it."]],
+  close: ["The last price before tip-off", ["How often our price paid more than the same bet did at tip-off. Beating that last price is hard, so doing it often is the best early sign that picks are good."]],
 };
 
 export function help(term) {

@@ -19,7 +19,7 @@ Last updated: Monday, December 28, 2026, 7:05 AM.
 | 3. Rating | Rules version 8: other sportsbooks, betting exchanges and our own chance choose together. Picks on points, rebounds and assists only |
 | 4. Paper trading | Night 1 of 14 was with model 6. The count starts again with rules 7, because they make other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.22 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.23 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 The new way to pick beats the last price before tip-off by 2.7% ± 0.2 on past days. Its real profit there was
@@ -50,10 +50,8 @@ Most important first. Jobs move from here to `TODAY.md`.
 | Job | Why |
 | --- | --- |
 | The first 30 minutes after a key player is ruled out | Overs of his teammates and unders of the opponents did well in 69 cases. Too few. More games come in every night |
-| First-quarter player bets | Offered at DraftKings, Hard Rock and FanDuel. Test on past prices whether the way of picking works there, then add them |
-| Picks only in the last 6 hours? | Before that no way of picking made money on 185 games. Not proven, so early picks stay for now and Results counts them apart |
 | Rebounds go over less often than the last prices say | 2.3 points ± 1.0. If it holds on live nights, it is a mistake of the sportsbooks that we can use |
-| Threes | +7.0% ± 4.5 on 1,279 past bets. Promising, not proven. Combined stats, steals and blocks showed nothing yet |
+| Threes and steals | On past prices +2.8% ± 2.1 and +4.8% ± 3.2 in the last 6 hours. Better than blind bets, but not a proven profit. They are followed live and tested again once there are twice as many games |
 | When to bet | On past prices, bets 9 hours or more ahead beat the last price by more. Profit does not show it. The app counts picks made before and after the fives are known apart |
 
 ## Being tested
@@ -111,6 +109,12 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 7:35 AM | Changed, 2.23, rules 9 | A bet is only picked within 6 hours of the game. Earlier picks did not pay on 191 past games, and not on December 27 either. The 122 picks saved this morning under rules 8 are kept, but no longer count in the record |
+| 7:30 AM | Test | The exchanges on December 27, a night not used before: 203 bets, +10.4% ± 4.9, sportsbooks only +0.1% ± 5.0. Learned weights for every sportsbook: no gain |
+| 7:24 AM | Test | Same-game parlays: 323 prices at four sportsbooks return -19% on average, the best -2.3%. Not used |
+| 7:22 AM | Test | Three ways to read the exchanges better, from papers. None picked better. Two checks show that they know more about single players, and are not only lower for all |
+| 7:20 AM | New, 2.23 | A switch on Today shows every line. All texts read as a new user would, and about 25 of them rewritten |
+| 7:14 AM | Test | First-quarter bets: 738 on past prices, +1.0% ± 3.1. Not added. Threes: 1,328 bets, +2.8% ± 2.1. Followed, not picked |
 | 7:05 AM | Changed, 2.22 | Betting exchanges get most of the say in the last 6 hours before a game, for single stats. Found on 185 games, held on older and newer ones, and on threes, steals and blocks |
 | 7:05 AM | Repaired, 2.22 | A starter who comes back after more than three weeks was missing from the forecast, and then his whole team's confirmed five was ignored. It happened 19 times this season. Found by the checking thread, with two small faults on the screens |
 | 7:05 AM | Repaired, 2.22 | Bets on six players were skipped at sportsbooks that spell them differently, such as Alexandre Sarr |
