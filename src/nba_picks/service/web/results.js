@@ -135,6 +135,15 @@ function everyPick(first, books) {
     words, filter, list, more);
 }
 
+// The same picks in parts, side by side, so that a weak part stands out.
+function groups(records, names) {
+  return h("table", { class: "groups" }, h("caption", {}, "The same picks in parts"),
+    h("thead", {}, h("tr", {}, ["Picks", "Won", "Expected", "Return"].map((title) => h("th", { scope: "col" }, title)))),
+    h("tbody", {}, records.map(([name, each]) => h("tr", {}, h("th", { scope: "row" }, names[name] || name),
+      each.settled ? [h("td", {}, `${each.won} of ${each.settled}`), h("td", {}, each.expected_wins.toFixed(1)), h("td", {}, range(each.roi, each.roi_error))]
+        : h("td", { colspan: 3, class: "quiet" }, each.waiting ? `${each.waiting} waiting for a result` : "None yet")))));
+}
+
 export async function resultsScreen(status) {
   const names = Object.fromEntries(status.books.map((book) => [book.key, book.name]));
   const [results, record, latest] = await Promise.all([api("results"), api("record"), api("night")]);
@@ -147,10 +156,11 @@ export async function resultsScreen(status) {
         ? `This needs ${NEEDED} players over ${NIGHTS} nights, and has ${all.tests} over ${all.nights}. Several bets on one player on one night count once, because they win or lose together. Until then nobody knows if our picks beat the sportsbooks, so don't bet real money on them.`
         : "Compared with the last price before tip-off, which is the hardest price to beat."),
       h("span", { class: "track big-track" }, h("i", { style: { width: percent(Math.min(1, all.tests / NEEDED, all.nights / NIGHTS), 1) } })),
-      records.map(([name, each]) => h("details", { open: name === records[0][0] }, h("summary", {}, names[name] || name),
-        each.picks === 0 ? h("p", { class: "quiet" }, "No picks saved yet.") : h("dl", { class: "facts" }, fact("Saved", each.picks), fact("Waiting for a result", each.waiting), fact("Won", `${each.won} of ${each.settled}`), fact("Wins we expected", each.expected_wins.toFixed(1)),
-          fact("Return at equal stakes", range(each.roi, each.roi_error)), fact("Return at the closing price", range(each.closing_value, each.closing_value_error)),
-          fact(["Took a better price than the close", help("close")], each.beat_close === null ? "Not yet" : percent(each.beat_close)), fact("Ties and cancelled", each.ties_and_voids))))),
+      all.picks === 0 ? h("p", { class: "quiet" }, "No picks saved yet.") : [
+        h("dl", { class: "facts" }, fact("Saved", all.picks), fact("Waiting for a result", all.waiting), fact("Won", `${all.won} of ${all.settled}`), fact("Wins we expected", all.expected_wins.toFixed(1)),
+          fact("Return at equal stakes", range(all.roi, all.roi_error)), fact("Return at the closing price", range(all.closing_value, all.closing_value_error)),
+          fact(["Took a better price than the close", help("close")], all.beat_close === null ? "Not yet" : percent(all.beat_close)), fact("Ties and cancelled", all.ties_and_voids)),
+        groups(records.slice(1), names)]),
     notice("plain", "info", "Forecasts and picks are saved only while the app is running. Keep it open on game days until the last tip-off."));
   return { title: "Results", subtitle: "Saved before tip-off, checked when the game ends", content };
 }

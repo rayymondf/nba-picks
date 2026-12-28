@@ -60,7 +60,6 @@ const MEANING = {
   "Rest and travel": "Days off, distance and altitude",
   "League scoring lately": "Whether games have been high or low lately",
 };
-const point = (effect) => `${signed(effect)} ${Math.abs(effect) >= 0.0095 && Math.abs(effect) < 0.0105 ? "point" : "points"}`;
 
 // The strongest reasons on each side, then everything for who wants to know.
 export function reasons(factors) {
@@ -68,10 +67,12 @@ export function reasons(factors) {
   const side = (title, sign) => {
     const found = strong.filter((factor) => factor.effect * sign > 0).slice(0, 3);
     return h("div", {}, h("h4", {}, title), found.length ? h("ul", { class: "reasons" }, found.map((factor) => h("li", { class: sign > 0 ? "helps" : "hurts" },
-      h("div", {}, h("strong", {}, factor.name), h("p", { class: "quiet" }, MEANING[factor.name])), h("b", {}, point(factor.effect)))))
+      h("div", {}, h("strong", {}, factor.name), h("p", { class: "quiet" }, MEANING[factor.name])), h("b", {}, `${signed(factor.effect)}%`))))
       : h("p", { class: "quiet" }, "Nothing that matters."));
   };
-  return h("div", { class: "sides" }, side("For this bet", 1), side("Against it", -1));
+  // "Points" would be read as points scored, so the effect on the chance is written as a percentage.
+  return h("div", { class: "stack tight" }, h("p", { class: "quiet" }, "How much each one moves the chance of winning, compared with an ordinary night."),
+    h("div", { class: "sides" }, side("For this bet", 1), side("Against it", -1)));
 }
 
 export const parts = (rating) => h("ul", { class: "meters" }, Object.entries(rating.parts).map(([name, points]) =>

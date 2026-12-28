@@ -22,7 +22,7 @@ const second = (test) => test && ` The best one was then tried on other games an
 
 function versions(training, shown = 8) {
   const tried = (training.tried || []).slice(0, shown);
-  if (!tried.length) return h("p", { class: "quiet" }, "No other versions have been tested yet. The first training starts tonight.");
+  if (!tried.length) return h("p", { class: "quiet" }, "No other versions have been tested yet. \"Train now\" tests some for an hour.");
   const most = Math.max(0.002, ...tried.map((each) => Math.abs(each.gain) + 2 * each.error));
   const at = (value) => percent(0.5 + value / most / 2, 1);
   return h("ul", { class: "tried" }, tried.map((each) => h("li", { class: each.kept ? "kept" : "" },

@@ -17,7 +17,7 @@ const TEXTS = {
   checked: ["Prices checked", ["Every price this sportsbook has for these games: each player, stat, line, over and under. All of them go through the same rules each time prices are fetched. The list shows the best line for each player and stat."]],
   chance: ["Chance of winning", ["How often we think this bet wins, from basketball stats and injury news only. Prices are never used."]],
   realistic: ["Realistic return", ["What you would get back on average for each dollar, after cutting our edge to the share that has held up against real prices so far.", "+3% means about 3 cents of profit for each dollar bet, over many bets."]],
-  factors: ["For and against", ["Each number is how many points that fact adds to or takes off the chance of winning, compared with an ordinary night. +3 means the chance is 3 points higher because of it."]],
+  factors: ["For and against", ["Each number is what that fact adds to or takes off the chance of winning, compared with an ordinary night. +3% means the chance is 53% instead of 50%, for example."]],
   prices: ["Price in your app", ["The odds your app shows next to the bet, such as 1.91 or -110. We fill in the latest price we have, so you can usually leave it.", "Type over it if your app shows something else. bet365 has no free price feed, so there you always type it."]],
   worth: ["Worth it from", ["The lowest price at which this bet pays enough for its risk. If your app pays less than this, skip it."]],
   needs: ["Needs to win", ["How often a bet at this price must win to break even. If our chance is higher, the price is in your favour."]],

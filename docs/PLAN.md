@@ -19,7 +19,7 @@ Last updated: Monday, December 28, 2026, 3:32 AM.
 | 3. Rating | Rules version 5. Every bet type in the free feed that a fair test was possible for |
 | 4. Paper trading | Night 1 of 14 was with model 6. The count starts again with model 9, because it makes other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.17 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.18 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 33 days of past prices, bets that passed the rules returned +2.5% to +4.7%, with a margin of error
@@ -68,7 +68,6 @@ Most important first. Jobs move from here to `TODAY.md`.
 | When to bet | The app counts picks made before and after the fives are known apart. If early picks keep doing worse, the app says so or waits |
 | What the live app loses | December 27 was worse than the past nights. That can be luck, or something past tests cannot show |
 | Watch unders and overs | The app counts them apart since 2.17. All causes found so far were real, but we don't know yet if that is all |
-| Go through every screen as a new user | It must be clear without explanations |
 
 ## Being tested
 
@@ -122,6 +121,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 4:35 AM | Changed, 2.18 | Went through every screen as a new user. Reasons say "+3%" instead of "+3 points", which looked like points scored. Results shows overs, unders, early and late picks and every sportsbook in one table. One sentence about nightly training was out of date |
 | 4:10 AM | New, 2.17 | Better assists: slower averages, and how often tonight's teammates score from a pass. +0.147% ± 0.036 on five past stretches. Other stats unchanged. On 1,993 past lines the sportsbooks' lead goes from 0.0078 to 0.0069 |
 | 4:10 AM | New, 2.17 | Results counts overs and unders apart, and picks made before and after the starting fives are known |
 | 4:10 AM | Test, left out | Potential assists: +0.061% ± 0.038, not proven. Pairs of passer and scorer: nothing |

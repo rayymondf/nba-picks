@@ -190,14 +190,12 @@ def report(connection: Connection) -> dict[str, Record]:
         "Only the best bet on each player": summarise(best_of_each(recommended)),
         "Overs": summarise(each.filter(over)),
         "Unders": summarise(each.filter(under)),
-        "First picked in the last half hour, with the starting fives known": summarise(
-            each.filter(late)
-        ),
-        "First picked earlier than that": summarise(each.filter(~late)),
+        "Picked in the last half hour": summarise(each.filter(late)),
+        "Picked earlier than that": summarise(each.filter(~late)),
     }
     for book in recommended["book"].unique().sort():
         records[book] = summarise(recommended.filter(pl.col("book") == book))
     held = picks.filter(pl.col("recommended") == 0)
     if len(held):
-        records["Game lines, not recommended"] = summarise(distinct(held))
+        records["Game lines, held back"] = summarise(distinct(held))
     return records

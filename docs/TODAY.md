@@ -17,6 +17,7 @@ so is a better forecast for assists, our weakest stat. The reasons are in `PLAN.
 | **D. The live app** | After 7:30 AM, forecast December 27 again from the full stats and compare with what the app said that evening | Every gap is explained or fixed | Waits for the stats |
 | **F. Fresh right away** | After the last game: take in the stats, train, and rate the next day | First seen working after tonight's games | Built, version 2.13. Training on the night's stats worked at 2:09 AM |
 | **E. The screens** | Today shows only bets that pass every rule | Tested on phone, tablet and computer, and installed | Done, version 2.12 |
+| **H. As a new user** | Go through every screen as someone who has never seen the app | Every unclear word or number is fixed | Done, version 2.18. Four things changed |
 
 Tracks run at the same time. Within a track, one job at a time.
 
