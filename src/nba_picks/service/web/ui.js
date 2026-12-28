@@ -181,8 +181,16 @@ export function slider({ label, min, max, step, value, show, change, hint, about
   return node;
 }
 
-export const toggle = (label, on, change) => h("label", { class: "toggle" }, h("span", {}, label),
+export const toggle = (label, on, change, hint) => h("label", { class: "toggle" }, h("span", {}, label, hint && h("span", { class: "quiet" }, hint)),
   h("input", { type: "checkbox", role: "switch", checked: on, "data-id": label, onchange: (event) => change(event.target.checked) }));
+
+// Each reason starts with a few words that can stand alone. The rest explains them.
+export function reason(text) {
+  const [title, ...rest] = text.split(". ");
+  return { title: capital(title), more: rest.join(". ") };
+}
+export const whyNot = (rating) => h("ul", { class: "whys" }, rating.broken.map(reason).map(({ title, more }) =>
+  h("li", {}, h("strong", {}, title), more && h("p", {}, `${more}.`))));
 
 export const button = (kind, text, onclick, symbol) =>
   h("button", { type: "button", class: `button ${kind}`, onclick }, symbol && icon(symbol), text);

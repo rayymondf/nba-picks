@@ -26,6 +26,7 @@ from nba_picks import VERSION
 from nba_picks.model.features import DOUBLES, SMALL_STATS, STATS
 from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import decimal_to_american, read_price
+from nba_picks.rating.board import other_side
 from nba_picks.rating.both import Half, find_other_side, find_pairs, is_far_above
 from nba_picks.rating.judge import Bet, judge
 from nba_picks.rating.picks import Pick, at_home, label, rate_own, top_parlays, top_picks
@@ -60,6 +61,11 @@ BOOKS = {
 }
 log = logging.getLogger(__name__)
 NAMES = {**BOOKS, **TYPED_ONLY}
+# Sources that only judge other prices.
+JUDGES = {
+    "pinnacle": "Pinnacle", "novig": "Novig", "prophetx": "ProphetX", "kalshi": "Kalshi",
+    "polymarket_us": "Polymarket",
+}  # fmt: skip
 WEB = Path(__file__).parent / "web"
 # Prices known to be Ontario's. The feed says so for FanDuel and theScore Bet. DraftKings was
 # compared with an Ontario account on 2026-12-27, BET99 with its Ontario site on 2026-12-28.
@@ -165,6 +171,7 @@ def show(pick: Pick, now: datetime, made_at: datetime) -> dict[str, Any]:
         "american": decimal_to_american(offer.price),
         "price_age_minutes": None if age is None else age + (now - made_at).total_seconds() / 60,
         "others": offer.others,
+        "judges": [(NAMES | JUDGES).get(book, book) for book in offer.judges],
         "best_price": offer.best_price,
         "others_chance": offer.others_chance,
         "chance": pick.rating.chance,
@@ -281,6 +288,8 @@ def create_app(
                 [
                     {
                         **show(pick, now, snapshot.made_at),
+                        # Only the ordinary lists of a betting app have both an over and an under.
+                        "both_sides": book in snapshot.board.offers.get(other_side(pick.bet), {}),
                         "recent": lately.get(pick.bet.player_id, {}).get(pick.bet.market),
                         "found_at": snapshot.found.get(place(pick))
                         if pick.rating.recommended

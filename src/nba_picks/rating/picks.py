@@ -9,7 +9,7 @@ from statistics import mean
 
 from nba_picks.model.tonight import Forecast
 from nba_picks.odds.models import TEAM_TOTALS, YES_OR_NO, Market, Side
-from nba_picks.rating.board import EXCHANGES, REFERENCE, Board, compare
+from nba_picks.rating.board import EXCHANGES, REFERENCE, WITHOUT_SAY, Board, compare
 from nba_picks.rating.judge import STAT_OF, Bet, Judgment, judge, prepare, stat_name
 from nba_picks.rating.score import (
     MAX_AGE_MINUTES,
@@ -31,7 +31,6 @@ ONE_STAT = {
     Market.POINTS, Market.REBOUNDS, Market.ASSISTS, Market.THREES, Market.STEALS, Market.BLOCKS,
     Market.TURNOVERS,
 }  # fmt: skip
-WITHOUT_SAY = {"polymarket_us"}
 
 
 @dataclass(frozen=True)
@@ -116,7 +115,9 @@ def check_against_others(
             name: apart for name, (_, apart, age) in near.items() if name != book and age <= latest
         }
         chance = 1 / (1 + exp(-ours - _together(known, by_exchanges))) if known else None
-        checked[book] = replace(offer, others=len(known), others_chance=chance, early=early)
+        checked[book] = replace(
+            offer, others=len(known), others_chance=chance, judges=tuple(known), early=early
+        )
     return checked
 
 

@@ -66,10 +66,11 @@ export async function bothScreen(status, games) {
         h("span", { class: "quiet" }, `Price seen ${each.price_age_minutes < 1 ? "just now" : `${Math.round(each.price_age_minutes)} min ago`}`)),
       h("div", { class: "stake" }, h("span", { class: "quiet" }, "Bet"), h("b", {}, money(bet))));
     const elsewhere = [over, under].filter((each) => !each.ontario_price).map((each) => names[each.book]);
+    const far = [over, under].filter((each) => each.far_above).map((each) => names[each.book]);
     const doubts = [
       profit > (boostAt ? settings.boost / 2 : 0) + TOO_GOOD && "This is unusually good, so one of the prices is probably a mistake or old.",
       !boostAt && minutes(standsSince(pair)) < CONFIRMED && `One of these prices is less than ${CONFIRMED} minutes old. In our test, only pairs that were still there after ${CONFIRMED} minutes counted.`,
-      ...[over, under].filter((each) => each.far_above).map((each) => `${names[each.book]} pays far more than the others on this, so its price may be old or a mistake.`),
+      far.length > 0 && `${far.join(" and ")} ${far.length === 1 ? "pays" : "pay"} far more than the other sportsbooks on this, so ${far.length === 1 ? "that price" : "one of them"} may be old or a mistake.`,
       elsewhere.length > 0 && `The ${elsewhere.length === 1 ? "price" : "prices"} of ${elsewhere.join(" and ")} may come from outside Ontario.`,
     ].filter(Boolean);
     return h("article", { class: "card pair" },
@@ -138,9 +139,10 @@ export async function bothScreen(status, games) {
     h("p", {}, "With a 30% boost at FanDuel, DraftKings or theScore Bet and the other side at another of the three, the best pair of a normal night locked in about 6% of both bets together (28 nights). The fifth best locked in 4% to 5%, a typical line only about 1%."),
     h("p", {}, "It counts only if both bets are placed at once. About half of the best pairs had a price far above the other sportsbooks, so look at both in the apps first."),
     h("p", {}, "It is small money, because a boost has a highest stake. Read its rules first: which bets count, the lowest price allowed, and how much you may bet. A boost for parlays only does not work here."))
-    : notice("plain", "info", h("strong", {}, "We are still testing this"),
-      h("p", {}, "On past prices of 191 games at eight sportsbooks, such pairs earned about 2%. At only FanDuel, DraftKings and theScore Bet it is not proven: there were 62 pairs, and without five lucky games they lost a little. Whether the prices are really there in the apps is what we check now."),
-      h("p", {}, "It is not free of risk. In that test about 1 pair in 14 lost money, because the second price had changed 5 minutes later. At those three sportsbooks it was 1 in 4."));
+    : notice("plain", "info", h("strong", {}, "A small profit, whoever wins, if both sportsbooks accept their bet"),
+      h("ul", {}, h("li", {}, "The risk is the second bet. In our test of 191 past games, 1 pair in 14 lost money, because the second price had changed 5 minutes later. At only FanDuel, DraftKings and theScore Bet it was 1 in 4."),
+        h("li", {}, "At eight sportsbooks together the pairs earned about 2%."),
+        h("li", {}, "At only those three it is not proven. There were 62 pairs, and without five lucky games they lost a little.")));
 
   return { title: "Both sides", subtitle: `${dayName(page.day)}. Bet the over at one sportsbook and the under at another, so that one of them wins.`,
     content: h("div", { class: "stack" }, ways("both"),
@@ -151,8 +153,7 @@ export async function bothScreen(status, games) {
           slider({ label: "Profit, at least", min: CLOSEST, max: 0.05, step: 0.005, value: settings.minProfit, show: (value) => `${signed(value)}%`, change: change("minProfit") })),
         boosts,
         toggle("Only my betting apps", !settings.anyBook, (on) => { saveSettings({ anyBook: !on }); show(); })),
-      heading, list, more,
-      h("section", { class: "stack tight" }, h("h2", {}, "How to do it"),
+      h("details", {}, h("summary", {}, "How to do it, and what can go wrong"), h("div", { class: "stack tight" },
         h("ol", { class: "steps" }, [
           "Open the game in both apps and go to the player props. Look for the list with both over and under, often called “O/U”. At BET99, for example: Player Props, Rebounds, then “Rebounds (O/U)”.",
           "Put each bet in its bet slip with the amount shown here.",
@@ -166,5 +167,6 @@ export async function bothScreen(status, games) {
           "Do not count on “cash out” to undo a bet. It is not always offered, and it usually pays back less than you bet.",
           "The rules for a player who does not play can differ. Check them in both apps.",
           "Sportsbooks may limit an account that does this often.",
-        ].map((text) => h("li", {}, capital(text)))))) };
+        ].map((text) => h("li", {}, capital(text)))))),
+      heading, list, more) };
 }

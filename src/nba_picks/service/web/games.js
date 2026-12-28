@@ -1,10 +1,11 @@
 // Tonight's games: live, still to come, and over, with everyone who plays in them.
 import { add } from "./build.js";
 import { explorer, loadPlayer } from "./explorer.js";
+import { help } from "./help.js";
 import { STATS, ago, api, button, chips, dayName, fill, h, icon, notice, openDialog, percent, short, statBet, time } from "./ui.js";
 
 const SECTIONS = [["live", "Live now"], ["upcoming", "Coming up"], ["final", "Final"], ["postponed", "Postponed"]];
-const QUARTERS = { 1: "the 1st quarter", 2: "halftime", 3: "the 3rd quarter", 4: "the 4th quarter" };
+const AFTER = { 1: "the 1st quarter", 2: "the 1st half", 3: "the 3rd quarter", 4: "the 4th quarter" };
 let stat = "player_points";
 let open; // the games whose players are shown
 
@@ -50,16 +51,16 @@ function numbers(game) {
   const { key, color, yesNo, name } = STATS[stat];
   if (yesNo) return h("p", { class: "quiet" }, `The chance of a ${name.toLowerCase()} is only predicted before a game.`);
   if (!game.quarters_read) {
-    return [h("p", { class: "quiet" }, "Predicted before the game. This is updated after each quarter."),
+    return [h("p", { class: "quiet" }, "What we expected before the game. This is updated after each quarter."),
       teams(game, (home) => people(game, home, (player) => player.expected[key], () => 0, (player) => player.expected[key].toFixed(1), color))];
   }
   const over = game.status === "final" && game.quarters_read > 4;
   const now = (player) => player.now[key] || 0;
   const end = (player) => (player.final ? player.final[key] : now(player));
   const played = (player) => !over || Object.keys(player.now).length > 0;
-  return [h("p", { class: "quiet" }, over ? "The final number, and in brackets what we predicted before the game." : `As of ${QUARTERS[game.quarters_read]}: the number so far, and the final number we expect.`),
+  return [h("p", { class: "quiet" }, over ? "The final number, and in brackets what we expected before the game." : `After ${AFTER[game.quarters_read]}: the number so far, and the final number we expect. The pale part of each bar is still to come.`),
     teams(game, (home) => people(game, home, end, now,
-      (player) => (over ? [played(player) ? now(player) : "Did not play", h("span", { class: "quiet" }, ` (${player.expected[key].toFixed(1)})`)] : [h("span", { class: "quiet" }, `${now(player)} so far, `), end(player).toFixed(1)]), color))];
+      (player) => (over ? [played(player) ? now(player) : "Did not play", h("span", { class: "quiet" }, ` (${player.expected[key].toFixed(1)})`)] : [h("span", { class: "quiet" }, `${now(player)} so far, about `), end(player).toFixed(1)]), color))];
 }
 
 function people(game, home, value, solid, text, color) {
@@ -71,19 +72,19 @@ function people(game, home, value, solid, text, color) {
       h("b", {}, text(player))));
 }
 
-const score = (points) => `${points.away.toFixed(0)} to ${points.home.toFixed(0)}`;
+const score = (game, points) => `${short(game.away_name)} ${points.away.toFixed(0)}, ${short(game.home_name)} ${points.home.toFixed(0)}`;
 
 // One line on how the prediction compares with what happened, or with what we think now.
 function comparison(game) {
   if (game.status === "live") {
-    return [game.now && h("p", {}, "Predicted final score ", h("strong", {}, score(game.now))),
-      h("p", { class: "quiet" }, `Before the game we predicted ${score(game.before)}.`)];
+    return [game.now && h("p", {}, "We now expect ", h("strong", {}, score(game, game.now))),
+      h("p", { class: "quiet" }, `Before the game we expected ${score(game, game.before)}.`)];
   }
   if (game.status !== "final") return null;
   const favourite = game.before.home_wins >= 0.5;
   const right = favourite === game.home_score > game.away_score;
   return h("p", { class: "verdict" }, icon(right ? "check" : "close"),
-    h("span", {}, `We predicted ${score(game.before)}, with the ${short(favourite ? game.home_name : game.away_name)} ${percent(favourite ? game.before.home_wins : 1 - game.before.home_wins)} to win.`));
+    h("span", {}, `${right ? "We had the right winner" : "We had the wrong winner"}: the ${short(favourite ? game.home_name : game.away_name)}, with a ${percent(favourite ? game.before.home_wins : 1 - game.before.home_wins)} chance. We expected ${score(game, game.before)}.`));
 }
 
 function card(game, rated) {
@@ -102,7 +103,7 @@ function card(game, rated) {
     chance !== undefined && h("span", { class: "quiet" }, `${percent(wins)} to win`));
   return h("article", { class: `card game ${game.status}` },
     h("p", { class: "state" }, top),
-    !started && h("p", { class: "quiet" }, "Predicted score"),
+    !started && h("p", { class: "quiet" }, "The score we expect", help("games")),
     h("div", { class: "row" }, side(game.away_name, points.away, 1 - chance), side(game.home_name, points.home, chance)),
     chance !== undefined && h("div", { class: "split", role: "img", "aria-label": `${short(game.away_name)} ${percent(1 - chance)}, ${short(game.home_name)} ${percent(chance)}` },
       h("i", { style: { width: percent(1 - chance, 1) } }), h("i", { class: "home" })),

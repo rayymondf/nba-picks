@@ -132,6 +132,8 @@ choose picks. Our own chance still never sees a price.
    **In the last six hours before a game, when we pick, the betting exchanges Novig, ProphetX and Kalshi together count for 80% of this step**, if at
    least two of them have a price. There people bet against each other, and the results sided with them. This is for single
    stats only. For combined stats and earlier in the day every sportsbook and exchange counts the same. Polymarket does not count.
+   A price says something only when both sides of the bet are there and do not cost far too much together: less than 1.09 at an exchange and 1.25
+   at a sportsbook, for a bet that pays 1. Above that, one side is a leftover that nobody trades. See "Leftover prices at exchanges" in `EXPERIMENTS.md`.
 3. **Mix.** 80% what the others say, 20% ours. This is the chance on the card.
 4. **Price.** That chance and the payout give the realistic return.
 

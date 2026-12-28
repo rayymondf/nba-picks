@@ -3,7 +3,7 @@ import { factorList, parts, reasons, stakes } from "./details.js";
 import { parts as switcher, writeDown } from "./diary.js";
 import { explorer, loadPlayer } from "./explorer.js";
 import { help } from "./help.js";
-import { LINES, STATS, api, button, capital, chips, dot, fill, grade, h, icon, matchup, notice, odds, percent, redraw, saveSettings, say, segments, settings, short, signed, statBet } from "./ui.js";
+import { LINES, STATS, api, button, capital, chips, dot, fill, grade, h, icon, matchup, notice, odds, percent, redraw, saveSettings, say, segments, settings, short, signed, statBet, whyNot } from "./ui.js";
 
 const MOST = 6;
 const slip = JSON.parse(sessionStorage.getItem("slip") || "[]");
@@ -159,7 +159,7 @@ export async function buildScreen(status, games) {
         h("p", { class: "ends" }, h("span", {}, `Chance ${percent(chance)}`), h("span", {}, `The line marks ${percent(needed)}, break even`))),
       checked && h("p", {}, h("strong", {}, `Worth it from ${odds(rating.worth_from)}`), enough ? " and up, so this price is high enough." : ", and this price is lower than that.", help("worth")),
       !good && best && h("p", {}, h("strong", {}, `It is a good bet at ${names[best[0]]}, `), `which pays ${odds(answer(best[1]).price)}.`),
-      !good && h("div", {}, h("p", {}, h("strong", {}, "Why it is not a pick"), help("rules")), h("ul", { class: "bullets" }, rating.broken.map((rule) => h("li", {}, capital(rule))))));
+      !good && h("div", {}, h("p", {}, h("strong", {}, "Why it is not a pick"), help("rules")), whyNot(rating)));
   }
 
   // What we expect tonight, and how often this bet would have won lately.
@@ -265,8 +265,8 @@ export async function buildScreen(status, games) {
         h("ul", {}, order.map((each) => appRow(each, book, reply.same_game)))),
       h("details", { "data-id": "apps", open: !books.length }, h("summary", {}, "Choose which apps to compare"), apps),
       reply.judged.map((judgment, at) => h("section", { class: "card" },
-        h("h3", {}, slip.length > 1 ? judgment.label : "Why", help("factors")), outlook(slip[at], judgment),
-        slip.length > 1 ? h("details", { "data-id": `reasons ${JSON.stringify(slip[at])}` }, h("summary", {}, "Why"), reasons(judgment.factors)) : reasons(judgment.factors),
+        h("h3", {}, slip.length > 1 ? judgment.label : `What moves our own ${percent(judgment.chance)}`, help("factors")), outlook(slip[at], judgment),
+        slip.length > 1 ? h("details", { "data-id": `reasons ${JSON.stringify(slip[at])}` }, h("summary", {}, `What moves our own ${percent(judgment.chance)}`), reasons(judgment.factors)) : reasons(judgment.factors),
         STATS[slip[at].market] && !STATS[slip[at].market].yesNo && otherLines(slip[at], at),
         h("details", { "data-id": `why ${JSON.stringify(slip[at])}` }, h("summary", {}, "Every factor"), factorList(judgment.factors)))),
       late === 0 && rating && h("section", { class: "card" }, h("h3", {}, "What you could win"), stakes(answer(result).price, rating),

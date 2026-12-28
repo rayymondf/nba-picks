@@ -4,7 +4,7 @@ import { meter, ring } from "./charts.js";
 import { writeDown } from "./diary.js";
 import { explorer, loadPlayer } from "./explorer.js";
 import { help } from "./help.js";
-import { STATS, button, capital, fill, h, icon, money, notice, odds, percent, saveSettings, settings, signed, slider } from "./ui.js";
+import { STATS, button, fill, h, icon, money, notice, odds, percent, saveSettings, settings, signed, slider, whyNot } from "./ui.js";
 
 const FULL = { "Return": 70, "Chance of winning": 30 };
 
@@ -13,10 +13,8 @@ export const likely = (start) => (start > 0.97 ? "We are almost sure that he sta
     : `We give him a ${percent(start)} chance to start`);
 
 function rules(rating) {
-  if (rating.recommended) return notice("good", "check", "Passes every rule", help("rules"));
-  return notice("plain", "warning", h("strong", {}, "Not a pick: we advise against this bet"), help("rules"),
-    h("p", {}, "However good the numbers above look, this is wrong with it:"),
-    h("ul", {}, rating.broken.map((rule) => h("li", {}, capital(rule)))));
+  if (rating.recommended) return notice("good", "check", h("strong", {}, "Our pick"), help("rules"), h("p", {}, "It passes every rule. That is no promise that it wins."));
+  return notice("plain", "warning", h("strong", {}, "Not a pick: we advise against this bet"), help("rules"), whyNot(rating));
 }
 
 // Slide a stake to see what it could win, and what the bet earns or costs on average.
@@ -31,6 +29,7 @@ export function stakes(price, rating) {
   paint(start);
   return h("div", { class: "stakes" },
     slider({ label: "Try a stake", min: 1, max: 100, step: 1, value: start, show: (value) => money(value).replace(".00", ""), change: (value) => { saveSettings({ stake: value }); paint(value); } }), out,
+    !rating.recommended && h("p", { class: "quiet" }, "This is not a pick, so our advice is to bet nothing on it."),
     limit > 0 && h("p", { class: "quiet" }, `Our stake limit is ${percent(limit, 1)} of your bankroll${bankroll > 0 ? `, which is ${money(bankroll * limit)}` : ""}.`));
 }
 
@@ -74,7 +73,7 @@ export function reasons(factors) {
       : h("p", { class: "quiet" }, "Nothing that matters."));
   };
   // "Points" would be read as points scored, so the effect on the chance is written as a percentage.
-  return h("div", { class: "stack tight" }, h("p", { class: "quiet" }, "How much each one moves the chance of winning, compared with an ordinary night."),
+  return h("div", { class: "stack tight" }, h("p", { class: "quiet" }, "How much each fact about tonight adds to our own number or takes off it, compared with an ordinary night."),
     h("div", { class: "sides" }, side("For this bet", 1), side("Against it", -1)));
 }
 
@@ -90,32 +89,41 @@ export function pickDetails(pick, game, add, books) {
   const chart = h("div", { class: "loading" });
   if (STATS[pick.market]) {
     loadPlayer(pick.game_id, pick.player_id, pick.expected)
-      .then((data) => fill(chart, explorer(data, pick)))
+      .then((data) => fill(chart, explorer(data, pick, undefined, true)))
       .catch((error) => fill(chart, notice("bad", "warning", error.message)))
       .finally(() => chart.classList.remove("loading"));
   }
   const covered = h("div", {});
   if (STATS[pick.market] && !STATS[pick.market].yesNo) cover(pick, books).then((found) => found && fill(covered, found)).catch(() => {}); // only an extra
+  const stat = STATS[pick.market];
+  const number = pick.side === "over" ? Math.floor(pick.line) + 1 : Math.ceil(pick.line) - 1;
+  const needed = 1 / pick.price;
+  const checked = pick.others_chance !== null;
   return h("article", { class: "details" },
-    h("div", { class: "details-head" }, h("div", {}, h("h2", {}, pick.label), h("p", { class: "quiet" }, game)), ring(pick.chance, 1 / pick.price)),
-    h("dl", { class: "facts hero" }, fact("Price", odds(pick.price)), fact(["Needs to win", help("needs")], percent(1 / pick.price)), fact(["Realistic return", help("realistic")], rating.realistic === null ? "Unknown" : `${signed(rating.realistic)}%`), rating.recommended && fact(["Score", help("score")], `${rating.score} (${rating.grade})`)),
+    h("div", { class: "details-head" }, h("div", {}, h("h2", {}, pick.label), h("p", { class: "quiet" }, game)), ring(pick.chance, needed, rating.recommended)),
+    rules(rating),
+    h("dl", { class: "facts hero" }, fact("Price", odds(pick.price)), fact(["Needs to win", help("needs")], percent(needed)),
+      fact([rating.recommended ? "Realistic return" : "Return, if the chance is right", help("realistic")], checked ? `${signed(rating.realistic)}%` : "Unknown"), rating.recommended && fact(["Score", help("score")], `${rating.score} (${rating.grade})`)),
+    h("p", {}, `Of 100 bets like this, ${checked ? "we expect" : "our own numbers expect"} about ${Math.round(100 * pick.chance)} to win. At this price ${Math.ceil(100 * needed)} must win, or you lose money over time.`),
     h("div", { class: "row wrap start-row" }, button("filled", "Add to my bet", () => add(pick), "add"),
       button("tonal", "I placed this", () => writeDown([{ ...pick, stake: settings.stake || 10 }], books), "check")),
-    STATS[pick.market] && !STATS[pick.market].yesNo && h("p", { class: "quiet" }, `It wins with ${pick.side === "over" ? `${Math.floor(pick.line) + 1} or more` : `${Math.ceil(pick.line) - 1} or fewer`}. In your betting app, open the game, then the player props, and look for the list with both over and under, often called “O/U”.`),
-    rules(rating),
+    stat && !stat.yesNo && h("p", { class: "quiet" }, `It wins with ${number} or ${pick.side === "over" ? "more" : "fewer"}. `, pick.both_sides
+      ? "In your betting app, open the game, then the player props, and look for the list with both over and under, often called “O/U”."
+      : `This line is not in the usual over and under list. In your betting app, open the game, then the player props, and look for ${pick.side === "over" ? `“${number}+ ${stat.name.toLowerCase()}” or ` : ""}“alternate” lines.`),
     covered,
     h("section", { class: "stack tight" }, h("h3", {}, "Where the chance comes from", help("chance")),
       h("ul", { class: "meters" },
-        pick.others_chance !== null && meter(pick.others === 1 ? "One other price source" : `${pick.others} other price sources`, pick.others_chance, percent(pick.others_chance, 1)),
-        meter("Our own numbers", pick.own_chance, percent(pick.own_chance, 1)),
-        pick.others_chance !== null && meter("Together", pick.chance, percent(pick.chance, 1), undefined, 1 / pick.price)),
-      h("p", { class: "quiet" }, pick.others_chance === null
-        ? "Nobody else has a price close to this bet right now, so nothing confirms our own numbers."
-        : `The ring shows “Together”: the others count for 80% and our own numbers for 20%. The mark is ${percent(1 / pick.price, 1)}, which this price needs to break even.`)),
+        checked && meter(pick.others === 1 ? pick.judges[0] : `${pick.others} other sources`, pick.others_chance, percent(pick.others_chance, 1)),
+        meter("Our own numbers", pick.own_chance, percent(pick.own_chance, 1), undefined, checked ? undefined : needed),
+        checked && meter("Together", pick.chance, percent(pick.chance, 1), undefined, needed)),
+      checked ? h("p", { class: "quiet" }, `Together, the others count for 80% and our own numbers for 20%. The mark is ${percent(needed, 1)}, what this price needs to break even.`)
+        : h("p", { class: "quiet" }, "Nobody else has a price close to this bet right now, so nothing confirms our own numbers."),
+      checked && pick.others > 1 && h("p", { class: "quiet" }, `The other sources: ${pick.judges.join(", ")}.`),
+      checked && rating.realistic > 0 && rating.value < 0 && h("p", {}, `Our own numbers alone say this bet loses ${Math.abs(100 * rating.value).toFixed(1)}%. The profit depends on the others being right.`)),
     pick.start !== null && pick.start !== undefined && h("p", { class: "quiet start" }, icon("info"), h("span", {}, `His team has not named its starting five yet. ${likely(pick.start)}, and that is in our numbers.`)),
-    h("h3", {}, "Why", help("factors")),
+    h("h3", {}, `What moves our own ${percent(pick.own_chance)}`, help("factors")),
     reasons(pick.factors),
-    STATS[pick.market] && [h("h3", {}, STATS[pick.market].yesNo ? "Recent games" : "Try other lines"), chart],
+    STATS[pick.market] && [h("h3", {}, STATS[pick.market].yesNo ? "Recent games" : "Recent games and other lines"), chart],
     h("h3", {}, "Stake"), stakes(pick.price, rating),
     h("details", {}, h("summary", {}, "Every factor"), factorList(pick.factors)),
     rating.recommended && h("details", {}, h("summary", {}, "How the score was made"), parts(rating)),

@@ -46,30 +46,40 @@ GRADES = ((70, "A"), (55, "B"), (35, "C"))
 PROVEN = {Market.POINTS, Market.REBOUNDS, Market.ASSISTS}
 # Game lines: past closing spreads beat the model, and its totals came out too high in the
 # final test, see docs/EXPERIMENTS.md.
-HELD_BACK = "our model has not shown it can beat sportsbooks on game lines"
-UNTESTED = (
-    "we do not have enough proof yet that our way of picking pays on this kind of bet. This is "
-    "about our tests, not about the player: only points, rebounds and assists, each on its own, "
-    "did well enough"
+# Every reason starts with a few words that stand alone on a card. What follows the first full
+# stop explains them.
+HELD_BACK = (
+    "we do not pick game lines yet. In our tests our forecast of games was not better than the "
+    "sportsbooks'"
 )
-ONE_SIDED = "no other sportsbook has a fresh price close to it, so this price cannot be checked"
+UNTESTED = (
+    "we do not pick this kind of bet yet. In our tests only points, rebounds and assists, each on "
+    "its own, did well enough. This is about our tests, not about the player"
+)
+ONE_SIDED = (
+    "nobody confirms this price. No other source has a fresh price close to it, so the chance is "
+    "only our own opinion"
+)
 EARLY = (
-    f"the game is more than {PICK_WITHIN // timedelta(hours=1)} hours away, "
+    f"it is too early. The game is more than {PICK_WITHIN // timedelta(hours=1)} hours away, "
     "and bets chosen that early did not pay on past prices"
 )
-TOO_SMALL = f"it returns less than +{MIN_RETURN:.0%} on average"
+TOO_SMALL = (
+    f"the return is too small. We ask for at least +{MIN_RETURN:.0%} on average, to leave room for "
+    "mistakes in our estimate"
+)
 # Words that tell which rule a problem comes from. A bet that only one of these rules holds back
 # is followed too, so its results show whether the rule is worth keeping.
 RULES_ON_TRIAL = {
-    "only one other sportsbook": "Two other sportsbooks",
-    "from the sportsbooks' average": "Within 12 points",
+    "only one other source confirms it": "Two other sportsbooks",
+    "we disagree with the others": "Within 12 points",
     "expect a very different game": "Same view of the game",
     EARLY: "Last 6 hours",
     TOO_SMALL: "Realistic return",
-    "it wins only": "40% chance",
-    "a good price on such a likely bet": "70% chance",
-    "minutes expected": "15 minutes",
-    "games this season": "15 games",
+    "it loses too often": "40% chance",
+    "looks too good for such a likely bet": "70% chance",
+    "he plays too little": "15 minutes",
+    "we know too little about him": "15 games",
     "after a long absence": "Not his first game back",
     "listed as questionable": "Not questionable",
 }
@@ -85,6 +95,7 @@ class Offer:
     fair: float | None = None  # this book's own chance, without its margin
     others: int = 0  # how many other books price both sides of it, or of a line close to it
     others_chance: float | None = None  # their average chance, without their margin
+    judges: tuple[str, ...] = ()  # who they are
     best_price: float | None = None  # the best price at any book
     market_chance: float | None = None  # the middle chance of all books, to compare ours with
     game_gap: float = 0.0  # for a player's bet: how far apart we are on who wins his game
@@ -153,30 +164,41 @@ def _score(realistic: float | None, chance: float) -> tuple[int, str, dict[str, 
 
 
 def _problems(market: Market, judgment: Judgment, offer: Offer) -> list[str]:
-    broken = list(judgment.problems)
+    """What is wrong with this bet itself comes first, what we have not tested yet last."""
+    broken = []
+    if offer.others_chance is not None:
+        if offer.age_minutes is not None and offer.price * offer.others_chance > MAX_PAYBACK:
+            broken.append(
+                "the price looks like a mistake. It pays far more than the other sportsbooks think "
+                "is fair, and a sportsbook may cancel a bet at a wrong price"
+            )
+        if offer.others < MIN_OTHERS:
+            broken.append(
+                "only one other source confirms it. One price can be old or wrong, so we want at "
+                f"least {MIN_OTHERS}"
+            )
+        if abs(judgment.chance / (1 - judgment.push) - offer.others_chance) > MAX_MARKET_GAP:
+            broken.append(
+                "we disagree with the others. Our own chance is more than "
+                f"{100 * MAX_MARKET_GAP:.0f} points away from theirs, and that usually means that "
+                "somebody missed news"
+            )
+        if offer.game_gap > MAX_GAME_GAP:
+            broken.append(
+                "the sportsbooks expect a very different game. A key player may be out, so "
+                "wait for the lineups"
+            )
+    else:
+        broken.append(ONE_SIDED)
+    broken += judgment.problems
+    if offer.age_minutes is not None and offer.age_minutes > MAX_AGE_MINUTES:
+        broken.append(f"the price is old. We saw it {offer.age_minutes:.0f} minutes ago")
+    if offer.early:
+        broken.append(EARLY)
     if market not in PLAYER_MARKETS:
         broken.append(HELD_BACK)
     elif market not in PROVEN:
         broken.append(UNTESTED)
-    if offer.early:
-        broken.append(EARLY)
-    if offer.age_minutes is not None and offer.age_minutes > MAX_AGE_MINUTES:
-        broken.append(f"the price is {offer.age_minutes:.0f} minutes old")
-    if offer.others_chance is None:
-        return [*broken, ONE_SIDED]
-    if offer.others < MIN_OTHERS:
-        broken.append("only one other sportsbook has a line close to this one")
-    if abs(judgment.chance / (1 - judgment.push) - offer.others_chance) > MAX_MARKET_GAP:
-        broken.append(
-            "more than 12 points from the sportsbooks' average, so we may be missing news"
-        )
-    if offer.game_gap > MAX_GAME_GAP:
-        broken.append(
-            "the sportsbooks expect a very different game, so a key player may be out: "
-            "wait for the lineups"
-        )
-    if offer.age_minutes is not None and offer.price * offer.others_chance > MAX_PAYBACK:
-        broken.append("it pays far more than at every other sportsbook, so it looks like a mistake")
     return broken
 
 
@@ -185,14 +207,26 @@ def rate(market: Market, judgment: Judgment, offer: Offer) -> Rating:
     chance = judgment.chance if joint is None else joint
     realistic = None if joint is None else value_of(joint, push, offer.price)
     broken = _problems(market, judgment, offer)
-    if realistic is not None and realistic < MIN_RETURN:
-        broken.append(TOO_SMALL)
+    if joint is not None and chance > MAX_CHANCE and (realistic or 0) >= 0:
+        broken.insert(
+            0,
+            f"it looks too good for such a likely bet. The estimate is {chance:.0%}, but on past "
+            "prices bets like this won clearly less often than promised",
+        )
+    elif joint is not None and chance > MAX_CHANCE:
+        broken.append(f"it is more likely than we pick. We stop at {MAX_CHANCE:.0%}")
+    if realistic is not None and realistic < 0:
+        broken.insert(
+            0,
+            f"the price is too low. On average it loses {abs(realistic):.1%} of what you bet",
+        )
+    elif realistic is not None and realistic < MIN_RETURN:
+        broken.insert(0, TOO_SMALL)
     if chance < MIN_CHANCE:
-        broken.append(f"it wins only {chance:.0%} of the time, below {MIN_CHANCE:.0%}")
-    if joint is not None and chance > MAX_CHANCE:
-        broken.append(
-            f"it should win {chance:.0%} of the time, and on past prices "
-            "a good price on such a likely bet was mostly a sign that the sportsbook knew something"
+        broken.insert(
+            0,
+            f"it loses too often. It wins {chance:.0%} of the time, "
+            f"and we ask for {MIN_CHANCE:.0%}",
         )
     score, grade, parts = _score(realistic, chance)
     stake = 0.0 if broken else kelly_stake(chance / (1 - push), offer.price)
@@ -250,11 +284,17 @@ def rate_parlay(legs: list[Leg], price: float | None = None) -> Rating:
         for problem in _problems(leg.bet.market, leg.judgment, leg.offer)
     ]
     if len(legs) > MAX_LEGS:
-        broken.append(f"more than {MAX_LEGS} legs")
+        broken.append(f"it has too many legs. We stop at {MAX_LEGS}")
     if realistic is not None and realistic < MIN_PARLAY_RETURN:
-        broken.append(f"it returns {realistic:+.1%} on average, below +{MIN_PARLAY_RETURN:.0%}")
+        broken.append(
+            f"the return is too small. It returns {realistic:+.1%} on average, and we ask for "
+            f"+{MIN_PARLAY_RETURN:.0%}"
+        )
     if chance < MIN_PARLAY_CHANCE:
-        broken.append(f"it wins only {chance:.0%} of the time, below {MIN_PARLAY_CHANCE:.0%}")
+        broken.append(
+            f"it loses too often. It wins {chance:.0%} of the time, and we ask for "
+            f"{MIN_PARLAY_CHANCE:.0%}"
+        )
     score, grade, parts = _score(realistic, chance)
     stake = 0.0 if broken else kelly_stake(chance, payout)
     worth = None

@@ -46,6 +46,7 @@ STAT_NAMES = {
 }
 # One in ten estimates falls more than this many standard errors below the middle.
 CAUTION = 1.28
+NO_REPORT = "there is no fresh injury report. Somebody may be out without us knowing it"
 MIN_GAMES = 15
 MIN_MINUTES = 15.0
 # In the first game back after this many days, players have played about a minute less than
@@ -98,9 +99,12 @@ def _judge(forecast: Forecast, bet: Bet) -> Judgment:
 
 
 def _source_problems(forecast: Forecast) -> list[str]:
-    problems = [] if forecast.news.known else ["no fresh injury report"]
+    problems = [] if forecast.news.known else [NO_REPORT]
     if forecast.days_behind:
-        problems.append("last night's games are not in the stats yet")
+        problems.append(
+            "last night's games are not in the stats yet. "
+            "Picks come back by themselves once they are"
+        )
     return problems
 
 
@@ -182,14 +186,18 @@ def _judge_player(forecast: Forecast, bet: Bet) -> Judgment:
     tie = reached[0] - over if reached else np.zeros_like(over)
     problems = _source_problems(forecast)
     if row["plain"] in forecast.news.uncertain:
-        problems.append("listed as questionable")
+        problems.append("he is listed as questionable. He may not play, or less than usual")
     if row["x_days_off"] >= LONG_ABSENCE:
-        problems.append("first game back after a long absence")
+        problems.append("his first game back after a long absence. Players usually play less in it")
     if row["x_games"] < MIN_GAMES:
-        problems.append(f"only {row['x_games']:.0f} games this season")
+        problems.append(
+            f"we know too little about him. He has {row['x_games']:.0f} games this season, and we "
+            f"ask for {MIN_GAMES}"
+        )
     if row["expected_minutes"] < MIN_MINUTES:
         problems.append(
-            f"only {row['expected_minutes']:.0f} minutes expected, and that can change quickly"
+            f"he plays too little. We expect {row['expected_minutes']:.0f} minutes, and our "
+            "forecast is weakest for players with few minutes"
         )
     judgment = _finish(
         forecast, bet, over, tie, list(forecast.without), float(row[f"expected_{stat}"]), problems

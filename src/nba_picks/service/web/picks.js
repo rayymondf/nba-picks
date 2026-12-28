@@ -4,7 +4,7 @@ import { add } from "./build.js";
 import { ring } from "./charts.js";
 import { pickDetails } from "./details.js";
 import { help } from "./help.js";
-import { KINDS, STATS, ago, api, button, capital, chips, dayName, dot, fill, grade, h, icon, kindOf, marketName, matchup, notice, odds, openDialog, percent, saveSettings, segments, settings, signed, slider, statBet, time, toggle } from "./ui.js";
+import { KINDS, STATS, ago, api, button, capital, chips, dayName, dot, fill, grade, h, icon, kindOf, marketName, matchup, notice, odds, openDialog, percent, reason, saveSettings, segments, settings, signed, slider, statBet, time, toggle } from "./ui.js";
 
 const wide = matchMedia("(min-width: 1100px)");
 const roomy = matchMedia("(min-width: 840px)");
@@ -18,8 +18,8 @@ const keyOf = (pick) => [pick.game_id, pick.market, pick.player_id, ...(everyLin
 // What a bet returns at the chance that the other sportsbooks and ours give together.
 const realistic = (pick) => pick.rating.realistic ?? -1;
 const SORTS = {
-  score: { name: "Best score", by: (pick) => pick.rating.score },
-  chance: { name: "Safest", by: (pick) => pick.chance },
+  score: { name: "Best score", by: (pick) => pick.rating.score + (pick.rating.recommended ? 100 : 0) },
+  chance: { name: "Most likely", by: (pick) => pick.chance },
   value: { name: "Biggest return", by: realistic },
 };
 
@@ -74,12 +74,12 @@ export async function picksScreen(status, games) {
         h("span", { class: "pick-text" }, h("span", { class: "who" }, whoOf(pick)), h("span", { class: "bet" }, betName(pick)),
           h("span", { class: "quiet" }, matchups.get(pick.game_id)),
           pick.found_at && h("span", { class: "quiet" }, "Found ", h("span", { "data-stamp": pick.found_at }, ago(pick.found_at)))),
-        ring(pick.chance, 1 / pick.price)),
+        ring(pick.chance, 1 / pick.price, pick.rating.recommended)),
       lately(pick),
       h("span", { class: "pick-foot" }, h("span", { class: "odds" }, odds(pick.price)),
-        h("span", { class: realistic(pick) > 0 && pick.rating.recommended ? "return up" : "return" }, pick.rating.realistic === null ? "Nobody else prices this" : `${signed(realistic(pick))}% realistic return`)),
+        h("span", { class: realistic(pick) > 0 && pick.rating.recommended ? "return up" : "return" }, pick.rating.realistic === null ? "Nobody else prices this" : `${signed(realistic(pick))}% ${pick.rating.recommended ? "realistic return" : "if the chance is right"}`)),
       !pick.rating.recommended && broken.length > 0 && h("span", { class: "why-not" }, icon("warning"),
-        h("span", {}, capital(broken[0]), broken.length > 1 && `, and ${broken.length - 1} more`)));
+        h("span", {}, reason(broken[0]).title, broken.length > 1 && `, and ${broken.length - 1} more ${broken.length === 2 ? "reason" : "reasons"}`)));
     node.pick = pick;
     return node;
   }
@@ -122,7 +122,7 @@ export async function picksScreen(status, games) {
   // The slider ends where there is nothing left to show: no pick is more likely than the rule allows.
   const likeliest = () => (everything ? 0.9 : LIKELIEST - 0.05);
   const leastChance = h("div", {});
-  const drawChance = () => fill(leastChance, slider({ label: "Chance of winning, at least", about: help("chance"), min: 0, max: likeliest(), step: 0.05,
+  const drawChance = () => fill(leastChance, slider({ label: "Chance of winning, at least", about: help("likely"), min: 0, max: likeliest(), step: 0.05,
     value: Math.min(settings.minChance, likeliest()), show: (value) => percent(value), change: change("minChance") }));
 
   function show(count = AT_ONCE) {
@@ -137,7 +137,9 @@ export async function picksScreen(status, games) {
     waiting = setTimeout(() => showParlays(visible), 200); // once a slider stops moving
     fill(heading, h("h2", {}, `${wanted.length.toLocaleString("en-CA")} ${everything ? "bet" : "pick"}${wanted.length === 1 ? "" : "s"}`),
       h("p", { class: "quiet" }, h("span", { class: "counted" }, `${page.rated.toLocaleString("en-CA")} prices checked at ${book.name}`, help("checked")), h("span", { class: "counted" }, `${passing} ${passing === 1 ? "bet passes" : "bets pass"} every rule`, help("rules"))),
-      cards.length > 0 && h("p", { class: "quiet legend" }, `${everyLine ? "Every line is shown." : "Each card is the best line we found for that player and stat."} The ring is the chance of winning. The mark on it shows what the price needs to break even, so a ring filled past its mark is in your favour.`));
+      cards.length > 0 && h("p", { class: "quiet legend" }, "The ring is the chance of winning, and the mark on it is what the price needs to break even. ", everything ? "A blue ring is a pick. Grey means that we advise against the bet." : "Every pick is filled past its mark."),
+      cards.length > 0 && everything && notice("plain", "info", h("strong", {}, "Most of these are not picks"),
+        h("p", {}, "Look at the reason on each card first. A likely bet with a high return is rare, and often a price that is old or wrong: on 191 past games, bets above 70% that promised 10% or more won 65 times in 100 instead of 77.")));
     fill(list, cards.length ? cards : nothing());
     fill(more, wanted.length > count && button("tonal", `Show ${Math.min(AT_ONCE, wanted.length - count)} more`, () => show(count + AT_ONCE)));
     const open = cards.find((each) => keyOf(each.pick) === settings.open) || cards[0];
@@ -149,8 +151,8 @@ export async function picksScreen(status, games) {
   function showEverything(on) {
     everything = on;
     drawChance();
-    fill(only, toggle("Only bets that pass every rule", !everything, (value) => showEverything(!value)),
-      toggle("Every line, not only the best for each player and stat", everyLine, (value) => { everyLine = value; dispatchEvent(new Event("redraw")); }));
+    fill(only, toggle("Only our picks", !everything, (value) => showEverything(!value), "Bets that pass every rule. Turn it off to see the others, and why we advise against them."),
+      toggle("Show every line", everyLine, (value) => { everyLine = value; dispatchEvent(new Event("redraw")); }, "Off: one card for each player and stat, with the best line. On: a card for every line, such as over 19.5, 20.5 and 21.5."));
     show();
   }
   const change = (key) => (value) => { saveSettings({ [key]: value }); show(); };
@@ -170,7 +172,7 @@ export async function picksScreen(status, games) {
     h("details", { class: "more-filters", open: roomy.matches }, h("summary", {}, "Filters"), h("div", {},
       h("div", { class: "filter-grid" },
       leastChance,
-      slider({ label: "Realistic return, at least", about: help("realistic"), min: LOWEST, max: 0.1, step: 0.01, value: settings.minReturn, show: (value) => `${signed(value, 0)}%`, change: change("minReturn") })),
+      slider({ label: "Realistic return, at least", about: help("returns"), min: LOWEST, max: 0.1, step: 0.01, value: settings.minReturn, show: (value) => `${signed(value, 0)}%`, change: change("minReturn") })),
     stats,
     h("div", { class: "row wrap" },
       segments("Sort by", Object.entries(SORTS).map(([key, sort]) => ({ key, name: sort.name })), settings.sort, change("sort")),
@@ -187,7 +189,7 @@ export async function picksScreen(status, games) {
   };
 
   showEverything(everything);
-  return { title: "Today's bets", subtitle: `${dayName(page.day)}. Picks are bets that pay more than their chance of winning asks for.`, content: h("div", { class: "two-pane" },
+  return { title: "Today's bets", subtitle: `${dayName(page.day)}. Our picks are bets whose price pays more than their chance of winning asks for.`, content: h("div", { class: "two-pane" },
     h("div", { class: "stack" }, ways("picks"), filters,
       !book.ontario_price && notice("plain", "info", `${book.name}'s prices here may come from outside Ontario. Check the price in your app before you use it.`),
       heading, list, more, parlays),

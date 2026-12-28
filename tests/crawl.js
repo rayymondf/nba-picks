@@ -48,7 +48,7 @@ window.agree = () => {
   for (const card of cards) if (chance(card) < least - 0.006) found.push(`a ${chance(card)} bet is shown with the slider at ${least}`);
   const total = number(document.querySelector(".two-pane h2").textContent.split(" ")[0]);
   if (Math.min(total, 60) !== cards.length) found.push(`${total} bets announced, ${cards.length} shown`);
-  if (settings.sort === "chance" && cards.some((card, at) => at && chance(card) > chance(cards[at - 1]) + 0.011)) found.push("Safest is not in order");
+  if (settings.sort === "chance" && cards.some((card, at) => at && chance(card) > chance(cards[at - 1]) + 0.011)) found.push("Most likely is not in order");
   const names = new Set(cards.map((card) => `${card.querySelector(".who").textContent} ${card.querySelector(".bet").textContent}`.toLowerCase()));
   for (const leg of document.querySelectorAll(".parlay .legs li")) if (!names.has(leg.textContent.toLowerCase())) found.push(`a parlay uses a bet that is not shown: ${leg.textContent}`);
   const open = document.querySelector('.card.pick[aria-current="true"]');

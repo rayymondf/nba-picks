@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 8:15 AM.
+Last updated: Monday, December 28, 2026, 4:35 PM.
 
 ## Where we are
 
@@ -19,7 +19,7 @@ Last updated: Monday, December 28, 2026, 8:15 AM.
 | 3. Rating | Rules version 10: other sportsbooks, betting exchanges and our own chance choose together. Picks on points, rebounds and assists only |
 | 4. Paper trading | Night 1 of 14 was with model 6. The count starts again tonight with rules 10, because they make other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.32 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.36 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 191 past games rules 9 returned about +4% ± 1.2 on 9,000 bets, before our own 20% is added. That is promising but fragile: +1.0% in the
@@ -112,7 +112,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
-| 4:25 PM | Build | Version 2.35: "Bets I placed", a diary of real bets with price and stake. The app settles them right after the game, adds up the money, and says when a bet can be covered at another sportsbook with a locked profit |
+| 4:35 PM | **Fixed, clearer**, 2.36 | Raymond asked why a 93% bet was no pick. The 93% was wrong: it came from a leftover price at an exchange. Tested on 1.3 million past prices, such prices are now left out. The filters were tested too: the chance is honest, the return and the rules do sort bets. Every reason now has a short title and an explanation, the sources are named, a bet that is no pick is grey, and Both sides and Games are worded more simply |
+| 4:15 PM | Build | Version 2.35: "Bets I placed", a diary of real bets with price and stake. The app settles them right after the game, adds up the money, and says when a bet can be covered at another sportsbook with a locked profit |
 | 4:10 PM | Test | Covering a pick later, when the price has moved our way: 22% of the picks instead of 12% at a locked profit of 1%, and a smaller deepest fall (16 bets instead of 27). Most picks can never be covered. Not built yet |
 | 3:59 PM | **Test, build** | Covering a pick with the other side at another sportsbook: a quarter of the picks could be covered at no cost. That keeps about half of the promised profit without the risk. Version 2.34 shows it in the details of a bet. Which of the two bets comes first hardly matters |
 | 3:56 PM | Check | Can an accepted bet be taken back? No sportsbook gives that right. FanDuel's Ontario terms say no, theScore Bet decides case by case, and cash out is never guaranteed. A review says BET99 may cancel an accepted bet before the game without a reason, and FanDuel can settle a clear mistake at the corrected price. So "Both sides" keeps the risk of holding one bet alone |

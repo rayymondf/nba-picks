@@ -113,6 +113,8 @@ input[type="range"]::-moz-range-thumb { width: 4px; height: 2.5rem; border: 0; b
 
 /* Switch */
 .toggle { display: inline-flex; align-items: center; gap: .75rem; min-height: 3rem; font-size: .875rem; font-weight: 500; cursor: pointer; }
+.toggle > span { display: grid; max-width: 34rem; }
+.toggle .quiet { font-weight: 400; }
 .toggle input {
   appearance: none; flex: none; width: 3.25rem; height: 2rem; margin: 0; border: 2px solid var(--outline); border-radius: 1rem; background: var(--surface-container-highest); cursor: pointer; position: relative; transition: .2s;
 }
@@ -172,6 +174,9 @@ button.card { transition: border-radius .2s, background .2s; }
 .grade.off { padding: .125rem .75rem; color: var(--on-surface-variant); }
 .why-not { display: flex; align-items: flex-start; gap: .375rem; font-size: .875rem; line-height: 1.25rem; }
 .why-not .icon { width: 1.125rem; height: 1.125rem; }
+.whys { display: grid; gap: .625rem; margin-top: .5rem; }
+.notice .whys li { list-style: none; margin: 0; }
+.whys li { padding-left: .75rem; border-left: 3px solid var(--outline); }
 .legs { display: grid; gap: .5rem; min-width: 0; font-weight: 550; }
 .legs li { display: flex; gap: .5rem; align-items: baseline; }
 .leg { display: flex; gap: .75rem; align-items: baseline; }

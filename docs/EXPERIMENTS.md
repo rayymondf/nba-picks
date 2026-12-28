@@ -1676,6 +1676,64 @@ price and the highest stake, and again 5 minutes later. If fewer than 70% are th
 in the pair (887), BET99 first ended in a sure loss in 5.4% of pairs and BET99 second in 3.6%. The price far above the others first was
 0.3 points ± 0.1 better over all pairs, but not with BET99. Twice the wait costs more than the wrong order: at 10 minutes 8.2% and 5.1%.
 
+### Leftover prices at exchanges, and do the filters work? (2026-12-28)
+
+Raymond asked why Paul George over 16.5 points + assists had a 93% chance and was still no pick. **The 93% was wrong.** The only other source was
+ProphetX, with 1.01 on over 14.5 and 3.85 on the under. Nobody traded there. The two together cost 1.249, just under the limit of 1.25, and the app read
+97% from them. FanDuel's own price means 82% at most, and our own numbers said 69%. James Harden and Dejounte Murray had the same fault that evening.
+
+**Which prices can be trusted?** 1.3 million prices with both sides, points, rebounds and assists, main and extra lines, at five moments before 191 games. For the
+favourite of each: what the source said, against how often it won. "Cost" is what both sides together cost for a bet that pays 1.
+
+| Cost | Sportsbooks | Novig | ProphetX | ProphetX, 85% and more |
+| --- | --- | --- | --- | --- |
+| 1.03 to 1.06 | +0.4 ± 0.3 | -0.4 ± 0.2 | -0.5 ± 0.3 | -1.6 ± 0.4 |
+| 1.06 to 1.09 | +0.3 ± 0.4 | -1.3 ± 0.4 | -0.9 ± 0.3 | -2.2 ± 0.3 |
+| 1.09 to 1.12 | -0.2 ± 0.6 | -1.8 ± 0.7 | -1.1 ± 0.4 | -3.4 ± 0.5 |
+| 1.12 to 1.16 | +4.3 ± 2.0 | -1.7 ± 0.8 | -2.1 ± 0.5 | -4.1 ± 0.7 |
+| 1.16 to 1.20 | too few | -1.4 ± 1.1 | -3.1 ± 0.6 | -5.6 ± 0.9 |
+| 1.20 to 1.25 | too few | -4.7 ± 1.2 | -3.9 ± 0.6 | -6.8 ± 0.9 |
+| 1.25 to 1.40, already left out | too few | -5.7 ± 1.4 | -5.2 ± 0.4 | -8.9 ± 0.7 |
+
+The more the two sides cost, the more an exchange overstates its favourite. Sportsbooks do not have this. **Built in version 2.36:** an exchange counts only when both
+sides together cost less than 1.09. For sportsbooks the limit stays 1.25.
+
+**Were the picks hurt by it?** Hardly. The same way of picking on the same 191 games, before our own 20% is added:
+
+| Limit | Picks | Result | Above 70%, promised 4% or more |
+| --- | --- | --- | --- |
+| 1.25 | 5,029 | +7.9% ± 1.8 | -1.0% ± 2.7 (604) |
+| 1.12 | 4,425 | +6.1% ± 1.8 | -0.7% ± 2.6 (629) |
+| **1.09** | 4,258 | +6.8% ± 1.8 | +0.1% ± 2.5 (661) |
+| 1.07 | 4,184 | +6.1% ± 1.8 | +1.5% ± 2.4 (697) |
+
+The rules already kept most of these bets out. So this repairs the chance on the screen, not the profit. On unseen games in other sports: hockey -5.9% ± 3.8 instead of
+-5.0% ± 3.2, football +7.3% ± 4.3 instead of +5.8% ± 3.9. The 1.09 was chosen from the first table, not from the results of picks.
+
+**Do the filters on Today do what they say?** What a person sees at one sportsbook at six moments before a game, limit 1.09, without our own 20%:
+
+| Filter | Bets seen | Said | Won | Return |
+| --- | --- | --- | --- | --- |
+| All lines, rules off | 1,081,119 | 59.6% | 60.1% | -4.6% ± 0.3 |
+| **All lines, picks only** | 9,563 | 55.8% | 55.0% | **+5.9% ± 2.3** |
+| Best line only, rules off | 300,049 | 56.4% | 56.7% | -2.3% ± 0.5 |
+| Best line only, picks only | 8,538 | 55.7% | 54.3% | +4.9% ± 2.2 |
+| Chance 35% to 50%, rules off | 301,815 | 44.7% | 44.6% | -6.0% ± 0.8 |
+| Chance 60% to 70% | 149,311 | 64.6% | 65.4% | -3.8% ± 0.6 |
+| Chance 80% to 90% | 124,500 | 84.9% | 86.3% | -3.8% ± 0.5 |
+| Chance 90% and more | 25,436 | 92.0% | 92.4% | -3.5% ± 0.6 |
+| Return -5% to 0% | 384,830 | 60.7% | 61.2% | -2.4% ± 0.5 |
+| Return 0% to 2% | 32,239 | 58.9% | 59.0% | +1.0% ± 1.0 |
+| Return 4% to 7% | 7,732 | 57.8% | 56.4% | +3.1% ± 1.9 |
+| Return 10% and more, picks only | 1,739 | 56.5% | 53.8% | +9.0% ± 5.1 |
+| Return 10% and more, chance above 70% | 457 | 76.9% | 65.4% | +2.2% ± 6.8 |
+| Return 10% and more, one other source | 122 | 67.6% | 50.8% | -11.1% ± 9.7 |
+
+- **The chance is honest** in every group, within about 1.4 points. But a higher chance does not earn more.
+- **The return sorts bets.** Below 0 loses, above 0 does not, though the biggest promises are kept only in part.
+- **"Every line" finds as good picks as "best line"**, only more of them on the same players. The difference is within luck.
+- **The rules make the difference**, but they were made on these same games, so the +5.9% is too kind. On unseen games the way of picking broke even.
+
 ### Covering a pick with the other side (2026-12-28)
 
 **Question.** A pick can lose. What if the other side is bet at the same moment at another sportsbook, when that is cheap?

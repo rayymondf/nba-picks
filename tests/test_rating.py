@@ -104,15 +104,16 @@ def test_judging_many_bets_at_once_changes_nothing(forecast):
 @pytest.mark.parametrize(
     ("judgment", "price", "words"),
     [
-        (judged(), offer(1.71), "returns less than"),
-        (judged(0.33), offer(3.4, 0.31), "it wins only 31%"),
-        (judged(), offer(age_minutes=6), "minutes old"),
-        (judged(), offer(others=1), "only one other sportsbook"),
-        (judged(), offer(others_chance=None), "cannot be checked"),
+        (judged(), offer(1.74), "return is too small"),
+        (judged(), offer(1.6), "price is too low"),
+        (judged(0.33), offer(3.4, 0.31), "It wins 31% of the time"),
+        (judged(), offer(age_minutes=6), "the price is old"),
+        (judged(), offer(others=1), "only one other source"),
+        (judged(), offer(others_chance=None), "nobody confirms this price"),
         (judged(0.70), offer(), "more than 12 points"),
         (judged(), offer(game_gap=0.21), "wait for the lineups"),
         (judged(), offer(2.3), "looks like a mistake"),
-        (judged(problems=["listed as questionable"]), offer(), "questionable"),
+        (judged(problems=["he is listed as questionable"]), offer(), "questionable"),
     ],
 )
 def test_each_broken_rule_blocks_the_pick(judgment, price, words):
@@ -431,11 +432,11 @@ def test_a_price_that_must_be_a_mistake_is_held_back(connection, forecast):
     bet = next(bet for bet in board.offers if bet.side is Side.OVER)
     offers = board.offers[bet]
     assert offers["draftkings"].best_price == offers["draftkings"].price  # not 76.0
-    mistake = "it pays far more than at every other sportsbook, so it looks like a mistake"
     ours = judged(chance=0.80, cautious=0.78)
-    assert mistake in rate(Market.POINTS, ours, offers["fanduel"]).broken
+    assert "looks like a mistake" in "".join(rate(Market.POINTS, ours, offers["fanduel"]).broken)
     typed = Offer("bet365", 1.80, others=3, others_chance=0.77)
-    assert mistake not in rate(Market.POINTS, ours, typed).broken  # it could be a boosted price
+    # It could be a boosted price.
+    assert "looks like a mistake" not in "".join(rate(Market.POINTS, ours, typed).broken)
 
 
 def test_exchanges_have_most_of_the_say_just_before_a_game():
@@ -489,6 +490,21 @@ def test_two_prices_that_cannot_belong_together_say_nothing(connection, forecast
     bet = Bet(player["game_id"], Market.POINTS, Side.OVER, 9.5, player["player_id"])
     assert board.offers[bet]["novig"].fair is None
     assert board.offers[bet]["fanduel"].others == 0
+
+
+@pytest.mark.parametrize(("book", "trusted"), [("prophetx", False), ("bet99", True)])
+def test_a_leftover_price_at_an_exchange_is_no_opinion(connection, forecast, book, trusted):
+    """ProphetX once had 1.01 on an over nobody traded, and the app called it a 97% chance."""
+    player, board = board_with(
+        connection, forecast,
+        [(book, Side.OVER, 9.5, -5000, None), (book, Side.UNDER, 9.5, 550, None),
+         ("fanduel", Side.OVER, 9.5, -490, None)],
+    )  # fmt: skip
+    bet = Bet(player["game_id"], Market.POINTS, Side.OVER, 9.5, player["player_id"])
+    offer = check_against_others(forecast, board, bet, board.offers[bet])["fanduel"]
+    assert offer.judges == ((book,) if trusted else ())
+    rating = rate(Market.POINTS, judge(forecast, bet), offer)
+    assert (rating.realistic is not None) == trusted
 
 
 def test_a_book_is_compared_with_the_average_of_the_others():
@@ -604,7 +620,7 @@ def test_the_first_game_back_is_held_back(forecast):
     away = forecast.players.with_columns(x_days_off=pl.lit(20.0))
     row = away.row(0, named=True)
     bet = Bet(row["game_id"], Market.POINTS, Side.OVER, 10.5, row["player_id"])
-    words = "first game back after a long absence"
+    words = "his first game back after a long absence. Players usually play less in it"
     assert words not in judge(forecast, bet).problems
     assert words in judge(replace(forecast, players=away, known={}, judged={}), bet).problems
 

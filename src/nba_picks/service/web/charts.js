@@ -1,9 +1,10 @@
 // Charts made of plain elements. Pointing at a mark, or reaching it by keyboard, reads it out.
 import { h, percent } from "./ui.js";
 
-// A ring filled to the chance, with a tick at the chance the price needs to break even.
-export function ring(chance, needed) {
-  const good = needed === undefined || chance > needed;
+// A ring filled to the chance, with a tick at the chance the price needs to break even. It is
+// grey for a bet that is not in your favour, or that we do not trust.
+export function ring(chance, needed, trusted = true) {
+  const good = trusted && (needed === undefined || chance > needed);
   return h("span", { class: `ring ${good ? "above" : "below"}`, role: "img",
     style: { "--share": percent(chance, 1), "--needed": `${(needed ?? 0) * 360}deg` },
     "aria-label": `Chance ${percent(chance)}${needed ? `, the price needs ${percent(needed)}` : ""}` },

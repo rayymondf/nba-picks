@@ -50,7 +50,7 @@ private networks only.
 4. Open a card for the reasons, the last ten games, the score and any broken rules.
 5. Drag the line slider to see our chance at any other line.
 
-Picks start 6 hours before a game, because bets chosen earlier did not pay on past prices. If no bet passes, the app says so. The switch "Only bets that pass every rule" shows the others, each with
+Picks start 6 hours before a game, because bets chosen earlier did not pay on past prices. If no bet passes, the app says so. The switch "Only our picks" shows the others when you turn it off, each with
 the rules it breaks. A day without a pick is a normal day. Do not force one.
 
 **Both sides**, at the top of Today, is another way to bet, and still a test. It shows players where one sportsbook pays enough on
