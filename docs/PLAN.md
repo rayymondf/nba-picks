@@ -105,6 +105,12 @@ Ideas that were tested and left out are in `EXPERIMENTS.md`, so nobody tests the
 
 | Problem | What it means |
 | --- | --- |
+| No proof that the picks make money | The rules of today have no finished game yet. They were made on the same past games on which they returned about 6%, and broke even on other sports |
+| Most picks are unders, 21 of 26 at 5:40 PM on December 28 | They mostly win or lose together, so one night can go very well or very badly. Not yet known if the lean is right |
+| A chance more than 3 points above what others ask is too high | Such bets won 16 points less often than we said, on 900 past bets. None is a pick now. A rule for it waits for December 31 |
+| A wrong price counts in the record of December 27 | LaMelo Ball over 0.5 steals at +7500, one of 250 picks, made with the old rules. It stays, because nothing is changed afterwards |
+| Prices of five sportsbooks are not compared with Ontario | BetMGM, BetRivers, Hard Rock Bet, Bally Bet and TonyBet. FanDuel, DraftKings, theScore Bet and BET99 are |
+| Once in many crawls, something covered "Games" in the phone menu | It did not come back, and the cause is unknown |
 | Live scores can be 1 minute old | Live predictions are not picks |
 | bet365 is not in our feed | PropLine has it from $39 a month. Until then its prices are typed by hand |
 | The files on who guarded whom are for personal use only | `MATCHUPS=false` before anyone else uses the app |
