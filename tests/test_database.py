@@ -257,6 +257,18 @@ def test_news_for_the_model(connection):
     assert later.doubted == set()
 
 
+def test_prices_during_a_game_are_not_saved(connection):
+    extra = {"extra": True, "line": 30.5}
+    database.save_poll(connection, Poll(quotes=[quote(**extra), quote()]), at(0))
+    after = quote().commence_time + timedelta(minutes=5)
+    live = Poll(quotes=[quote(**extra, american=900), quote(american=900)])
+    database.save_poll(connection, live, after)
+    assert connection.execute("SELECT american FROM extra_lines").fetchall() == [
+        (quote().american,)
+    ]
+    assert connection.execute("SELECT count(*) FROM odds_quotes").fetchone() == (1,)
+
+
 def test_extra_lines_keep_only_their_last_price(connection):
     extra = {"extra": True, "line": 30.5}
     first = Poll(quotes=[quote(**extra), quote()])
@@ -274,6 +286,29 @@ def test_only_the_opening_and_closing_price_of_a_past_game_stay(connection):
     for minute, american in ((0, -115), (10, -120), (20, -125), (310, 400)):
         save(connection, [quote(american=american)], minute)
     assert database.thin_out(connection, at(300) + timedelta(days=2)) == 0
-    assert database.thin_out(connection, at(300) + timedelta(days=4)) == 2
+    assert database.thin_out(connection, at(300) + timedelta(days=4)) == 1
     kept = connection.execute("SELECT american FROM odds_quotes ORDER BY id").fetchall()
     assert kept == [(-115,), (-125,)]
+
+
+def test_closing_prices_from_during_the_game_are_forgotten_once(tmp_path):
+    path = tmp_path / "old.db"
+    old = database.connect(path)
+    save(old, [quote(american=-110)], 0)
+    fields = ("version", "made_at", "day", "commence_time", "recommended", "book", "label",
+              "game_id", "market", "side", "line", "player_id", "price", "chance", "push",
+              "cautious", "expected", "score", "grade", "value", "factors", "source", "region",
+              "event_id", "feed_player", "closing_line", "closing_price")  # fmt: skip
+    for player_id, closing_price in ((1, 21 / 11), (2, 10.0)):
+        values = ("v", "m", "d", database.stamp(at(300)), 1, "fanduel", "l", 1, "player_points",
+                  "over", 27.5, player_id, 1.9, 0.6, 0, 0.6, 28, 70, "A", 0.1, "{}", "propline",
+                  "ON", "7", "Jayson Tatum", 27.5, closing_price)  # fmt: skip
+        old.execute(
+            f"INSERT INTO picks ({', '.join(fields)}) VALUES ({', '.join('?' * len(fields))})",
+            values,
+        )
+    old.execute("PRAGMA user_version = 0")
+    old.close()
+    with database.opened(path) as connection:
+        kept = connection.execute("SELECT player_id, closing_price FROM picks").fetchall()
+    assert kept == [(1, pytest.approx(21 / 11)), (2, None)]

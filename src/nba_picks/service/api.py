@@ -378,7 +378,7 @@ def create_app(
     def record() -> dict[str, Any]:
         with database.opened(live.settings.database) as connection:
             return {
-                name: {**asdict(entry), "verdict": entry.verdict}
+                name: {**asdict(entry), "enough": entry.enough, "verdict": entry.verdict}
                 for name, entry in report(connection).items()
             }
 

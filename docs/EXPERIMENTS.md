@@ -606,6 +606,27 @@ prices passed, for 129 different bets. The two sides of a bet always added up to
 pairs), and a higher line was never rated more likely (8,000 pairs). This shows the rules work as
 written. It does not show that the picks win.
 
+## Real nights
+
+Everything here was saved before tip-off. "Give or take" is one margin of error, measured between games.
+
+| Night | Bets that passed | Won | Return | One bet per player | Our chances against the sportsbooks' |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-27, 12 games | 518 on 128 players | 54.6% (57.8% expected) | +5.4% ± 6.6 | -5.0% ± 9.5 | Worse: 58.8% on the right side against 60.0%, over 2,126 lines. Log loss 0.009 ± 0.004 higher |
+
+What December 27 taught us:
+
+- **One night proves nothing.** The two returns have different signs and both are within luck.
+- **Winners** were right in 8 of 12 games. Margins and totals were 12 points off on average, player points 4.2.
+- **Threes** won 9 of 28. They will be watched, not changed because of one night.
+- **A price of 76.0** for a bet that others had at 1.2 was recommended. FanDuel showed it for every line
+  of one player. A price that pays over 25% more than the other sportsbooks think fair is now held back.
+- **Closing prices of moved lines were wrong.** They went on being updated during the game: 748 of 779 were
+  from after tip-off. Prices are no longer saved after tip-off, and the wrong ones were removed. What is left
+  says +1.4% ± 1.5 at the closing price.
+- **518 bets are not 518 tests.** Bets on one game now share one margin of error, and the record needs 300
+  players on 14 nights.
+
 ## Nightly training
 
 Every night the app tests changed settings from 2 to 7 AM. A version is used only if it wins on four

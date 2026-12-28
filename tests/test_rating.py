@@ -296,6 +296,22 @@ def board_with(connection, forecast, prices):
     return player, read_board(connection, forecast, NOW + timedelta(minutes=2))
 
 
+def test_a_price_that_must_be_a_mistake_is_held_back(connection, forecast):
+    player, board = board_with(
+        connection, forecast,
+        [("fanduel", Side.OVER, 0.5, 7500, None), ("draftkings", Side.OVER, 0.5, -400, None),
+         ("draftkings", Side.UNDER, 0.5, 280, None), ("betrivers", Side.OVER, 0.5, -420, None)],
+    )  # fmt: skip
+    bet = next(bet for bet in board.offers if bet.side is Side.OVER)
+    offers = board.offers[bet]
+    assert offers["draftkings"].best_price == offers["draftkings"].price  # not 76.0
+    mistake = "it pays far more than at every other sportsbook, so it looks like a mistake"
+    ours = judged(chance=0.80, cautious=0.78)
+    assert rate(Market.POINTS, ours, offers["fanduel"]).broken == [mistake]
+    typed = Offer("bet365", 1.80, None, 3, 1.80, 0.77)
+    assert mistake not in rate(Market.POINTS, ours, typed).broken  # it could be a boosted price
+
+
 def test_board_groups_books_and_removes_their_margin(connection, forecast):
     player, board = board_with(
         connection, forecast,

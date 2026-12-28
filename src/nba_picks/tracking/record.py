@@ -9,7 +9,9 @@ from nba_picks.odds.models import PLAYER_MARKETS, Market, Side
 from nba_picks.storage.database import Connection
 from nba_picks.tracking.log import VERSION
 
-NEEDED = 300
+NEEDED = 300  # players, each on one night: several bets on one player win or lose together
+NEEDED_NIGHTS = 14
+FEWEST_GAMES = 5  # to say anything about luck
 GAME_LINES = [market.value for market in Market if market not in PLAYER_MARKETS]
 # Sides that gain when the closing line is higher than the line taken.
 GAINS_FROM_HIGHER = [Side.OVER.value]
@@ -20,6 +22,8 @@ class Record:
     """Flat stakes of one unit. `error` values are one standard error."""
 
     picks: int
+    tests: int  # settled players, each counted once a night however many bets there were
+    nights: int
     waiting: int
     settled: int  # won or lost
     won: int
@@ -34,10 +38,17 @@ class Record:
     closing_value_error: float | None
 
     @property
+    def enough(self) -> bool:
+        return self.tests >= NEEDED and self.nights >= NEEDED_NIGHTS
+
+    @property
     def verdict(self) -> str:
         """The exit test of phase 4: enough picks, and better than the closing price."""
-        if self.settled < NEEDED:
-            return f"too early to tell: {self.settled} of {NEEDED} picks settled"
+        if not self.enough:
+            return (
+                f"too early to tell: {self.tests} of {NEEDED} players "
+                f"and {self.nights} of {NEEDED_NIGHTS} nights"
+            )
         if self.closing_value is None or self.closing_value_error is None:
             return "no closing prices to compare with"
         if self.closing_value > 2 * self.closing_value_error:
@@ -51,7 +62,7 @@ def load(connection: Connection, version: str = VERSION) -> pl.DataFrame:
     picks = pl.DataFrame(cursor.fetchall(), schema=names, orient="row", infer_schema_length=None)
     # A column with nothing in it yet still needs its type.
     numbers = ["line", "price", "chance", "value", "actual", "market_chance", "closing_line",
-               "closing_price", "closing_chance"]  # fmt: skip
+               "closing_price", "closing_chance", "score"]  # fmt: skip
     words = ["day", "made_at", "book", "market", "side", "result"]
     return picks.with_columns(
         pl.col(numbers).cast(pl.Float64), pl.col(words).cast(pl.String),
@@ -64,6 +75,15 @@ def distinct(picks: pl.DataFrame) -> pl.DataFrame:
     key = ["day", "game_id", "market", "player_id"]
     return picks.sort("made_at", "price", descending=[False, True]).unique(
         key, keep="first", maintain_order=True
+    )
+
+
+def best_of_each(picks: pl.DataFrame) -> pl.DataFrame:
+    """For someone who takes one bet on a player: the one with the highest score."""
+    return (
+        distinct(picks)
+        .sort("score", "value", descending=True)
+        .unique(["day", "game_id", "player_id"], keep="first", maintain_order=True)
     )
 
 
@@ -90,10 +110,12 @@ def summarise(picks: pl.DataFrame) -> Record:
         closing_value=pl.when(same).then(pl.col("closing_chance") * pl.col("price") - 1),
     )
     settled = rows.filter(result.is_in(["won", "lost"]))
-    roi, roi_error = _mean(settled["profit"])
-    value, value_error = _mean(rows["closing_value"])
+    roi, roi_error = _mean(settled, "profit")
+    value, value_error = _mean(rows, "closing_value")
     return Record(
         picks=len(rows),
+        tests=settled.n_unique(["day", "game_id", "player_id"]) if len(settled) else 0,
+        nights=settled["day"].n_unique(),
         waiting=int(rows["result"].is_null().sum()),
         settled=len(settled),
         won=int((settled["result"] == "won").sum()),
@@ -102,29 +124,38 @@ def summarise(picks: pl.DataFrame) -> Record:
         profit=float(settled["profit"].sum()),
         roi=roi,
         roi_error=roi_error,
-        beat_close=_mean(rows["better"])[0],
+        beat_close=_mean(rows, "better")[0],
         closed=int(rows["closing_price"].is_not_null().sum()),
         closing_value=value,
         closing_value_error=value_error,
     )
 
 
-def _mean(values: pl.Series) -> tuple[float | None, float | None]:
-    values = values.drop_nulls().cast(pl.Float64)
-    if values.is_empty():
+def _mean(rows: pl.DataFrame, column: str) -> tuple[float | None, float | None]:
+    """The average, and how far luck alone could move it.
+
+    Bets on one game share its pace, its score and its injuries. So luck is measured between
+    games, and a hundred bets on one game say little more than a few.
+    """
+    known = rows.filter(pl.col(column).is_not_null())
+    if known.is_empty():
         return None, None
-    mean = float(values.sum()) / len(values)
-    if len(values) < 2:
+    mean = float(known[column].sum()) / len(known)
+    games = known.group_by("game_id").agg((pl.col(column) - mean).sum().alias("off"))["off"]
+    if len(games) < FEWEST_GAMES:
         return mean, None
-    spread = float(((values - mean) ** 2).sum()) / (len(values) - 1)
-    return mean, sqrt(spread / len(values))
+    spread = float((games**2).sum()) * len(games) / (len(games) - 1)
+    return mean, sqrt(spread) / len(known)
 
 
 def report(connection: Connection) -> dict[str, Record]:
     """Overall first, then each sportsbook, then the game lines that are held back."""
     picks = load(connection)
     recommended = picks.filter(pl.col("recommended") == 1)
-    records = {"All recommended picks": summarise(distinct(recommended))}
+    records = {
+        "All recommended picks": summarise(distinct(recommended)),
+        "Only the best bet on each player": summarise(best_of_each(recommended)),
+    }
     for book in recommended["book"].unique().sort():
         records[book] = summarise(recommended.filter(pl.col("book") == book))
     held = picks.filter(pl.col("recommended") == 0)

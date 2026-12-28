@@ -12,7 +12,7 @@ from nba_picks.model.tonight import Forecast
 from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import american_to_decimal, fair_chances
 from nba_picks.rating.judge import Bet
-from nba_picks.rating.score import TRUST, Offer
+from nba_picks.rating.score import MAX_PAYBACK, TRUST, Offer
 from nba_picks.stats.names import nickname, plain_name
 from nba_picks.storage.database import Connection, stamp
 
@@ -126,7 +126,10 @@ def _offers(
     ]
     # The middle one, so that one strange price does not move it.
     market = median(fair) if fair else None
-    best = max(price for price, _ in here.values())
+    offered = [price for price, _ in here.values()]
+    # A mistake must not make every other price look poor.
+    sound = [price for price in offered if market is None or price * market <= MAX_PAYBACK]
+    best = max(sound or offered)
     return {
         book: Offer(
             book=book,

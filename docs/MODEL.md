@@ -131,6 +131,7 @@ influence the judgment of a bet.
 | Price | Under 5 minutes old, quoted by two or more books, and priced on both sides somewhere |
 | Player | Not questionable, doubtful or out; 15+ games; 15+ projected minutes; not the first game after 17 or more days out |
 | Too good to be true | Within 12 percentage points of the market, or held for a news check |
+| Price mistake | Pays at most 25% more than the other sportsbooks think fair. Not for prices you type, which may be a boost |
 | Fresh stats | Last night's games are included |
 | Kind of bet | Player bets only. Game lines are rated but held back |
 | Allowed bet | Not one the NBA told sportsbooks to drop in October 2026 |

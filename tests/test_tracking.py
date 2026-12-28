@@ -24,7 +24,7 @@ from nba_picks.storage import database
 from nba_picks.tracking.forecasts import grade_forecasts, log_forecasts, morning
 from nba_picks.tracking.grade import closing, grade, settle
 from nba_picks.tracking.log import log_picks
-from nba_picks.tracking.record import distinct, load, report, summarise
+from nba_picks.tracking.record import best_of_each, distinct, load, report, summarise
 from nba_picks.tracking.tonight import Finals, final_box
 
 
@@ -154,6 +154,12 @@ def test_closing_price_is_the_last_one_before_tip_off(connection):
     assert (line, round(price, 2), chance) == (28.5, 1.91, pytest.approx(0.5))
 
 
+def test_the_moved_line_closes_before_tip_off_too(connection):
+    poll(connection, TIP - timedelta(minutes=2), extra=True)
+    poll(connection, TIP + timedelta(minutes=40), extra=True, american=900)
+    assert at_close(connection)[:2] == (27.5, pytest.approx(1 + 100 / 115))
+
+
 def test_an_old_price_is_not_a_closing_price(connection):
     poll(connection, TIP - timedelta(minutes=60))
     assert at_close(connection) == (None, None, None)
@@ -251,7 +257,8 @@ def test_a_result_must_add_up():
 def table(rows):
     base = {"day": "d", "game_id": 1, "market": "player_points", "player_id": 1, "made_at": "a",
             "side": "over", "line": 20.5, "price": 2.0, "chance": 0.55, "result": "won",
-            "closing_line": 20.5, "closing_price": 1.9, "closing_chance": 0.52}  # fmt: skip
+            "closing_line": 20.5, "closing_price": 1.9, "closing_chance": 0.52,
+            "score": 70, "value": 0.1}  # fmt: skip
     return pl.DataFrame([{**base, **row} for row in rows], infer_schema_length=None)
 
 
@@ -277,6 +284,21 @@ def test_record_adds_up():
 def test_the_same_bet_at_two_books_counts_once_at_the_better_price():
     rows = distinct(table([{"price": 1.8}, {"price": 1.9}, {"price": 2.5, "made_at": "b"}]))
     assert rows["price"].to_list() == [1.9]
+
+
+def test_bets_on_one_player_count_as_one_test():
+    rows = [
+        {"game_id": game, "player_id": 10 * game + who, "market": market, "result": result}
+        for game, result in enumerate(["won", "lost"] * 3)
+        for who in (1, 2)
+        for market in ("player_points", "player_assists", "player_rebounds")
+    ]
+    record = summarise(table(rows))
+    assert (record.settled, record.tests, record.nights) == (36, 12, 1)
+    assert not record.enough
+    # Every bet on a game went the same way, so this is six results, not 36.
+    assert record.roi_error == pytest.approx((1 / 5) ** 0.5)
+    assert len(best_of_each(table(rows))) == 12
 
 
 def test_empty_record(connection):

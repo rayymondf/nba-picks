@@ -29,7 +29,7 @@ The other documents are listed at the end of `README.md`.
 | 1. Data | Works. Prices match FanDuel, DraftKings and theScore Bet in Ontario |
 | 2. Model | Model 6. Beats simple averages; its player chances are within about 1 point of reality |
 | 3. Rating | Rules version 4. Every bet type in the free feed that a fair test was possible for |
-| 4. Paper trading | Running since 2026-12-27. **Open:** 300 graded picks |
+| 4. Paper trading | Running since 2026-12-27. **Open:** 300 players on at least 14 nights |
 | 5. Screens | Live games, "?" explanations and a new My bet since version 2.9. **Open:** Raymond uses them for a week |
 | 6. Others using it | Not started, and optional |
 
@@ -39,7 +39,7 @@ rules returned +2.5% to +4.7%, with a margin of error of 2 to 2.5. That could st
 ## Next, in this order
 
 1. **Let it run.** Keep the app open so it logs picks, collects closing prices and grades. After
-   300 graded picks, compare them with the closing prices. If they do not beat them, the app must
+   300 players on 14 nights (bets on one player count once), compare the picks with the closing prices. If they do not beat them, the app must
    stop recommending and only compare prices.
 2. **Check prices.** Done on 2026-12-27 for the three apps Raymond uses: 106 of 106 prices were
    the same. BetRivers and BET99 are unchecked. Compare 15 bets with the real app (`price-sheet`,
@@ -59,7 +59,7 @@ rules returned +2.5% to +4.7%, with a margin of error of 2 to 2.5. That could st
 - Checks before every change is saved: `uv run ruff format . && uv run ruff check . && uv run
   mypy && uv run pytest`.
 - Raise `VERSION` in `tracking/log.py` whenever the model or rules change by hand, so records are
-  never mixed.
+  never mixed. A rule that only rejects mistakes in the price feed does not count.
 - Test new factors on past seasons first, then once on the season kept for the final test.
 - Beware of leaks. Twice, a factor looked wonderful because it knew who had really played.
 

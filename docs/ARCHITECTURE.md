@@ -126,7 +126,7 @@ and gives all of it back.
 
 | Table | Holds | Kept |
 | --- | --- | --- |
-| `odds_quotes` | Every change of a main line | 3 days, then its opening and closing price for good |
+| `odds_quotes` | Every change of a main line before tip-off | 3 days, then its opening and closing price for good |
 | `extra_lines` | The last price of moved lines and "20 or more" bets | 3 days |
 | `injury_history`, `lineup_history` | Every change | For good |
 | `forecasts` | Our forecast of every player line, and what happened | For good |

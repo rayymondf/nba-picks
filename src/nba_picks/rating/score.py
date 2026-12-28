@@ -20,6 +20,9 @@ MIN_CHANCE = 0.40
 MAX_AGE_MINUTES = 5.0
 MIN_BOOKS = 2
 MAX_MARKET_GAP = 0.12
+# A price that would pay this much on average, if the other books are right, is almost always a
+# mistake in the feed or at the book. FanDuel once showed 76.0 for a bet others had at 1.2.
+MAX_PAYBACK = 1.25
 # How much of our disagreement with the sportsbooks has turned out to be right. Measured on
 # 6,881 real lines, see docs/EXPERIMENTS.md. `tracking/trust.py` keeps learning it.
 TRUST = 0.39
@@ -147,6 +150,10 @@ def _leg_problems(market: Market, judgment: Judgment, offer: Offer) -> list[str]
         ours = judgment.chance / (1 - judgment.push)
         if abs(ours - offer.market_chance) > MAX_MARKET_GAP:
             broken.append("far from every sportsbook, so check the news first")
+        if offer.age_minutes is not None and offer.price * offer.market_chance > MAX_PAYBACK:
+            broken.append(
+                "it pays far more than at every other sportsbook, so it looks like a mistake"
+            )
     return broken
 
 

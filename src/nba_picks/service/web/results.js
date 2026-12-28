@@ -5,6 +5,7 @@ import { help } from "./help.js";
 import { STATS, api, capital, dayName, dot, fill, h, notice, percent, segments, shortDay, signed } from "./ui.js";
 
 const NEEDED = 300;
+const NIGHTS = 14;
 const range = (value, error) => (value === null ? "Not yet" : `${signed(value)}%${error ? ` \u00b1 ${(error * 200).toFixed(1)}` : ""}`);
 
 function against(accuracy) {
@@ -69,11 +70,11 @@ export async function resultsScreen(status) {
   const records = Object.entries(record);
   const [, all] = records[0];
   const content = h("div", { class: "dashboard" }, forecasts(results),
-    h("section", { class: "card wide" }, h("h2", {}, all.settled < NEEDED ? "Picks are still being tested" : capital(all.verdict), help("rules")),
-      h("p", {}, all.settled < NEEDED
-        ? `${all.settled} of ${NEEDED} picks that passed every rule have a result. Until then nobody knows if they beat the sportsbooks, so don't bet real money on them.`
+    h("section", { class: "card wide" }, h("h2", {}, !all.enough ? "Picks are still being tested" : capital(all.verdict), help("rules")),
+      h("p", {}, !all.enough
+        ? `This needs ${NEEDED} players over ${NIGHTS} nights, and has ${all.tests} over ${all.nights}. Several bets on one player on one night count once, because they win or lose together. Until then nobody knows if our picks beat the sportsbooks, so don't bet real money on them.`
         : "Compared with the last price before tip-off, which is the hardest price to beat."),
-      h("span", { class: "track big-track" }, h("i", { style: { width: percent(Math.min(1, all.settled / NEEDED), 1) } })),
+      h("span", { class: "track big-track" }, h("i", { style: { width: percent(Math.min(1, all.tests / NEEDED, all.nights / NIGHTS), 1) } })),
       records.map(([name, each]) => h("details", { open: name === records[0][0] }, h("summary", {}, names[name] || name),
         each.picks === 0 ? h("p", { class: "quiet" }, "No picks saved yet.") : h("dl", { class: "facts" }, fact("Saved", each.picks), fact("Waiting for a result", each.waiting), fact("Won", `${each.won} of ${each.settled}`), fact("Wins we expected", each.expected_wins.toFixed(1)),
           fact("Return at equal stakes", range(each.roi, each.roi_error)), fact("Return at the closing price", range(each.closing_value, each.closing_value_error)),

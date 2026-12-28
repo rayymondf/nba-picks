@@ -3,7 +3,7 @@
 import sqlite3
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
 from enum import StrEnum
 from importlib.resources import files
@@ -55,7 +55,30 @@ def connect(path: Path) -> Connection:
     connection.execute("PRAGMA journal_mode = WAL")  # readers never wait for a writer
     connection.execute("PRAGMA synchronous = NORMAL")
     connection.executescript(files("nba_picks.storage").joinpath("schema.sql").read_text("utf-8"))
+    if connection.execute("PRAGMA user_version").fetchone()[0] < 1:
+        _forget_live_closing_prices(connection)
     return connection
+
+
+def _forget_live_closing_prices(connection: Connection) -> None:
+    """Until version 2.9, prices of extra lines were still updated during a game.
+
+    The last of them was then taken for the closing price. The real one is lost.
+    """
+    decimal = "CASE WHEN american > 0 THEN 1 + american / 100.0 ELSE 1 - 100.0 / american END"
+    same = " AND ".join(
+        f"q.{column} = picks.{column}"
+        for column in ("source", "region", "event_id", "book", "market", "side")
+    )
+    with transaction(connection):
+        connection.execute(
+            "UPDATE picks SET closing_line = NULL, closing_price = NULL, closing_chance = NULL "
+            "WHERE closing_price IS NOT NULL AND feed_player IS NOT NULL AND NOT EXISTS ("
+            f"SELECT 1 FROM odds_quotes q WHERE {same} AND q.player = picks.feed_player "
+            "AND q.first_polled < picks.commence_time AND q.line = picks.closing_line "
+            f"AND abs({decimal} - picks.closing_price) < 0.000001)"
+        )
+        connection.execute("PRAGMA user_version = 1")
 
 
 @contextmanager
@@ -143,6 +166,8 @@ def save_poll(connection: Connection, poll: Poll, polled_at: datetime) -> int:
     a lineup change. Only books present in this poll are judged, so an outage at
     one book is not mistaken for withdrawn bets.
     """
+    # A price after tip-off is for the rest of the game, which is another bet.
+    poll = replace(poll, quotes=[quote for quote in poll.quotes if quote.commence_time > polled_at])
     rows = [quote.model_dump() for quote in poll.quotes if not quote.extra]
     offered = {tuple(row[k] for k in QUOTES.key) for row in rows}
     boards = {(row["source"], row["region"], row["event_id"], row["book"]) for row in rows}
