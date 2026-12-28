@@ -54,7 +54,7 @@ Picks start 6 hours before a game, because bets chosen earlier did not pay on pa
 the rules it breaks. A day without a pick is a normal day. Do not force one.
 
 **Both sides**, at the top of Today, is another way to bet, and still a test. It shows players where one sportsbook pays enough on
-the over and another enough on the under that you can bet both, with the amount for each. Both can never lose. The profit is small,
+the over and another enough on the under that you can bet both, with the amount for each. Whatever he does, at least one wins or both are refunded. The profit is small,
 and the risk is that a price changes before both bets are placed. If a sportsbook gave you a profit boost, choose it there, and the
 page finds the best line to use it on.
 

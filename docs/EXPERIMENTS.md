@@ -910,6 +910,34 @@ the day did not. That flatters overs and large gaps most. Many rules
 and limits were tried on the same prices, so luck had many chances. The live app is the real test: it now records every
 bet that one rule alone held back.
 
+### Asked again with today's rules (2026-12-28)
+
+Raymond doubted that "Passes every rule" makes a difference. Rules 10 on the 191 games with every price change (November 28 to
+December 27), middle lines, last 6 hours, the first time that a bet qualifies. Judged by the sportsbooks' and exchanges' prices only,
+so nothing knew who would play. "Minutes" are the average of his last ten games.
+
+| Bets | Bets | Against the last price | Result |
+| --- | --- | --- | --- |
+| Pass every rule | 2,280 | +6.3% ± 0.2 | +7.0% ± 2.1 |
+| Stopped only by the return, 2% to 4% | 3,071 | +3.0% ± 0.1 | +2.8% ± 1.8 |
+| Stopped only by the return, 0% to 2% | 6,137 | +1.1% ± 0.1 | +0.2% ± 1.2 |
+| Stopped only by the return, below 0% | 20,454 | -4.2% ± 0.0 | -4.5% ± 0.2 |
+| Stopped only by 15 minutes | 74 | +7.7% ± 1.0 | +8.1% ± 10.7 |
+| of these, unders | 56 | +7.3% ± 1.3 | +8.3% ± 15.0 |
+| Stopped only by 70% | 24 | +7.4% ± 1.3 | +13.6% ± 13.6 |
+| Stopped only by 40% | 10 | +4.9% ± 2.3 | -46.0% ± 30.5 |
+| Every bet, no rules | 23,858 | -3.2% ± 0.0 | -3.6% ± 0.2 |
+
+- **The return is the rule that works,** step by step, in both halves of the month. The rest is caution without proof.
+- **These numbers are too good.** The 4% and the 70% were chosen on the same games. On the unseen games of three sports rules 10 made
+  -0.8% ± 2.4. With all lines, also "20+" bets and Hard Rock's, the 70% rule has more support: 467 bets, -2.2% ± 3.3, that promised far more.
+- **15 minutes finds no support here,** for overs or unders. It stops 3 bets in 100. It stays until live results say more, because our
+  own chances were less honest there. When a player really played under 15 minutes, 88% of our unders won (137) and 9% of our overs
+  (35), but nobody knows that before the game, and the line of a player with a small role is already lower.
+- **Not tested here:** within 12 points, fresh injury news, questionable, first game back, who wins. They need our own forecast as it was
+  before each game. With the forecast that knew who played, bets further than 12 points away made +12.5% ± 11.6 (103).
+- Not checked by a second reader. No rule was changed because of it.
+
 ## What holds us back (2026-12-28)
 
 Asked by Raymond: what is the limiting factor? Measured on the same past prices: 7,228 lines at the first price

@@ -162,7 +162,7 @@ combined with measured links and rated at the whole price your app shows. Stakes
 of Kelly on the realistic chance, at most 1% of the bankroll.
 
 **Which rules are proven?** Only the realistic return, and only against the last price. Profit is not proven. The other rules
-are careful habits. Rules that asked for basketball reasons, a careful chance or a return by our chance alone did
+are careful habits, and with today's rules that is still so. Rules that asked for basketball reasons, a careful chance or a return by our chance alone did
 not help, so they are gone. The numbers are in `EXPERIMENTS.md`, "The race of prototypes" and "Is each pass rule
 right?".
 

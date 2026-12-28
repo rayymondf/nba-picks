@@ -61,6 +61,13 @@ export async function bothScreen(status, games) {
         h("strong", {}, gain >= 0 ? `${money(gain)} profit` : `${money(-gain)} loss`), "."),
       between(pair) && h("p", { class: "quiet" }, between(pair)),
       doubts.map((text) => h("p", { class: "why-not" }, icon("warning"), h("span", {}, text))),
+      !boostAt && gain > 0 && h("details", {}, h("summary", {}, "If a price drops after your first bet"),
+        h("ul", { class: "bullets" }, [[over, first, under], [under, stake - first, over]].map(([placed, bet, open]) => {
+          const paid = bet * placed.price;
+          const even = Math.ceil((100 * paid) / (paid - bet) - 1e-6) / 100;
+          return h("li", {}, `${names[placed.book]} accepted first: ${names[open.book]} still ends without a loss at ${odds(even)} or better. At ${odds(even)}, bet ${money(paid / even)} there.`);
+        })),
+        h("p", { class: "quiet" }, "Below that you choose: a small sure loss with both bets, or one ordinary bet that can lose everything you put on it.")),
       others.length > 0 && h("details", {}, h("summary", {}, `${others.length} other ${others.length === 1 ? "way" : "ways"} to do it`),
         h("ul", { class: "bullets" }, others.map((each) => h("li", {}, `${signed(each.profit)}%: over ${each.over.line} at ${names[each.over.book]} (${odds(each.over.price)}), under ${each.under.line} at ${names[each.under.book]} (${odds(each.under.price)})`)))));
   }
@@ -111,7 +118,7 @@ export async function bothScreen(status, games) {
       h("p", {}, "On past prices of 191 games at eight sportsbooks, such pairs earned about 2%. At only FanDuel, DraftKings and theScore Bet it is not proven: there were 62 pairs, and without five lucky games they lost a little. Whether the prices are really there in the apps is what we check now."),
       h("p", {}, "It is not free of risk. In that test about 1 pair in 14 lost money, because the second price had changed 5 minutes later. At those three sportsbooks it was 1 in 4."));
 
-  return { title: "Both sides", subtitle: `${dayName(page.day)}. Bet the over at one sportsbook and the under at another, so that both can never lose.`,
+  return { title: "Both sides", subtitle: `${dayName(page.day)}. Bet the over at one sportsbook and the under at another, so that one of them wins.`,
     content: h("div", { class: "stack" }, ways("both"),
       tested,
       h("section", { class: "filters", "aria-label": "Filters" },
@@ -130,8 +137,9 @@ export async function bothScreen(status, games) {
         ].map((text) => h("li", {}, text))),
         h("h3", {}, "What can go wrong"),
         h("ul", { class: "bullets" }, [
-          "The second price changes after you placed the first bet. Then you hold an ordinary bet that can lose.",
+          "The price of the second bet changes before you place it. An accepted bet keeps its price, but usually cannot be taken back, so you may hold one ordinary bet that can lose.",
           "A sportsbook accepts only a small amount, or later cancels a bet because its price was a mistake. The other bet stays.",
+          "Do not count on “cash out” to undo a bet. It is not always offered, and it usually pays back less than you bet.",
           "The rules for a player who does not play can differ. Check them in both apps.",
           "Sportsbooks may limit an account that does this often.",
         ].map((text) => h("li", {}, capital(text)))))) };

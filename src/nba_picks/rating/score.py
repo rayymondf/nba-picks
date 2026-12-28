@@ -48,8 +48,9 @@ PROVEN = {Market.POINTS, Market.REBOUNDS, Market.ASSISTS}
 # final test, see docs/EXPERIMENTS.md.
 HELD_BACK = "our model has not shown it can beat sportsbooks on game lines"
 UNTESTED = (
-    "it is a kind of bet that has not proven itself yet: in our tests only points, rebounds and "
-    "assists, each on its own, did well enough"
+    "we do not have enough proof yet that our way of picking pays on this kind of bet. This is "
+    "about our tests, not about the player: only points, rebounds and assists, each on its own, "
+    "did well enough"
 )
 ONE_SIDED = "no other sportsbook has a fresh price close to it, so this price cannot be checked"
 EARLY = (
