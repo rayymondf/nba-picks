@@ -4,6 +4,7 @@ import json
 from collections.abc import Iterable
 from datetime import datetime
 
+from nba_picks.odds.models import Market
 from nba_picks.rating.before import was_a_pick
 from nba_picks.rating.board import Board
 from nba_picks.rating.picks import Pick
@@ -15,6 +16,26 @@ VERSION = "model 9, rules 10"
 HELD_BACK_BY = f"{VERSION}, held back by: "
 # What the old way to pick would have chosen, to see on the same nights which way is better.
 OLD_WAY = f"{VERSION}, the old way"
+
+# One pick for each stat of a player at a sportsbook: book, game, market and player.
+type Place = tuple[str, int, Market, int | None]
+
+
+def place(pick: Pick) -> Place:
+    return pick.offer.book, pick.bet.game_id, pick.bet.market, pick.bet.player_id
+
+
+def found(connection: Connection, day: str) -> dict[Place, datetime]:
+    """When each pick of the day passed every rule for the first time."""
+    rows = connection.execute(
+        "SELECT book, game_id, market, player_id, made_at FROM picks "
+        "WHERE version = ? AND day = ? AND recommended",
+        (VERSION, day),
+    )
+    return {
+        (book, game, Market(market), player): datetime.fromisoformat(made)
+        for book, game, market, player, made in rows
+    }
 
 
 def log_picks(

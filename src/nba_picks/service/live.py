@@ -3,7 +3,7 @@
 import logging
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -21,7 +21,7 @@ from nba_picks.stats import early, tables
 from nba_picks.stats.hoopr import current_season
 from nba_picks.storage import database
 from nba_picks.tracking.forecasts import log_forecasts
-from nba_picks.tracking.log import log_picks
+from nba_picks.tracking.log import Place, found, log_picks
 from nba_picks.workers import pool as worker_pool
 
 log = logging.getLogger(__name__)
@@ -44,6 +44,7 @@ class Snapshot:
     forecast: Forecast
     board: Board
     rated: dict[str, list[Pick]]
+    found: dict[Place, datetime] = field(default_factory=dict)  # when each became a pick
 
 
 class Live:
@@ -84,8 +85,9 @@ class Live:
             every = [pick for picks in rated.values() for pick in picks]
             saved = log_picks(connection, day.isoformat(), board, every, now)
             log_forecasts(connection, day.isoformat(), board, every, now)
+            since = found(connection, day.isoformat())
         log.info("rated %s bets, logged %s new picks", sum(map(len, rated.values())), saved)
-        return Snapshot(now, forecast, board, rated)
+        return Snapshot(now, forecast, board, rated, since)
 
     def _current_forecast(self, day: date, schedule: Path) -> Forecast:
         """The forecast takes seconds, so it is redone only for new stats, news or recipe."""

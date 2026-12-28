@@ -47,7 +47,8 @@ that had to wait can now be tested in hours.
 | 17h | **Exam of rules 10** on six games of last night that were in no test | Written down, also if it fails | Done: rules 10 -2.4% ± 7.9, rules 9 +5.2% ± 5.5. Too few games to decide. Tonight's 4 games are added |
 | 17g | **Why do lines far from the middle not pay?** | Cause found | Done: a good price on a bet above 70% was mostly a trap. Left out in 2.28, and followed |
 | 17f | Repair what the checking thread found: trades to six teams, slow Results, two texts | Installed | In version 2.27 |
-| 17m | **Our own forecast**, on past seasons. The 191 games with prices have now been used for about 45 tests, so more searching there would mostly find luck | One new idea for minutes or points tested on unseen seasons | Next |
+| 17m | **Our own forecast**, a new idea for minutes or points | One new idea tested, or none left | Done: none left with evidence behind it. The best candidate, how a player does without the same missing teammate, turned out to be tested before (+0.020% ± 0.016) |
+| 17n | **Tell Raymond about new picks at once**, since about half of the profit is gone an hour after a price appears | Installed | Done: version 2.29. The message is off until it is turned on in Settings |
 | 18 | Follow tonight's games: Pelicans at Raptors 7:30, Cavaliers at Celtics 8:00, Warriors at Suns 9:00, Timberwolves at Nuggets 10:30 | Prices, news and live scores arrive without errors | Needs the games |
 | 18b | **Does the app judge like the test?** The chances of tonight's saved picks next to those of the exam, bet by bet | Differences explained | The program is ready (`experiments/exam` in the project files: first `exam`, then `same`). Needs the games |
 | 19 | Results of the night: every way of picking on the same games | Reported right after the last game, about 1 AM | Needs the results |

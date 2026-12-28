@@ -53,7 +53,7 @@ from nba_picks.service.scoreboard import FEED, Card
 from nba_picks.storage import database
 from nba_picks.tracking.forecasts import grade_forecasts, log_forecasts
 from nba_picks.tracking.grade import grade
-from nba_picks.tracking.log import log_picks
+from nba_picks.tracking.log import found, log_picks
 
 DAY = START + timedelta(days=2 * DAYS)
 NOW = datetime(DAY.year, DAY.month, DAY.day, 20, tzinfo=UTC)
@@ -87,6 +87,7 @@ def made_up_app(folder: Path) -> Live:
         every = [pick for picks in rated.values() for pick in picks]
         log_picks(connection, DAY.isoformat(), board, every, NOW)
         log_forecasts(connection, DAY.isoformat(), board, every, NOW)
+        since = found(connection, DAY.isoformat())
         first, second = forecast.schedule["game_id"].to_list()[:2]
         # Two of the three games are over. Everyone repeats his latest game.
         over = box.unique("player_id", keep="last").drop("game_id")
@@ -95,7 +96,7 @@ def made_up_app(folder: Path) -> Live:
         grade(connection, done, NOW)
         grade_forecasts(connection, done, NOW)
     live = Live(settings)
-    live.snapshot = Snapshot(NOW, forecast, board, rated)
+    live.snapshot = Snapshot(NOW, forecast, board, rated, since)
     play(live, forecast)
     live.problem = None
     return live
@@ -397,6 +398,46 @@ class Crawler:
                 self.report("it stays at Getting ready")
             self.check()
 
+    def message(self) -> None:
+        """A new pick is told once, and only at the betting apps the user has."""
+        self.doing = "a message about a new pick"
+        self.open("picks")
+        self.page.evaluate("""() => {
+            window.shown = [];
+            window.Notification = class {
+                static permission = "granted";
+                static requestPermission = async () => "granted";
+                constructor(title, options) { shown.push(`${title}: ${options.body}`); }
+                close() {}
+            };
+        }""")
+        self.page.locator('button[aria-label="Settings"]').click()
+        self.page.get_by_label("Show a message when there is a new pick").check()
+        self.check()
+        self.page.keyboard.press("Escape")
+        status = "**/api/status"
+
+        def later(route: Any) -> None:
+            real = route.fetch().json()
+            new = [
+                {"book": book, "label": label, "price": 1.95, "found_at": "2999-01-01T00:00:00Z"}
+                for book, label in (("fanduel", "Someone over 9.5 points"), ("not mine", "Other"))
+            ]
+            real["updated_at"] = datetime.now(UTC).isoformat()
+            route.fulfill(json={**real, "newest": new + real["newest"]})
+
+        self.page.route(status, later)
+        for _ in range(2):
+            self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            self.page.wait_for_timeout(700)
+        self.page.unroute(status)
+        shown = self.page.evaluate("shown")
+        if shown != ["New pick: Someone over 9.5 points, 1.95 at FanDuel"]:
+            self.report(f"the messages about new picks were {shown}")
+        self.page.locator('button[aria-label="Settings"]').click()
+        self.page.get_by_label("Show a message when there is a new pick").uncheck()
+        self.page.keyboard.press("Escape")
+
     def wander(self, steps: int, seed: int) -> None:
         """Whatever comes to mind, without ever starting over."""
         choose = random.Random(seed)
@@ -444,7 +485,12 @@ def crawl(
     page = context.new_page()
     page.set_default_timeout(8000)
     crawler = Crawler(page, address, f"{name}{', dark' if dark else ''}")
-    parts: list[Callable[[], None]] = [crawler.filters, crawler.build, crawler.restart]
+    parts: list[Callable[[], None]] = [
+        crawler.filters,
+        crawler.build,
+        crawler.restart,
+        crawler.message,
+    ]
     for screen in SCREENS:
         parts.append(partial(crawler.press_everything, screen))
         parts.append(partial(crawler.slide_and_type, screen))

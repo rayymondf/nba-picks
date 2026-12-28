@@ -50,7 +50,6 @@ Most important first. Jobs move from here to `TODAY.md`.
 | Job | Why |
 | --- | --- |
 | **Are Hard Rock's extra lines real?** | 4 in 10 were dead lines, left out since 2.26. The others made +5.8% ± 2.2 on past prices. Compare the feed with its live parlay prices in the hours before a game, and with its Ontario app |
-| The first 30 minutes after a key player is ruled out | Overs of his teammates and unders of the opponents did well in 69 cases. Too few. More games come in every night |
 | Rebounds go over less often than the last prices say | 2.3 points ± 1.0. If it holds on live nights, it is a mistake of the sportsbooks that we can use |
 | Threes and steals | On past prices +2.8% ± 2.1 and +4.8% ± 3.2 in the last 6 hours. Better than blind bets, but not a proven profit. They are followed live and tested again once there are twice as many games |
 | When to bet | On past prices, bets 9 hours or more ahead beat the last price by more. Profit does not show it. The app counts picks made before and after the fives are known apart |
@@ -112,6 +111,8 @@ Newest first.
 | Time | Kind | What |
 | --- | --- | --- |
 | 8:42 AM | Test | News again, timed by the prices themselves: 20 cases, no profit. Dropped. And how to choose between rules 9 and 10 is now fixed before tonight's games |
+| 8:56 AM | Build | Version 2.29: every pick shows when it was found, and the app can show a message when there is a new one (off until it is turned on in Settings) |
+| 8:55 AM | Research | Went through all ideas for our own forecast. None with evidence behind it is left untested. What helps now is new games, and being quick |
 | 8:50 AM | **Check** | The last price as a judge of bets: right on average (0.99 ± 0.11), but an independent check found it cannot choose between rules 9 and 10. Results alone decide on December 31, as fixed before. A small model on top gained too little and was dropped |
 | 8:41 AM | Test | Combined bets judged by the exchanges' single prices: +2.3% ± 1.2 against +0.5% ± 1.1, and better on 29 games kept apart. Not proven, so followed every night, not picked. The nightly exam now gives exactly the same numbers each time it runs |
 | 8:36 AM | Test | Winners, spreads, totals and team totals against ten exchanges on 197 games: 82 good prices in all. Too few, so they stay out of the picks |

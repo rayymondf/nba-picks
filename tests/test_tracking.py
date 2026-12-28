@@ -1,4 +1,4 @@
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, date, datetime, timedelta
 
 import polars as pl
@@ -23,7 +23,7 @@ from nba_picks.service.phone import Phone
 from nba_picks.storage import database
 from nba_picks.tracking.forecasts import grade_forecasts, log_forecasts, morning
 from nba_picks.tracking.grade import closing, grade, settle
-from nba_picks.tracking.log import log_picks
+from nba_picks.tracking.log import found, log_picks
 from nba_picks.tracking.record import (
     best_of_each,
     distinct,
@@ -390,6 +390,29 @@ def test_service_shows_picks_and_games(client):
     assert "All recommended picks" in web.get("/api/record").json()
     assert web.get("/api/night").json()["picks"] == []
     assert web.get("/api/rules").json() == {}
+
+
+def test_new_picks_carry_the_time_they_were_found(connection, forecast, folder):
+    offer_star(connection, forecast)
+    board = read_board(connection, forecast, NOW)
+    rated = {
+        book: [replace(pick, rating=replace(pick.rating, broken=[])) for pick in picks]
+        for book, picks in rate_board(forecast, board).items()
+    }
+    every = [pick for picks in rated.values() for pick in picks]
+    log_picks(connection, DAY.isoformat(), board, every, NOW)
+    log_picks(connection, DAY.isoformat(), board, every, NOW + timedelta(hours=1))
+    since = found(connection, DAY.isoformat())
+    assert set(since.values()) == {NOW}  # not the hour later at which it was seen again
+    live = Live(Settings(data_dir=folder, _env_file=None))
+    live.snapshot = Snapshot(NOW, forecast, board, rated, since)
+    live.problem = None
+    web = TestClient(create_app(live))
+    latest = web.get("/api/status").json()["newest"]
+    assert len(latest) == len(since)
+    assert all(datetime.fromisoformat(each["found_at"]) == NOW for each in latest)
+    [bet] = web.get("/api/board/fanduel").json()["bets"]
+    assert datetime.fromisoformat(bet["found_at"]) == NOW
 
 
 def test_every_sportsbook_can_be_chosen_at_once(client):

@@ -43,7 +43,8 @@ private networks only.
 
 ### Today
 
-1. Pick a sportsbook at the top.
+1. Pick a sportsbook at the top. Good prices often don't last. In Settings you can let the app show a message when
+   there is a new pick, as long as its page is open on this computer.
 2. Read the cards from the top down, best first. Only bets that pass every rule are shown.
 3. Move the sliders for the least return or chance you accept, or filter by bet type.
 4. Open a card for the reasons, the last ten games, the score and any broken rules.

@@ -3,7 +3,7 @@ import { add } from "./build.js";
 import { ring } from "./charts.js";
 import { pickDetails } from "./details.js";
 import { help } from "./help.js";
-import { KINDS, STATS, api, button, capital, chips, dayName, dot, fill, grade, h, icon, kindOf, marketName, matchup, notice, odds, openDialog, percent, saveSettings, segments, settings, signed, slider, statBet, time, toggle } from "./ui.js";
+import { KINDS, STATS, ago, api, button, capital, chips, dayName, dot, fill, grade, h, icon, kindOf, marketName, matchup, notice, odds, openDialog, percent, saveSettings, segments, settings, signed, slider, statBet, time, toggle } from "./ui.js";
 
 const wide = matchMedia("(min-width: 1100px)");
 const roomy = matchMedia("(min-width: 840px)");
@@ -70,7 +70,8 @@ export async function picksScreen(status, games) {
       h("span", { class: "pick-top" }, h("span", { class: "tag" }, dot(STATS[pick.market]?.color), marketName(pick.market)), grade(pick.rating)),
       h("span", { class: "pick-main" },
         h("span", { class: "pick-text" }, h("span", { class: "who" }, whoOf(pick)), h("span", { class: "bet" }, betName(pick)),
-          h("span", { class: "quiet" }, matchups.get(pick.game_id))),
+          h("span", { class: "quiet" }, matchups.get(pick.game_id)),
+          pick.found_at && h("span", { class: "quiet" }, "Found ", h("span", { "data-stamp": pick.found_at }, ago(pick.found_at)))),
         ring(pick.chance, 1 / pick.price)),
       lately(pick),
       h("span", { class: "pick-foot" }, h("span", { class: "odds" }, odds(pick.price)),

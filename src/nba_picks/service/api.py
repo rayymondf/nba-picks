@@ -34,6 +34,7 @@ from nba_picks.service.phone import Phone
 from nba_picks.service.scoreboard import starts_at
 from nba_picks.storage import database
 from nba_picks.tracking.forecasts import morning
+from nba_picks.tracking.log import place
 from nba_picks.tracking.record import every_pick, report, rules_on_trial
 from nba_picks.tracking.trust import learn
 
@@ -158,6 +159,22 @@ def show(pick: Pick, now: datetime, made_at: datetime) -> dict[str, Any]:
     }
 
 
+def newest(snapshot: Snapshot, count: int = 40) -> list[dict[str, Any]]:
+    """The picks that can be bet on now, the latest found first."""
+    here = {place(pick): pick for picks in snapshot.rated.values() for pick in reversed(picks)
+            if pick.rating.recommended and place(pick) in snapshot.found}  # fmt: skip
+    latest = sorted(here, key=lambda each: snapshot.found[each], reverse=True)[:count]
+    return [
+        {
+            "book": here[each].offer.book,
+            "label": here[each].label,
+            "price": round(here[each].offer.price, 3),
+            "found_at": snapshot.found[each],
+        }
+        for each in latest
+    ]
+
+
 def create_app(
     live: Live,
     lifespan: Callable[[FastAPI], AbstractAsyncContextManager[None]] | None = None,
@@ -208,6 +225,7 @@ def create_app(
             "injury_report": bool(snapshot and snapshot.forecast.news.known),
             "stats_days_behind": snapshot and snapshot.forecast.days_behind,
             "unmatched": sorted(snapshot.board.unmatched) if snapshot else [],
+            "newest": newest(snapshot) if snapshot else [],
         }
 
     @app.get("/api/board/{book}")
@@ -237,6 +255,9 @@ def create_app(
                     {
                         **show(pick, now, snapshot.made_at),
                         "recent": lately.get(pick.bet.player_id, {}).get(pick.bet.market),
+                        "found_at": snapshot.found.get(place(pick))
+                        if pick.rating.recommended
+                        else None,
                     }
                     for pick in shown
                 ]

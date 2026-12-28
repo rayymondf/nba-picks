@@ -4,7 +4,7 @@ import { gamesScreen } from "./games.js";
 import { modelScreen } from "./model.js";
 import { picksScreen } from "./picks.js";
 import { resultsScreen } from "./results.js";
-import { ago, api, chips, h, icon, notice, openDialog, report, saveSettings, segments, settings } from "./ui.js";
+import { ago, api, chips, h, icon, notice, odds, openDialog, report, saveSettings, segments, settings, toggle } from "./ui.js";
 
 const SCREENS = {
   picks: { name: "Today", icon: "local_fire_department", draw: picksScreen, live: true },
@@ -90,6 +90,8 @@ function openSettings() {
     chips("My betting apps", status.books, (key) => settings.books.includes(key), (key) =>
       change({ books: settings.books.includes(key) ? settings.books.filter((book) => book !== key) : [...settings.books, key] }), "check"),
     h("p", { class: "quiet" }, "bet365 has no free price feed, so you type its prices in on My bet."),
+    h("h3", {}, "New picks"),
+    tellMe(),
     h("h3", {}, "Odds"),
     segments("Odds", [{ key: "decimal", name: "Decimal (1.91)" }, { key: "american", name: "American (\u2212110)" }], settings.odds, (key) => change({ odds: key })),
     h("h3", {}, "Look"),
@@ -103,6 +105,32 @@ function openSettings() {
     h("p", { class: "quiet" }, `Whether our numbers use which defender guarded which player. It is ${status.who_guarded_whom ? "on" : "off"}. To change it, set MATCHUPS=true or MATCHUPS=false in the .env file, then start the app again.`),
     h("p", { class: "quiet" }, `Version ${status.version}`),
   ]);
+}
+
+// Browsers only allow messages from a page on this computer, not from one opened over Wi-Fi.
+const canTell = "Notification" in window && isSecureContext;
+function tellMe() {
+  if (!canTell) return h("p", { class: "quiet" }, "Only the computer that runs the app can show a message when there is a new pick.");
+  const blocked = Notification.permission === "denied";
+  return h("div", { class: "stack tight" },
+    toggle("Show a message when there is a new pick", settings.tell && Notification.permission === "granted", async (on) => {
+      saveSettings({ tell: on && await Notification.requestPermission() === "granted" });
+      openSettings();
+    }),
+    h("p", { class: "quiet" }, blocked ? "Your browser blocks messages from this page. Allow them in its site settings first."
+      : "Good prices often don't last. Keep this page open, also behind other windows. Only for the betting apps chosen above."));
+}
+
+let told = 0; // the time of the latest pick you were told about
+function tell(first) {
+  const fresh = status.newest.filter((pick) => new Date(pick.found_at) > told && settings.books.includes(pick.book));
+  told = Math.max(told, ...status.newest.map((pick) => new Date(pick.found_at)));
+  if (first || !fresh.length || !settings.tell || !canTell || Notification.permission !== "granted") return;
+  const name = (key) => status.books.find((book) => book.key === key).name;
+  const lines = fresh.slice(0, 4).map((pick) => `${pick.label}, ${odds(pick.price)} at ${name(pick.book)}`);
+  if (fresh.length > 4) lines.push(`and ${fresh.length - 4} more`);
+  const message = new Notification(fresh.length === 1 ? "New pick" : `${fresh.length} new picks`, { body: lines.join("\n"), icon: "icon.svg", tag: "picks" });
+  message.onclick = () => { focus(); location.hash = "picks"; message.close(); };
 }
 
 const prefersDark = matchMedia("(prefers-color-scheme: dark)");
@@ -122,6 +150,7 @@ async function refresh(first = false) {
   const isNew = first || next.updated_at !== status.updated_at || next.problem !== status.problem;
   const newScores = !first && next.scores_at !== status.scores_at;
   status = next;
+  if (isNew) tell(first);
   if (!isNew) {
     if (newScores && here() === "games" && !document.getElementById("dialog").open) draw(true);
     else if (newScores) drawNav();
