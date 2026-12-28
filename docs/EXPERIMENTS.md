@@ -522,6 +522,30 @@ looked at while choosing.
 Every stat gained. The chances stay honest: over 254,907 of them, the largest gap in ten bands is 1.1
 points. All the hours of nightly training so far gave about 0.05%. **Added** in version 2.7.
 
+### New kinds of models next to ours (2026-12-28)
+
+A large comparison of model types ([TabArena](https://arxiv.org/abs/2506.16791)) finds that mixes of
+trees and networks beat any single one, and names CatBoost and TabM among the best. So each kind below was
+added to version 2.7, as a share of the forecast, on the four past stretches. The last 45 days were kept
+apart and not used.
+
+| Added | Best share | Change in the misses |
+| --- | --- | --- |
+| A model that reads his last 20 games one by one, and looks for games like tonight's | 10% | +0.007% ± 0.005 |
+| CatBoost, another kind of trees | 15% | -0.010% ± 0.006 |
+| Four more sets of our own trees | 15% | -0.010% ± 0.003 |
+| Three more copies of our own kind of network | 10% | -0.009% ± 0.004 |
+| [TabM](https://arxiv.org/abs/2410.24210), 16 networks in one. One stretch only | 15% | -0.045% ± 0.013 |
+| A network that cuts each factor in 8 pieces first. One stretch only | 15% | -0.054% ± 0.011 |
+| The first three together | 40% | -0.009% ± 0.010 |
+
+A change had to win by three margins of error. None did, in 13 versions with different settings. The model
+that reads games one by one is the only one that did not make things worse, and is a little better at threes
+(+0.022% ± 0.014), which with this many tries can be luck. **All left out.**
+
+What it means: four very different kinds of models end at the same place, so our model already gets out of
+these factors what is in them. Better forecasts need facts it does not have yet, not another model.
+
 ### Learning how far to trust ourselves
 
 The share of our disagreement with the sportsbooks that proves right was fixed at 39%. It is now learned

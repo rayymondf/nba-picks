@@ -2,10 +2,20 @@
 import { calibration, columns, meter, versus } from "./charts.js";
 import { fact } from "./details.js";
 import { help } from "./help.js";
-import { STATS, api, capital, dayName, dot, fill, h, notice, percent, segments, shortDay, signed } from "./ui.js";
+import { betName, whoOf } from "./picks.js";
+import { STATS, api, button, capital, dayName, dot, fill, grade, h, icon, notice, odds, percent, segments, shortDay, signed } from "./ui.js";
 
 const NEEDED = 300;
 const NIGHTS = 14;
+const AT_ONCE = 12; // picks shown before asking for more
+const ENDINGS = {
+  won: { name: "Won", icon: "check" },
+  lost: { name: "Lost", icon: "close" },
+  tie: { name: "Tie", icon: "info" },
+  void: { name: "Cancelled", icon: "info" },
+  waiting: { name: "Waiting", icon: "schedule" },
+};
+const ending = (pick) => pick.result || "waiting";
 const range = (value, error) => (value === null ? "Not yet" : `${signed(value)}%${error ? ` \u00b1 ${(error * 200).toFixed(1)}` : ""}`);
 
 function against(accuracy) {
@@ -64,12 +74,74 @@ function forecasts(results) {
   ];
 }
 
+function result(pick) {
+  if (pick.actual === null) return pick.result === "void" ? "Did not play" : "No result yet";
+  if (STATS[pick.market]?.yesNo) return pick.actual ? "It happened" : "It didn't happen";
+  return `Finished with ${pick.actual}`;
+}
+
+function finished(pick, books) {
+  const { name, icon: symbol } = ENDINGS[ending(pick)];
+  return h("li", { class: `ending ${ending(pick)}` },
+    h("span", { class: "outcome" }, icon(symbol), name),
+    h("div", {}, h("strong", {}, whoOf(pick)), h("p", {}, dot(STATS[pick.market]?.color), betName(pick)),
+      h("p", { class: "quiet" }, `${result(pick)}. We gave it ${percent(pick.chance)}.`)),
+    h("div", { class: "ending-price" }, h("span", {}, odds(pick.price)), h("span", { class: "quiet" }, books[pick.book] || pick.book)),
+    grade({ ...pick, recommended: true }));
+}
+
+// Every pick of one night, so that the totals above can be checked by hand.
+function everyPick(first, books) {
+  const list = h("ul", { class: "endings" });
+  const words = h("p", { class: "quiet" });
+  const filter = h("div", {});
+  const more = h("div", {});
+  let page = first;
+  let which = "all";
+  let shown = AT_ONCE;
+
+  function show() {
+    const count = (key) => page.picks.filter((pick) => ending(pick) === key).length;
+    const wanted = page.picks.filter((pick) => which === "all" || ending(pick) === which);
+    const settled = page.picks.filter((pick) => ["won", "lost"].includes(pick.result));
+    const profit = settled.reduce((total, pick) => total + (pick.result === "won" ? pick.price - 1 : -1), 0);
+    fill(words, settled.length
+      ? `${count("won")} of ${settled.length} won. With $10 on each, that is ${profit < 0 ? "a loss" : "a profit"} of $${Math.abs(profit * 10).toFixed(0)} on $${settled.length * 10}.`
+      : "These games have not finished yet.");
+    fill(filter, segments("Result", [{ key: "all", name: `All ${page.picks.length}` },
+      ...Object.entries(ENDINGS).filter(([key]) => count(key)).map(([key, { name }]) => ({ key, name: `${name} ${count(key)}` }))], which,
+    (key) => { which = key; shown = AT_ONCE; show(); }));
+    fill(list, wanted.slice(0, shown).map((pick) => finished(pick, books)));
+    fill(more, wanted.length > shown && button("tonal", `Show ${Math.min(AT_ONCE * 2, wanted.length - shown)} more`, () => { shown += AT_ONCE * 2; show(); }));
+  }
+
+  async function open(day) {
+    try {
+      page = await api(`night?day=${day}`);
+    } catch (error) {
+      return fill(words, error.message);
+    }
+    which = "all";
+    shown = AT_ONCE;
+    show();
+  }
+
+  show();
+  return h("section", { class: "card wide stack tight" },
+    h("div", { class: "row wrap" }, h("h2", {}, "Every pick", help("every")),
+      h("label", { class: "field night" }, h("span", {}, "Night"),
+        h("select", { "data-id": "Night", onchange: (event) => open(event.target.value) },
+          [...page.days].reverse().map((day) => h("option", { value: day, selected: day === page.day }, dayName(day)))))),
+    words, filter, list, more);
+}
+
 export async function resultsScreen(status) {
   const names = Object.fromEntries(status.books.map((book) => [book.key, book.name]));
-  const [results, record] = await Promise.all([api("results"), api("record")]);
+  const [results, record, latest] = await Promise.all([api("results"), api("record"), api("night")]);
   const records = Object.entries(record);
   const [, all] = records[0];
   const content = h("div", { class: "dashboard" }, forecasts(results),
+    latest.picks.length > 0 && everyPick(latest, names),
     h("section", { class: "card wide" }, h("h2", {}, !all.enough ? "Picks are still being tested" : capital(all.verdict), help("rules")),
       h("p", {}, !all.enough
         ? `This needs ${NEEDED} players over ${NIGHTS} nights, and has ${all.tests} over ${all.nights}. Several bets on one player on one night count once, because they win or lose together. Until then nobody knows if our picks beat the sportsbooks, so don't bet real money on them.`

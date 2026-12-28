@@ -19,7 +19,7 @@ Last updated: Monday, December 28, 2026, 1:15 AM.
 | 3. Rating | Rules version 4. Every bet type in the free feed that a fair test was possible for |
 | 4. Paper trading | Night 1 of 14, 84 of 300 players on the present version. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.10 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.11 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 33 days of past prices, bets that passed the rules returned +2.5% to +4.7%, with a margin of error
@@ -31,14 +31,12 @@ Most important first. Jobs move from here to `TODAY.md`.
 
 | Job | Why |
 | --- | --- |
-| New kinds of models next to the trees and the network | The last one gained more than all nightly searches |
 | Compare live forecasts with the same forecasts made from the full stats | Past tests cannot show what the live app loses, such as late news |
 | A better use of the nights | Over 500 tries of random settings gained about 0.05% |
-| Results: a list of every pick with won or lost | The screen shows totals only, so nobody can check them |
 | Go through every screen as a new user | It must be clear without explanations |
 | Use the night's stats right after the last game | Asked by Raymond. Results are settled minutes after each game already. The stats behind the forecasts and the training wait for the full files at about 7:30 AM, and until then nothing is recommended. The price feed has minutes and main stats at night, but no shots or starters. First test on past games how much a forecast loses without those, then use them until the full files replace them |
 | Assists | Sportsbooks are better at them at closing. Late changes in who brings the ball up are the first suspect |
-| Bring the three shared documents up to version 2.10 | They describe 2.9 |
+| Bring the three shared documents up to version 2.11 | They describe 2.9 |
 | Put the code on GitHub | It is only on this PC. Waiting for Raymond's private repository |
 
 ## Being tested
@@ -97,6 +95,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 1:25 AM | New, 2.11 | Results lists every pick of a night, with won or lost |
+| 1:20 AM | Test, left out | Six new kinds of models next to ours: none better. Better forecasts need new facts, not another model |
 | 1:10 AM | Plan | Added: use the night's stats and train right after the last game |
 | 1:10 AM | Plan | `TODAY.md` added for the jobs of the day. This page keeps the whole project |
 | 12:56 AM | Plan | A plan and a report every morning at 8:24 AM |

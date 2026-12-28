@@ -24,7 +24,7 @@ from nba_picks.storage import database
 from nba_picks.tracking.forecasts import grade_forecasts, log_forecasts, morning
 from nba_picks.tracking.grade import closing, grade, settle
 from nba_picks.tracking.log import log_picks
-from nba_picks.tracking.record import best_of_each, distinct, load, report, summarise
+from nba_picks.tracking.record import best_of_each, distinct, every_pick, load, report, summarise
 from nba_picks.tracking.tonight import Finals, final_box
 
 
@@ -189,6 +189,10 @@ def test_grading_waits_for_the_box_score(connection, forecast, monkeypatch):
     assert records["All recommended picks"].picks == 1  # two books, one bet
     assert records["fanduel"].picks == records["betmgm"].picks == 1
     assert "too early" in records["All recommended picks"].verdict
+    listed = every_pick(connection)
+    [pick] = listed["picks"]
+    assert (pick["result"], pick["actual"], listed["days"]) == ("won", 24.0, [listed["day"]])
+    assert every_pick(connection, "1999-01-01") == listed  # no such night
 
 
 def night(star, points=30, status="final", missing=()):
@@ -306,6 +310,10 @@ def test_empty_record(connection):
     assert report(connection)["All recommended picks"].roi is None
 
 
+def test_no_picks_no_night(connection):
+    assert every_pick(connection) == {"day": None, "days": [], "picks": []}
+
+
 def test_next_slate():
     schedule = pl.DataFrame(
         {"game_date": [date(2026, 12, 27), date(2026, 12, 28)], "tip_hour": [19.5, 19.0]}
@@ -339,6 +347,7 @@ def test_service_shows_picks_and_games(client):
     names = [p["player_name"] for game in web.get("/api/games").json() for p in game["players"]]
     assert star["player_name"] in names
     assert "All recommended picks" in web.get("/api/record").json()
+    assert web.get("/api/night").json()["picks"] == []
 
 
 def test_every_sportsbook_can_be_chosen_at_once(client):

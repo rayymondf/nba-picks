@@ -32,7 +32,7 @@ from nba_picks.service.phone import Phone
 from nba_picks.service.scoreboard import starts_at
 from nba_picks.storage import database
 from nba_picks.tracking.forecasts import morning
-from nba_picks.tracking.record import report
+from nba_picks.tracking.record import every_pick, report
 from nba_picks.tracking.trust import learn
 
 # Windows can report .js files as plain text, which browsers refuse to run.
@@ -381,6 +381,12 @@ def create_app(
                 name: {**asdict(entry), "enough": entry.enough, "verdict": entry.verdict}
                 for name, entry in report(connection).items()
             }
+
+    @app.get("/api/night")
+    def picks_of(day: str | None = None) -> dict[str, Any]:
+        """Every pick of one night, each with its result."""
+        with database.opened(live.settings.database) as connection:
+            return every_pick(connection, day)
 
     @app.get("/api/phone")
     def invite() -> dict[str, str] | None:

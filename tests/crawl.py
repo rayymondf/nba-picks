@@ -60,6 +60,7 @@ NOW = datetime(DAY.year, DAY.month, DAY.day, 20, tzinfo=UTC)
 SCREENS = ["picks", "games", "build", "results", "model"]
 SIZES = {"phone": (360, 740), "tablet": (900, 1100), "computer": (1500, 950)}
 WINNERS = {Market.MONEYLINE, Market.SPREAD}
+PAGES = ["status", "results", "record", "model", "night", "night?day=x"]
 ODD_INPUTS = ["", "abc", "0", "1", "-110", "+250", "1.91", "-5", "1e99", "9999999", "<b>x</b>", "é"]
 # Names as long and as awkward as the league's real ones.
 PEOPLE = ["Shai Gilgeous-Alexander", "Luka Dončić", "De'Aaron Fox", "Kentavious Caldwell-Pope",
@@ -496,7 +497,7 @@ def ask_nonsense(address: str, count: int, seed: int) -> set[str]:
                     (f"/api/parlays/{books[0]}", {"bets": bets}),
                     (f"/api/board/{books[0]}", None),
                     (f"/api/player/{stranger}", None),
-                    (f"/api/{choose.choice(['status', 'results', 'record', 'model'])}", None),
+                    (f"/api/{choose.choice(PAGES)}", None),
                 ]
             )  # fmt: skip
             reply = web.post(path, json=body) if body else web.get(path)

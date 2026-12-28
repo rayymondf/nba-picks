@@ -38,7 +38,7 @@ private networks only.
 | **Today** | The day's best bets and parlays at the sportsbook you choose |
 | **Games** | Every game and player, with our expected stats |
 | **My bet** | Build your own bet or parlay and see it rated at each of your sportsbooks |
-| **Results** | How our forecasts and picks compare with what really happened |
+| **Results** | How our forecasts and picks compare with what really happened, and every pick with won or lost |
 | **Model** | How fresh everything is, what runs next, and how the nightly training went |
 
 ### Today

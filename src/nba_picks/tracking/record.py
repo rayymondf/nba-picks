@@ -148,6 +148,28 @@ def _mean(rows: pl.DataFrame, column: str) -> tuple[float | None, float | None]:
     return mean, sqrt(spread) / len(known)
 
 
+def every_pick(connection: Connection, day: str | None = None) -> dict[str, object]:
+    """Every recommended bet of one night with its result. Without `day`, the latest night.
+
+    All versions of the model are shown: this is a list to look through, not a test.
+    """
+    rows = connection.execute(
+        "SELECT day, max(result IS NOT NULL) FROM picks WHERE recommended GROUP BY day ORDER BY day"
+    ).fetchall()
+    days = [each for each, _ in rows]
+    finished = [each for each, settled in rows if settled]
+    day = day if day in days else (finished or days or [None])[-1]
+    cursor = connection.execute(
+        "SELECT day, game_id, market, player_id, made_at, book, label, side, line, price, chance, "
+        "score, grade, result, actual FROM picks WHERE recommended AND day = ? ORDER BY id",
+        [day],
+    )
+    names = [column[0] for column in cursor.description]
+    picks = pl.DataFrame(cursor.fetchall(), schema=names, orient="row", infer_schema_length=None)
+    shown = distinct(picks).sort("score", "chance", descending=True).drop("day")
+    return {"day": day, "days": days, "picks": shown.to_dicts()}
+
+
 def report(connection: Connection) -> dict[str, Record]:
     """Overall first, then each sportsbook, then the game lines that are held back."""
     picks = load(connection)

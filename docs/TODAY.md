@@ -25,10 +25,10 @@ correct and clear while real games test it.
 
 | # | When | Job | Finished when | State |
 | --- | --- | --- | --- | --- |
-| 1 | 1 to 3 AM | Compare new kinds of models with ours on past seasons | The outcome is in `EXPERIMENTS.md`. It goes in only if it wins by 3 margins of error, and then on games kept apart | Under way |
+| 1 | 1 to 3 AM | Compare new kinds of models with ours on past seasons | The outcome is in `EXPERIMENTS.md`. It goes in only if it wins by 3 margins of error, and then on games kept apart | Done at 1:20 AM: none was better, so nothing changes |
 | 2 | 7:30 to 8:30 AM | Check that the full stats of December 27 came in, the last 7 picks are settled and the model trained on them. Send the report | The report is sent | To do |
 | 3 | 8:30 AM to noon | Forecast December 27 again from the full stats and compare with what the app said that evening. A gap means the live app loses something that past tests do not show | Every gap is explained or fixed | To do |
-| 4 | By 2 PM | Results: a list of every pick with won or lost, one night at a time | It works on phone, tablet and computer, and is installed | Half done |
+| 4 | By 2 PM | Results: a list of every pick with won or lost, one night at a time | It works on phone, tablet and computer, and is installed | Done at 1:30 AM, version 2.11 |
 | 5 | 2 to 5 PM | Go through every screen as a new user. Fix the most confusing thing, write the rest down | One fix is installed, the rest is in `PLAN.md` | To do |
 | 6 | By 6 PM | Decide what the nights are used for, from the outcome of job 1 | It is decided, written down and installed | To do |
 | 7 | 7 PM to 11:59 PM | Watch night 2 of 14. No updates to the app | No errors, and every pick saved before tip-off | To do |
