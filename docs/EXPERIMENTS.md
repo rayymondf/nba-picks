@@ -1290,6 +1290,22 @@ That is about two bets in every five games over all sportsbooks together, and th
 sportsbooks it was no better. So game lines stay on the screen only. Two mistakes on the way, both found because the numbers were too good to be true:
 the feed keeps team totals under the same name as game totals, and in its history Hard Rock's "main" spread is often a far one. The app reads both correctly.
 
+**Combined bets, judged by single prices added up.** The exchanges hardly price points + rebounds + assists together. But they do price the three alone, and
+those can be added. Does that say more than the average of the others' combined prices, which the app shows now? 60% of the difference was used, less the
+usual gap between the two:
+
+| Combined bets, last 6 hours | 168 games it was made on | 29 games kept apart |
+| --- | --- | --- |
+| 2% or more, as shown now | 6,105 bets, +0.5% ± 1.1 | 875 bets, +1.5% ± 3.0 |
+| **2% or more, with the exchanges' singles** | 5,850 bets, +2.3% ± 1.2 | 843 bets, +3.2% ± 3.0 |
+| 4% or more, as shown now | 3,771 bets, +0.9% ± 1.6 | 561 bets, +3.1% ± 2.5 |
+| **4% or more, with the exchanges' singles** | 3,615 bets, +3.4% ± 1.8 | 559 bets, +5.0% ± 4.2 |
+| Check: 2% or more, with the sportsbooks' singles | 5,227 bets, +0.7% ± 1.3 | 751 bets, +3.1% ± 2.6 |
+
+Better both times, and the check with sportsbooks gained nothing on the first games, as it should. But 59% ± 42 of the difference was right an hour before the
+game, and on the games kept apart that could not be measured at all (-42% ± 107). **Promising, not proven.** Combined bets stay out of the picks, and this way
+is counted every night with the exam. These bets also lean on the same players as our picks, so they would add fewer new chances than their number says.
+
 **Same-game parlays leave no room.** For three games of December 28 we asked four sportsbooks for 323 prices of two bets on one game, each
 bet on its middle line. Our own chance that both win uses the links measured on past games, and the sportsbook's own chance for each bet.
 
@@ -1447,11 +1463,11 @@ followed apart, and Results will show if the rule is wrong. The table counts a b
 
 | December 27, last 6 games | Bets | Won | Expected | Result |
 | --- | --- | --- | --- | --- |
-| **Rules 10** | 194 | 50.5% | 54.4% | **-0.9% ± 8.5** |
-| Rules 9 | 351 | 56.1% | 55.3% | +6.0% ± 5.5 |
-| Left out by rules 10: 2% to 4% | 221 | 56.6% | 53.9% | +8.9% ± 6.0 |
-| Left out by rules 10: above 70% | 21 | 85.7% | 78.4% | +14.1% ± 8.3 |
-| Blind, every price of 40% to 70% | 1,427 | 54.7% | 54.5% | -3.4% ± 1.0 |
+| **Rules 10** | 196 | 50.0% | 54.2% | **-2.4% ± 7.9** |
+| Rules 9 | 359 | 55.7% | 55.3% | +5.2% ± 5.5 |
+| Left out by rules 10: 2% to 4% | 222 | 57.2% | 54.0% | +9.9% ± 5.3 |
+| Left out by rules 10: above 70% | 23 | 82.6% | 77.7% | +11.3% ± 4.9 |
+| Blind, every price of 40% to 70% | 1,432 | 54.7% | 54.4% | -3.5% ± 1.0 |
 
 Here the old rules did better. Six games are far too few to say which is right, but it is no support for rules 10. Every new night gets the same exam, with
 the same program (`experiments/exam` in the project files), and the nights are added up. If rules 9 are still ahead on December 31, we go back to them.
