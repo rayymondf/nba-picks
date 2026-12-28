@@ -10,7 +10,7 @@ from nba_picks import collect
 from nba_picks.config import Settings
 from nba_picks.model import tonight
 from nba_picks.model.live import Outlook, final_numbers, minutes_to_come, outlook
-from nba_picks.service import pace
+from nba_picks.service import pace, schedule
 from nba_picks.service.api import create_app
 from nba_picks.service.live import Live
 from nba_picks.service.scoreboard import FEED, OVER, PATIENCE, Scoreboard, read_clock
@@ -202,3 +202,14 @@ def test_live_scores_give_way_when_requests_run_short():
     assert pace.between_scores(NOON, needed, close_finish=False) == 2
     assert pace.between_scores(NOON, needed, close_finish=True) == 1
     assert pace.between_scores(NOON, needed - 1, close_finish=True) == 5
+
+
+def test_scores_and_prices_are_looked_at_every_minute(tmp_path):
+    settings = Settings(data_dir=tmp_path, propline_api_key="x", _env_file=None)
+    timetable = schedule.build(settings, Live(settings), None)
+    seven = datetime(2026, 12, 28, 0, 0, 30, tzinfo=UTC)
+    for name in (schedule.PRICES, schedule.SCORES):
+        job = next(each for each in timetable.get_jobs() if each.id == name)
+        first = job.trigger.get_next_fire_time(None, seven)
+        assert first - seven == timedelta(seconds=30)
+        assert job.trigger.get_next_fire_time(first, first) - first == timedelta(minutes=1)

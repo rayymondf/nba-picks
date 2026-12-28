@@ -67,7 +67,7 @@ def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundSchedul
             if now.astimezone(ZoneInfo(EASTERN)).hour >= 10:
                 prices(connection)
 
-    every(news_and_prices, PRICES, hour="9-23")
+    every(news_and_prices, PRICES, hour="9-23", minute="*")
 
     def scores(connection: database.Connection) -> None:
         now, board = datetime.now(UTC), live.scores
@@ -79,7 +79,7 @@ def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundSchedul
         elif pace.due(now, 10):  # whatever could not be settled right after the game
             finals.check(connection, now, board.is_over)
 
-    every(scores, SCORES, hour="0-3,11-23")
+    every(scores, SCORES, hour="0-3,11-23", minute="*")
     every(lambda c: collect.collect_lineups(c, propline), "lineups", hour="10-23", minute="8/20")
 
     if settings.the_odds_api_key is not None:
