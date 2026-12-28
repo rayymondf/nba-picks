@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 6:15 AM.
+Last updated: Monday, December 28, 2026, 6:20 AM.
 
 ## Where we are
 
@@ -50,9 +50,9 @@ Most important first. Jobs move from here to `TODAY.md`.
 | Job | Why |
 | --- | --- |
 | Prediction markets: are Polymarket and Kalshi closer to the results than the sportsbooks? | The seller of our feed says Polymarket is. If so, they should count for more |
-| Speed after news | Knowing the real minutes helps more than anything else we tried. Measure first how long a sportsbook keeps its old price after an injury or a starting five, and if the free feed is quick enough |
+| Speed after news | Knowing the real minutes helps more than anything else we tried. First count on 12 games is good: the slow sportsbook's old price was worth 5.2% ± 1.3 against the last price. Count again after each night |
 | Rebounds go over less often than the last prices say | 2.3 points ± 1.0. If it holds on live nights, it is a mistake of the sportsbooks that we can use |
-| Threes, combined stats, steals and blocks | On December 27 these lost 11.8% ± 6.5. They need a few weeks of saved prices, or one month of PropLine Pro |
+| Threes, combined stats, steals and blocks | On December 27 these lost 11.8% ± 6.5. They need a few weeks of saved prices, or one month of PropLine Hobby |
 | When to bet | The app counts picks made before and after the fives are known apart |
 
 ## Being tested
@@ -110,9 +110,13 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
-| 6:15 AM | Changed, 2.20 | A new way to pick, rules 7: the average of the other sportsbooks counts for 80%, our own chance for 20%. Lines close by count too. Only points, rebounds and assists are picks for now |
-| 6:15 AM | New, 2.20 | The old way to pick is still followed, so Results shows both on the same nights |
-| 6:15 AM | New, 2.20 | Polymarket and Kalshi, from the same free feed, are extra judges |
+| 6:25 AM | Answer | PropLine Hobby, $9: worth one month if its price history goes back 30 days or more. Raymond decides |
+| 6:22 AM | Test | Slow sportsbooks after news, on 12 games: 224 bets worth 5.2% ± 1.3 against the last price, against 3.5% for all. Promising, counted again every night |
+| 6:20 AM | Answer | Other price feeds: none of the free ones is worth adding to PropLine, and asking more often would find few more bets. If we ever pay, PropLine Hobby for $9 comes first |
+| 6:10 AM | Started | Kalshi, a prediction market, gives its past prices for free. Being compared with the sportsbooks on old games |
+| 6:03 AM | Changed, 2.20 | A new way to pick, rules 7: the average of the other sportsbooks counts for 80%, our own chance for 20%. Lines close by count too. Only points, rebounds and assists are picks for now |
+| 6:03 AM | New, 2.20 | The old way to pick is still followed, so Results shows both on the same nights |
+| 6:03 AM | New, 2.20 | Polymarket and Kalshi, from the same free feed, are extra judges |
 | 5:45 AM | Test | A race of 15 versions of 7 ideas, asked by Raymond. Reading every line wins by six margins. Late sportsbooks, sharper sportsbooks, recent games and the mistake hunter did not help |
 | 5:42 AM | Answer | Paid data: nothing needed yet. If the race stays unclear, one month of PropLine Pro for $19. Raymond decides after a few days |
 | 5:25 AM | Decision | Raymond: prices of other sportsbooks may help to choose picks. Training and factor work stops |

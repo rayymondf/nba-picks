@@ -1062,13 +1062,75 @@ lines is more than 8 points from the sportsbooks' average. Both count as extra j
 
 ### What paid data would add
 
-Not needed yet. Looked up on December 28, 2026:
+Not needed yet. Looked up on December 28, 2026, for PropLine on [a review](https://sportsapis.dev/apis/propline), so check its own
+page before paying:
 
 | Service | Price a month | What it adds |
 | --- | --- | --- |
-| [PropLine Pro](https://prop-line.com/pricing) | $19 | 90 days of finished player bets with closing prices, for every stat. Ask first if opening prices are included |
-| [PropLine Streaming Lite](https://prop-line.com/pricing) | $39 | A message when a price moves. Only for a test of speed after news |
+| PropLine Hobby | $9 | 5,000 requests a day, last prices before the game, and 30 days of history. The first one to buy, if any |
+| PropLine Pro | $19 | 25,000 requests a day and 90 days of history |
+| PropLine Streaming Lite | $39 | A message when a price moves |
 | [The Odds API](https://the-odds-api.com/) | from $30 | Older prices. Not known how far back its player bets go |
+
+### Other free price feeds, and connecting to a sportsbook directly
+
+No sportsbook we use offers its prices to programs, and DraftKings is
+[reported to forbid](https://www.smartstake.app/learn/draftkings-api) reading its site with one. Free plans on December 28, 2026:
+
+| Service | Free | For us |
+| --- | --- | --- |
+| PropLine | 1,000 requests a day. One request holds every game, stat and book | In use |
+| Kalshi | Official prices and past prices, no key | Its past prices are being tested |
+| [OddsPapi](https://oddspapi.io/us/faq) | 250 requests a month, no player bets | No |
+| [The Odds API](https://the-odds-api.com/liveapi/guides/v4/) | 500 credits a month. Three stats in 8 games cost 24 | No. About 20 looks a month |
+| [SportsGameOdds](https://sportsgameodds.com/pricing) | 2,500 games a month, 10 minutes old | No. Lacks bet365 and theScore Bet, and asks for a card |
+
+None of the free plans has bet365's player bets.
+
+### Would asking more often help? (2026-12-28)
+
+Prices of the evening of December 27, points, rebounds and assists. 2,215 times a book paid 2% or more above what the average
+of at least three others on the same line said was right. How long that lasted, until less than 1% was left or the game began:
+
+| After | Still there |
+| --- | --- |
+| 2 minutes | 91% |
+| 3 minutes | 85% |
+| 5 minutes | 75% |
+| 10 minutes | 62% |
+| 1 hour | 29% |
+
+In the last five hours before a game it goes a little faster: 70% after 5 minutes. So asking twice as often would find few
+more. Two limits: it is one night, and what came and went between two of our looks is not seen. It also does not
+say that these bets win.
+
+**BET99** often has another line than the rest: 49 of 140 were a full point or more away, about as often lower as
+higher, against 12 to 22 at most others. Its prices do change all the time, so they are not old. It sets its own lines, and it gets most of our picks because of that.
+
+### Slow sportsbooks after news (2026-12-28)
+
+**The idea.** When something happens, some sportsbooks change their line first. A slow one still has the old price for some
+minutes. Tested on the prices our own feed saved for 12 games of December 27, about every 3 minutes: points, rebounds and
+assists. A bet counts when it first pays 2% more than the average of at least three others thinks right.
+
+**How fast do they react?** LeBron James was ruled out at 4:05 PM, five hours before his game. Of 349 lines of that game's
+players, 10% moved in the first 3 minutes, 27% from 3 to 10 minutes, and 32% from 10 to 30 minutes.
+
+Seven sportsbooks you can bet at:
+
+| Group | Bets | Against the last price | Result |
+| --- | --- | --- | --- |
+| Others just moved (2.5 points of chance or more in 10 minutes), this book did not follow | 224 | +5.2% ± 1.3 | +30% ± 12 |
+| The books simply differ | 1,520 | +3.8% ± 0.3 | -1.7% ± 3.5 |
+| This book moved away from the others | 642 | +2.2% ± 0.4 | -7.8% ± 5.3 |
+| All, with 359 bets seen too early to tell | 2,745 | +3.5% ± 0.2 | +0.1% ± 1.9 |
+
+By sportsbook against the last price: BET99 +5.1% ± 0.5, BetRivers +4.0% ± 0.5, TonyBet +4.0% ± 0.8, DraftKings +3.6% ± 0.6,
+theScore Bet +2.4% ± 1.0, Hard Rock +1.8% ± 1.2, FanDuel -0.3% ± 0.7. So the others tend to follow FanDuel, not the other way round.
+
+**What it means.** Promising, not proven. It is one night, the same bet counts at several sportsbooks, and the result of 224 bets
+is mostly luck. The groups were set before looking at the results. No rule changes yet: the same count is made again
+after every night. PropLine Hobby has every past price change, so one month of it could settle this in days.
 
 ## How sportsbooks do it (2026-12-28)
 
