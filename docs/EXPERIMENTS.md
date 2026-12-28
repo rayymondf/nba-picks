@@ -1276,6 +1276,20 @@ whether that stays true. The difference between early and late is about 3% ± 1.
 First-quarter numbers were counted from the play-by-play files, which match the full box scores for 99.1% to 99.9% of players.
 Only FanDuel, BetRivers and Hard Rock had enough of these bets with both an over and an under. No exchange had them.
 
+**Winners, spreads, totals and team totals leave almost nothing.** 197 games, six moments in the last 6 hours, main lines of eight sportsbooks, judged by ten
+exchanges. A bet had to be there 5 minutes later. "At the last price" is what the bet was worth by everybody's price one minute before the game:
+
+| Bets of 2% or more | Bets in 197 games | Promised | At the last price | Result |
+| --- | --- | --- | --- | --- |
+| Spreads | 33 | +4.6% | +3.4% ± 1.2 | -9% ± 11 |
+| Winners | 19 | +2.9% | +1.1% ± 1.4 | +35% ± 35 |
+| Totals | 5 | +2.4% | | |
+| Team totals | 25 | +4.0% | about 0% | +30% ± 18 |
+
+That is about two bets in every five games over all sportsbooks together, and the results are too few to read. Judged by Pinnacle and two other low-margin
+sportsbooks it was no better. So game lines stay on the screen only. Two mistakes on the way, both found because the numbers were too good to be true:
+the feed keeps team totals under the same name as game totals, and in its history Hard Rock's "main" spread is often a far one. The app reads both correctly.
+
 **Same-game parlays leave no room.** For three games of December 28 we asked four sportsbooks for 323 prices of two bets on one game, each
 bet on its middle line. Our own chance that both win uses the links measured on past games, and the sportsbook's own chance for each bet.
 

@@ -111,6 +111,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 8:52 AM | Test | Winners, spreads, totals and team totals against ten exchanges on 197 games: 82 good prices in all. Too few, so they stay out of the picks |
 | 8:29 AM | **Exam** | Rules 10 on six games of December 27 that were in no test: 194 bets, -0.9% ± 8.5. Rules 9 on the same games: 351 bets, +6.0% ± 5.5. Too few games to decide, but no support for the new rules |
 | 8:27 AM | **Correction** | An independent check of rules 10: reasonable, but asking for 4% gains about 2 to 4 points, not 7. I had counted bets at their last look instead of their first. The 70% limit is the best proven part |
 | 8:20 AM | Changed, 2.28, rules 10 | No picks above a 70% chance. When one sportsbook paid well for such a likely bet, it won 6 to 7 points less often than expected on past prices. Followed apart |
