@@ -52,7 +52,7 @@ that had to wait can now be tested in hours.
 | 17n | **Tell Raymond about new picks at once**, since about half of the profit is gone an hour after a price appears | Installed | Done: version 2.29. The message is off until it is turned on in Settings |
 | 18 | Follow tonight's games: Pelicans at Raptors 7:30, Cavaliers at Celtics 8:00, Warriors at Suns 9:00, Timberwolves at Nuggets 10:30 | Prices, news and live scores arrive without errors | Needs the games |
 | 18b | **Does the app judge like the test?** The chances of tonight's saved picks next to those of the exam, bet by bet | Differences explained | The program is ready (`experiments/exam` in the project files: first `exam`, then `same`). Needs the games |
-| 19 | Results of the night: every way of picking on the same games | Reported right after the last game, about 1 AM | Needs the results |
+| 19 | Results of the night: every way of picking on the same games | Reported right after the last game, about 1 AM | Ready: `exam` runs all new games together, now December 27's last six, then tonight's four. It needs the box scores of the app (`2027` and the early ones). Needs the results |
 
 **What counts as a real difference:** at least three margins of error better than the way in use against the last price,
 on games kept apart. The profit is always shown too, also when it is bad.
