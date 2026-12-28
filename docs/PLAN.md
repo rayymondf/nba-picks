@@ -19,7 +19,7 @@ Last updated: Monday, December 28, 2026, 8:15 AM.
 | 3. Rating | Rules version 10: other sportsbooks, betting exchanges and our own chance choose together. Picks on points, rebounds and assists only |
 | 4. Paper trading | Night 1 of 14 was with model 6. The count starts again tonight with rules 10, because they make other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.30 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.31 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 191 past games rules 9 returned about +4% ± 1.2 on 9,000 bets, before our own 20% is added. That is promising but fragile: +1.0% in the
@@ -50,6 +50,8 @@ Most important first. Jobs move from here to `TODAY.md`.
 | Job | Why |
 | --- | --- |
 | **Are Hard Rock's extra lines real?** | 4 in 10 were dead lines, left out since 2.26. The others made +5.8% ± 2.2 on past prices. Compare the feed with its live parlay prices in the hours before a game, and with its Ontario app |
+| **Both sides at two sportsbooks, for real** | About +2% a pair on past prices, without a forecast. Unknown: are both prices there in the apps, and how much do they accept? The check of 40 pairs is in `EXPERIMENTS.md` |
+| Other ways to a higher return at a lower risk | Raymond's goal since December 28. Price boosts, lines apart, and combinations, all compared with the picks |
 | Rebounds go over less often than the last prices say | 2.3 points ± 1.0. If it holds on live nights, it is a mistake of the sportsbooks that we can use |
 | Threes and steals | On past prices +2.8% ± 2.1 and +4.8% ± 3.2 in the last 6 hours. Better than blind bets, but not a proven profit. They are followed live and tested again once there are twice as many games |
 | When to bet | On past prices, bets 9 hours or more ahead beat the last price by more. Profit does not show it. The app counts picks made before and after the fives are known apart |
@@ -110,6 +112,9 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 3:35 PM | **Build** | Version 2.31: a page "Both sides" beside the picks, marked as a test, and clearer numbers. A bet we advise against no longer shows a score, and the page says which chance is ours and which is everyone's together. A second reader found six faults before the install, the main one that pairs from old prices stayed up at night. All repaired |
+| 3:18 PM | **Test** | Both sides of a bet at two sportsbooks, without any forecast: about +2% a pair at eight sportsbooks after an independent check, not proven at Raymond's three. BET99's overs in his app match the feed. No under was on those pages |
+| 3:00 PM | Test | Learning from hockey and football which good prices are traps: no gain, dropped |
 | 2:42 PM | Check | Hard Rock's extra lines are real: it still priced 390 of the 391 we read, in three games. One more look before the games |
 | 1:41 PM | Check | The first picks came at 1:30 PM as planned: 6 for Pelicans at Raptors, with chances of 45% to 62% and returns of 4% to 12%. No errors, 3,103 requests left |
 | 11:41 AM | Test | Bets that became good because the sportsbook raised its own price, asked again in hockey and football: 3.0 points ± 3.6 worse. Same direction as in basketball, not enough for a rule |
@@ -228,6 +233,7 @@ Newest first.
    exception, Raymond's choice for himself only: files on who guarded whom, which NBA.com's terms do
    not allow for gambling. They must go before anyone else uses the app.
 4. The app never places bets.
+   The goal is a higher return for a lower risk, by whatever way holds up, also without a forecast.
 5. Nothing is called proven without enough results. Bad results are reported too.
 6. Raymond starts the app by hand. It does not start with the PC.
 7. Work goes in sprints, with a report of changes, problems and questions after each.

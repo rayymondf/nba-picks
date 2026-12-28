@@ -12,8 +12,8 @@ export const likely = (start) => (start > 0.97 ? "We are almost sure that he sta
 
 function rules(rating) {
   if (rating.recommended) return notice("good", "check", "Passes every rule", help("rules"));
-  return notice("plain", "warning", h("strong", {}, "Not a pick"), help("rules"),
-    h("p", {}, "The score looks only at return and chance. This holds it back:"),
+  return notice("plain", "warning", h("strong", {}, "Not a pick: we advise against this bet"), help("rules"),
+    h("p", {}, "However good the numbers above look, this is wrong with it:"),
     h("ul", {}, rating.broken.map((rule) => h("li", {}, capital(rule)))));
 }
 
@@ -94,7 +94,7 @@ export function pickDetails(pick, game, add) {
   }
   return h("article", { class: "details" },
     h("div", { class: "details-head" }, h("div", {}, h("h2", {}, pick.label), h("p", { class: "quiet" }, game)), ring(pick.chance, 1 / pick.price)),
-    h("dl", { class: "facts hero" }, fact("Price", odds(pick.price)), fact(["Needs to win", help("needs")], percent(1 / pick.price)), fact(["Realistic return", help("realistic")], rating.realistic === null ? "Unknown" : `${signed(rating.realistic)}%`), fact(["Score", help("score")], `${rating.score} (${rating.grade})`)),
+    h("dl", { class: "facts hero" }, fact("Price", odds(pick.price)), fact(["Needs to win", help("needs")], percent(1 / pick.price)), fact(["Realistic return", help("realistic")], rating.realistic === null ? "Unknown" : `${signed(rating.realistic)}%`), rating.recommended && fact(["Score", help("score")], `${rating.score} (${rating.grade})`)),
     button("filled", "Add to my bet", () => add(pick), "add"),
     rules(rating),
     h("section", { class: "stack tight" }, h("h3", {}, "Where the chance comes from", help("chance")),
@@ -104,14 +104,14 @@ export function pickDetails(pick, game, add) {
         pick.others_chance !== null && meter("Together", pick.chance, percent(pick.chance, 1), undefined, 1 / pick.price)),
       h("p", { class: "quiet" }, pick.others_chance === null
         ? "Nobody else has a price close to this bet right now, so nothing confirms our own numbers."
-        : `The mark is ${percent(1 / pick.price, 1)}, which this price needs to break even.`)),
+        : `The ring shows “Together”: the others count for 80% and our own numbers for 20%. The mark is ${percent(1 / pick.price, 1)}, which this price needs to break even.`)),
     pick.start !== null && pick.start !== undefined && h("p", { class: "quiet start" }, icon("info"), h("span", {}, `His team has not named its starting five yet. ${likely(pick.start)}, and that is in our numbers.`)),
     h("h3", {}, "Why", help("factors")),
     reasons(pick.factors),
     STATS[pick.market] && [h("h3", {}, STATS[pick.market].yesNo ? "Recent games" : "Try other lines"), chart],
     h("h3", {}, "Stake"), stakes(pick.price, rating),
     h("details", {}, h("summary", {}, "Every factor"), factorList(pick.factors)),
-    h("details", {}, h("summary", {}, "How the score was made"), parts(rating)),
+    rating.recommended && h("details", {}, h("summary", {}, "How the score was made"), parts(rating)),
     h("details", {}, h("summary", {}, "More numbers"), h("dl", { class: "facts" },
       fact("Return at our own chance alone", `${signed(rating.value)}%`),
       !STATS[pick.market]?.yesNo && fact(unit, pick.expected.toFixed(1)), fact("Best price anywhere", pick.best_price ? odds(pick.best_price) : "Unknown"),

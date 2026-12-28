@@ -1,4 +1,5 @@
 // The day's bets at one sportsbook. Sliders filter them, and each opens its full reasoning.
+import { ways } from "./both.js";
 import { add } from "./build.js";
 import { ring } from "./charts.js";
 import { pickDetails } from "./details.js";
@@ -187,7 +188,7 @@ export async function picksScreen(status, games) {
 
   showEverything(everything);
   return { title: "Today's bets", subtitle: `${dayName(page.day)}. Picks are bets that pay more than their chance of winning asks for.`, content: h("div", { class: "two-pane" },
-    h("div", { class: "stack" }, filters,
+    h("div", { class: "stack" }, ways("picks"), filters,
       !book.ontario_price && notice("plain", "info", `${book.name}'s prices here may come from outside Ontario. Check the price in your app before you use it.`),
       heading, list, more, parlays),
     pane) };

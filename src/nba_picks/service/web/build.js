@@ -151,7 +151,7 @@ export async function buildScreen(status, games) {
     const title = good ? `Good bet at ${names[book]}` : rating.realistic > 0 ? "Close, but not a pick" : "Skip this one";
     const enough = checked && price >= rating.worth_from;
     return h("article", { class: `card verdict-card ${good ? "good" : ""}` },
-      h("div", { class: "row" }, h("h3", {}, title), h("span", {}, grade(rating), help("score"))),
+      h("div", { class: "row" }, h("h3", {}, title), h("span", {}, grade(rating), good && help("score"))),
       h("p", {}, `${checked ? "The other sportsbooks and our own numbers together say" : "By our own numbers"} it wins ${percent(chance)} of the time. ${names[book]} pays ${odds(price)}, which has to win ${percent(needed)} to break even.`),
       h("div", { class: "gauge", role: "img", "aria-label": `Chance ${percent(chance)}, needed ${percent(needed)}` },
         h("span", { class: "track big-track" }, h("i", { style: { width: percent(chance, 1) } }), h("em", { style: { left: percent(needed, 1) } })),
@@ -269,7 +269,7 @@ export async function buildScreen(status, games) {
         STATS[slip[at].market] && !STATS[slip[at].market].yesNo && otherLines(slip[at], at),
         h("details", { "data-id": `why ${JSON.stringify(slip[at])}` }, h("summary", {}, "Every factor"), factorList(judgment.factors)))),
       late === 0 && rating && h("section", { class: "card" }, h("h3", {}, "What you could win"), stakes(answer(result).price, rating)),
-      late === 0 && rating && h("details", { "data-id": "score" }, h("summary", {}, "How the score was made"), parts(rating)));
+      late === 0 && rating?.recommended && h("details", { "data-id": "score" }, h("summary", {}, "How the score was made"), parts(rating)));
   }
 
   if (!players.some((player) => player.player_id === form.player_id)) form.player_id = null;

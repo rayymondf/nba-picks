@@ -59,7 +59,7 @@ export function report(text) {
 
 const defaults = {
   books: ["fanduel", "draftkings", "thescorebet", "betrivers", "bet365"], odds: "decimal", theme: "", bankroll: "",
-  minChance: 0.4, minReturn: 0, sort: "score", stats: [], tell: false,
+  minChance: 0.4, minReturn: 0, sort: "score", stats: [], tell: false, minProfit: 0.01, pairStake: 100, anyBook: false,
 };
 export const settings = { ...defaults, ...JSON.parse(localStorage.getItem("settings") || "{}") };
 export function saveSettings(changes) {
@@ -189,9 +189,9 @@ export const button = (kind, text, onclick, symbol) =>
 export const notice = (kind, name, ...content) =>
   h("div", { class: `notice ${kind}` }, icon(name), h("div", {}, ...content));
 
-// A letter would look like praise on a bet that breaks a rule, so that one gets only its score.
+// A high score would look like praise on a bet that breaks a rule, so that one gets none.
 export function grade(rating) {
-  if (!rating.recommended) return h("span", { class: "grade off", role: "img", "aria-label": `Score ${rating.score} out of 100, but it breaks a rule` }, `Score ${rating.score}`);
+  if (!rating.recommended) return h("span", { class: "grade off" }, "Not a pick");
   return h("span", { class: `grade grade-${rating.grade}`, role: "img",
     "aria-label": `Score ${rating.score} out of 100, grade ${rating.grade}` },
   h("b", {}, rating.grade), rating.score);

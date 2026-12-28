@@ -16,6 +16,7 @@ from nba_picks.rating import judge as judging
 from nba_picks.rating import score as scoring
 from nba_picks.rating.before import was_a_pick
 from nba_picks.rating.board import OPPOSITE, Board, compare, read_board
+from nba_picks.rating.both import MAX_AGE_MINUTES, find_pairs
 from nba_picks.rating.judge import STAT_OF, Bet, Factor, Judgment, judge
 from nba_picks.rating.picks import (
     _together,
@@ -606,3 +607,33 @@ def test_the_first_game_back_is_held_back(forecast):
     words = "first game back after a long absence"
     assert words not in judge(forecast, bet).problems
     assert words in judge(replace(forecast, players=away, known={}, judged={}), bet).problems
+
+
+def test_the_over_here_and_the_under_there(connection, forecast):
+    prices = [
+        ("fanduel", Side.OVER, 9.5, 124, None), ("fanduel", Side.UNDER, 9.5, -160, None),
+        ("bet99", Side.OVER, 9.5, -140, None), ("bet99", Side.UNDER, 9.5, -105, None),
+        ("draftkings", Side.OVER, 8.5, -102, None), ("draftkings", Side.UNDER, 8.5, -120, None),
+        ("novig", Side.UNDER, 9.5, 150, None),
+    ]  # fmt: skip
+    _, board = board_with(connection, forecast, prices)
+    best, *others = find_pairs(board, NOW)
+    assert (best.over.offer.book, best.under.offer.book) == ("fanduel", "bet99")
+    over, under = best.over.offer.price, best.under.offer.price
+    back = 1 + best.profit
+    assert back / over + back / under == pytest.approx(1)  # both stakes together cost a dollar
+    assert best.over.since == NOW
+    # An over of 8.5 and an under of 9.5 can both win. The other way round both can lose.
+    assert [(p.over.offer.book, p.under.offer.book) for p in others] == [("draftkings", "bet99")]
+
+
+def test_an_old_price_or_a_started_game_is_no_pair(connection, forecast):
+    prices = [("fanduel", Side.OVER, 9.5, 124, None), ("bet99", Side.UNDER, 9.5, -105, None)]
+    _, board = board_with(connection, forecast, prices)
+    late = NOW + timedelta(minutes=MAX_AGE_MINUTES)
+    assert find_pairs(board, late)
+    assert find_pairs(read_board(connection, forecast, late), late)
+    # At night the same board stays for an hour.
+    assert not find_pairs(board, late + timedelta(seconds=1))
+    starts = {key: replace(each, commence_time=late) for key, each in board.origins.items()}
+    assert not find_pairs(replace(board, origins=starts), late)

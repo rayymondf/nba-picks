@@ -6,7 +6,7 @@ from pathlib import Path
 
 import nba_picks.service
 from nba_picks.model.factors import GROUPS
-from nba_picks.rating import score
+from nba_picks.rating import both, score
 from nba_picks.rating.judge import GAME_FACTORS, LONG_ABSENCE, MIN_GAMES, MIN_MINUTES
 from nba_picks.rating.picks import LINES_APART
 from nba_picks.service.api import newest
@@ -50,6 +50,9 @@ def test_the_screens_use_the_real_limits():
     picks = (WEB / "picks.js").read_text(encoding="utf-8")
     assert f"const LIKELIEST = {score.MAX_CHANCE};" in picks
     assert f"const WITHIN = {score.PICK_WITHIN.total_seconds() / 3600:.0f} * 3600 * 1000;" in picks
+    pairs = (WEB / "both.js").read_text(encoding="utf-8")
+    assert f"const CLOSEST = {both.LEAST};" in pairs
+    assert f"in the last {both.MAX_AGE_MINUTES:.0f} minutes" in text("both")
     default = inspect.signature(newest).parameters["count"].default
     assert f"const LISTED = {default};" in (WEB / "app.js").read_text(encoding="utf-8")
 

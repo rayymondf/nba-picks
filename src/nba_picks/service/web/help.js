@@ -19,6 +19,11 @@ const TEXTS = {
   chance: ["Chance of winning", ["How often this bet should win. We take what the other sportsbooks and betting exchanges think, without their cut, and move it 20% of the way to our own number. In the last 6 hours before a game the exchanges count most, because on past prices they were right more often then.", "A line up to 2 away counts too: if they have 24.5 and this bet is 25.5, we work out what theirs means at 25.5.", "Our own number comes from basketball stats and injury news only. It never sees a price. On past prices the two together did better than either alone."]],
   realistic: ["Realistic return", ["What you would win or lose on average for each dollar, at the chance that the other sportsbooks and our own numbers give together.", "+3% means about 3 cents of profit for each dollar bet, over many bets."]],
   factors: ["For and against", ["Each number is what that fact adds to or takes off the chance of winning, compared with an ordinary night. +3% means the chance is 53% instead of 50%, for example."]],
+  both: ["Both sides at two sportsbooks", [
+    "Sportsbooks sometimes disagree about a player. If one pays enough on the over and another pays enough on the under, you can bet on both. When one loses the other wins, and it pays back more than the two cost together. If both have the same whole number and he ends on it, both are refunded.",
+    "The profit is small, and with the slider below 0 it is a loss. But it does not depend on who wins or on our forecast. The risk is in placing the bets: if the second price changes after you placed the first, you hold an ordinary bet.",
+    "Only main lines are used, with prices seen in the last 10 minutes.",
+  ]],
   prices: ["Price in your app", ["The odds your app shows next to the bet, such as 1.91 or -110. We fill in the latest price we have, so you can usually leave it.", "Type over it if your app shows something else. bet365 has no free price feed, so there you always type it."]],
   worth: ["Worth it from", ["The lowest price at which this bet returns at least 4%, or 5% for a parlay. If your app pays less than this, skip it."]],
   needs: ["Needs to win", ["How often a bet at this price must win to break even. If the chance is higher, the price is in your favour."]],

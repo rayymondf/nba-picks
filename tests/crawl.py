@@ -43,6 +43,7 @@ from nba_picks.config import Settings
 from nba_picks.model import tonight
 from nba_picks.odds.models import GAME_MARKETS, TEAM_TOTALS, YES_OR_NO, Market, Side
 from nba_picks.rating.board import read_board
+from nba_picks.rating.both import find_pairs
 from nba_picks.rating.judge import STAT_OF, Bet, judge
 from nba_picks.rating.picks import rate_board
 from nba_picks.service import api
@@ -57,10 +58,10 @@ from nba_picks.tracking.log import found, log_picks
 
 DAY = START + timedelta(days=2 * DAYS)
 NOW = datetime(DAY.year, DAY.month, DAY.day, 20, tzinfo=UTC)
-SCREENS = ["picks", "games", "build", "results", "model"]
+SCREENS = ["picks", "both", "games", "build", "results", "model"]
 SIZES = {"phone": (360, 740), "tablet": (900, 1100), "computer": (1500, 950)}
 WINNERS = {Market.MONEYLINE, Market.SPREAD}
-PAGES = ["status", "results", "record", "rules", "model", "night", "night?day=x"]
+PAGES = ["status", "both", "results", "record", "rules", "model", "night", "night?day=x"]
 ODD_INPUTS = ["", "abc", "0", "1", "-110", "+250", "1.91", "-5", "1e99", "9999999", "<b>x</b>", "é"]
 # Names as long and as awkward as the league's real ones.
 PEOPLE = ["Shai Gilgeous-Alexander", "Luka Dončić", "De'Aaron Fox", "Kentavious Caldwell-Pope",
@@ -183,6 +184,7 @@ def served(port: int) -> Iterator[None]:
     )
     # The made-up day is long past, and a game that has started cannot be bet on.
     api.starts_at = lambda *_: datetime.now(UTC) + timedelta(hours=2)
+    api.find_pairs = lambda board, _: find_pairs(board, board.now)
     app = api.create_app(made_up_app(folder), jobs=jobs)
     server = uvicorn.Server(uvicorn.Config(app, port=port, log_level="error"))
     thread = threading.Thread(target=server.run)
@@ -303,7 +305,7 @@ class Crawler:
                     self.page.evaluate("window.moved = true")
                 slider.press(key)
                 self.check()
-                self.agree() if screen == "picks" else None
+                self.agree() if screen in ("picks", "both") else None
         fields = self.page.locator("input:not([type=range]):not([type=checkbox]):visible")
         for at in range(fields.count()):
             for text in ODD_INPUTS:
@@ -370,7 +372,7 @@ class Crawler:
             take(screen)
         self.page.get_by_label("Settings").click()
         take("settings")
-        for screen, at in (("picks", 1), ("results", 0)):
+        for screen, at in (("picks", 1), ("both", 0), ("results", 0)):
             self.open(screen)
             mark = self.page.locator(".help:visible").nth(at)
             # A mouse opens the text on arrival, and on a phone a long one lies over its button.

@@ -1,4 +1,5 @@
 // Loads the current ratings, draws the chosen screen, and redraws when new ratings arrive.
+import { bothScreen } from "./both.js";
 import { buildScreen, count } from "./build.js";
 import { gamesScreen } from "./games.js";
 import { modelScreen } from "./model.js";
@@ -12,6 +13,7 @@ const SCREENS = {
   build: { name: "My bet", icon: "stylus_note", draw: buildScreen, live: true },
   results: { name: "Results", icon: "leaderboard", draw: resultsScreen },
   model: { name: "Model", icon: "neurology", draw: modelScreen },
+  both: { name: "Both sides", draw: bothScreen, live: true, under: "picks" }, // opened from Today
 };
 const main = document.getElementById("main");
 const here = () => (location.hash.slice(1) in SCREENS ? location.hash.slice(1) : "picks");
@@ -19,8 +21,8 @@ let status;
 let games = [];
 
 function drawNav() {
-  document.getElementById("nav").replaceChildren(...Object.entries(SCREENS).map(([key, screen]) =>
-    h("a", { href: `#${key}`, "aria-current": key === here() ? "page" : undefined },
+  document.getElementById("nav").replaceChildren(...Object.entries(SCREENS).filter(([, screen]) => !screen.under).map(([key, screen]) =>
+    h("a", { href: `#${key}`, "aria-current": key === (SCREENS[here()].under || here()) ? "page" : undefined },
       h("span", { class: "indicator" }, icon(screen.icon), key === "build" && count() > 0 && h("span", { class: "badge" }, count()),
         key === "games" && status?.games_on > 0 && h("span", { class: "badge live", role: "img", "aria-label": `${status.games_on} live` }, status.games_on)),
       screen.name)));

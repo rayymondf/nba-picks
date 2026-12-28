@@ -53,6 +53,10 @@ private networks only.
 Picks start 6 hours before a game, because bets chosen earlier did not pay on past prices. If no bet passes, the app says so. The switch "Only bets that pass every rule" shows the others, each with
 the rules it breaks. A day without a pick is a normal day. Do not force one.
 
+**Both sides**, at the top of Today, is another way to bet, and still a test. It shows players where one sportsbook pays enough on
+the over and another enough on the under that you can bet both, with the amount for each. Both can never lose. The profit is small,
+and the risk is that a price changes before both bets are placed.
+
 ### My bet
 
 Search for a player, choose the stat and the line, and press Add. The answer comes first: a good

@@ -47,7 +47,10 @@ PROVEN = {Market.POINTS, Market.REBOUNDS, Market.ASSISTS}
 # Game lines: past closing spreads beat the model, and its totals came out too high in the
 # final test, see docs/EXPERIMENTS.md.
 HELD_BACK = "our model has not shown it can beat sportsbooks on game lines"
-UNTESTED = "past prices do not show yet that bets on this stat pay"
+UNTESTED = (
+    "it is a kind of bet that has not proven itself yet: in our tests only points, rebounds and "
+    "assists, each on its own, did well enough"
+)
 ONE_SIDED = "no other sportsbook has a fresh price close to it, so this price cannot be checked"
 EARLY = (
     f"the game is more than {PICK_WITHIN // timedelta(hours=1)} hours away, "

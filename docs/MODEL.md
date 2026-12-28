@@ -170,6 +170,12 @@ The app follows two more groups every night, and Results shows them: bets that a
 the old way to pick (rules 6, in `rating/before.py`) would have chosen. The rules stay locked while picks are tracked, so the
 record means something.
 
+## Both sides at two sportsbooks
+
+`rating/both.py` looks for an over at one sportsbook and an under at another that together pay more than they cost. It needs no
+forecast and changes no pick. It uses each sportsbook's main line only, player stats only, and prices seen within 10 minutes. The
+stakes are split so that either result pays back the same. How it did, and what is not proven, is in `EXPERIMENTS.md`.
+
 ## Known weak spots
 
 - **Game lines** (winner, spread, total) do not beat sportsbooks. They are rated, never

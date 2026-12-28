@@ -54,6 +54,13 @@ that had to wait can now be tested in hours.
 | 17q | **And in football?** The hockey test again on 71 NFL games of the last 30 days, compared in the same way, to see whether hockey was bad luck | Written in `EXPERIMENTS.md`, also if it fails | Done: +5.8% ± 3.9, most of it from five games. All unseen games together: about even, -0.8% ± 2.4 |
 | 17r | **Repair what the checking thread found at 10:55 AM**: messages that could miss picks, a "?" text over its own button, a slider that went too far | Installed | In version 2.30 |
 | 17s | **Who moved, the sportsbook or the exchanges?** Asked again on the hockey and football games | A rule, or none | Done: none. 3.0 points ± 3.6, the same direction as in basketball |
+| 17t | **Can good prices that are traps be told apart?** Learned from the hockey and football games | A rule, or none | Done: no gain in either sport, dropped |
+| 17u | **Both sides at two sportsbooks:** the over at one, the under at another | Tested, and checked independently | Done: about +2% a pair at eight sportsbooks, not proven at Raymond's three |
+| 17v | **A page for it in the app** (Raymond, 3:10 PM), with the split of the money and what can go wrong | Installed and checked on phone and computer | In version 2.31 |
+| 17w | **Clearer numbers** (Raymond, 3:05 PM): a bet we advise against showed a score of 100, and 93% and 69% were not explained | Installed | In version 2.31 |
+| 17x | **Does BET99 in Ontario offer unders?** Its page showed only overs | Raymond's answer. If not, its unders leave the picks and the pairs | Asked at 3:19 PM |
+| 17y | **How long do such pairs last tonight?** Counted from the saved prices of tonight's four games | Added to `EXPERIMENTS.md` | Needs the games |
+| 17z | **More ways to a higher return at a lower risk**, each compared with the picks by the same test. First: price boosts. A boosted price at one app with the other side at another, typed in by hand, since boosts are in no feed | At least one new idea tested | After 2.31 |
 | 18 | Follow tonight's games: Pelicans at Raptors 7:30, Cavaliers at Celtics 8:00, Warriors at Suns 9:00, Timberwolves at Nuggets 10:30 | Prices, news and live scores arrive without errors | Needs the games |
 | 18b | **Does the app judge like the test?** The chances of tonight's saved picks next to those of the exam, bet by bet | Differences explained | The program is ready (`experiments/exam` in the project files: first `exam`, then `same`). Needs the games |
 | 19 | Results of the night: every way of picking on the same games | Reported right after the last game, about 1 AM | Ready: `exam` runs all new games together, now December 27's last six, then tonight's four. It needs the box scores of the app (`2027` and the early ones). Needs the results |

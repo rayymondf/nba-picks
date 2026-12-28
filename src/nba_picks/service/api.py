@@ -25,6 +25,7 @@ from nba_picks import VERSION
 from nba_picks.model.features import DOUBLES, SMALL_STATS, STATS
 from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import decimal_to_american, read_price
+from nba_picks.rating.both import Half, find_pairs
 from nba_picks.rating.judge import Bet, judge
 from nba_picks.rating.picks import Pick, at_home, label, rate_own, top_parlays, top_picks
 from nba_picks.rating.score import Leg, Rating, rate_parlay
@@ -61,6 +62,8 @@ WEB = Path(__file__).parent / "web"
 # Prices known to be Ontario's. The feed says so for FanDuel and theScore Bet. DraftKings was
 # compared with an Ontario account on 2026-12-27. Others may differ from the app in Ontario.
 ONTARIO = {"fanduel", "thescorebet", "draftkings"}
+# The feed has unders here, but the app in Ontario showed only overs on 2026-12-28.
+UNSEEN_UNDER = {"bet99"}
 
 
 class BetRequest(BaseModel):
@@ -272,6 +275,42 @@ def create_app(
                     for pick in shown
                 ]
             ),
+        }
+
+    @app.get("/api/both")
+    def both() -> dict[str, Any]:
+        """The over at one sportsbook and the under at another, the pairs that pay most first."""
+        snapshot, now = current(), datetime.now(UTC)
+        waited = (now - snapshot.board.now).total_seconds() / 60
+
+        def half(each: Half) -> dict[str, Any]:
+            book, side = each.offer.book, each.bet.side
+            return {
+                "book": book,
+                "line": each.bet.line,
+                "price": round(each.offer.price, 5),
+                "price_age_minutes": (each.offer.age_minutes or 0) + waited,
+                "since": each.since,
+                "ontario_price": book in ONTARIO,
+                "seen_in_app": not (side is Side.UNDER and book in UNSEEN_UNDER),
+            }
+
+        return {
+            "day": snapshot.forecast.day,
+            "pairs": [
+                {
+                    "game_id": pair.over.bet.game_id,
+                    "market": pair.over.bet.market,
+                    "player_id": pair.over.bet.player_id,
+                    "player_name": snapshot.forecast.people[
+                        pair.over.bet.game_id, pair.over.bet.player_id or 0
+                    ][1]["player_name"],
+                    "profit": round(pair.profit, 5),
+                    "over": half(pair.over),
+                    "under": half(pair.under),
+                }
+                for pair in find_pairs(snapshot.board, now)
+            ],
         }
 
     @app.post("/api/parlays/{book}")

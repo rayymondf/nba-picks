@@ -1589,6 +1589,50 @@ price had stayed. That was too little for a rule, so hockey and football were th
 
 The direction is the same in all three sports, but the new games alone say 3.0 ± 3.6, and all three together 5.1 ± 2.2. Our bar is three margins, so there is **no new rule**. It stays on the list.
 
+### Learning which good prices are traps, from other sports (2026-12-28)
+
+**Question.** Can the losing "good" prices be told from the winning ones? A model learned it from the 204 hockey and 71 football
+games, from things known before the bet: which sportsbook moved, how many others agree, the age of the price, over or
+under, the chance and the promised return. It had to help on games of those two sports it had not seen, before it was allowed near basketball.
+
+| Return gained by leaving out what the model called traps | Gain |
+| --- | --- |
+| Hockey | +0.6% ± 1.3 |
+| Football | -0.2% ± 1.4 |
+
+**Result: dropped.** No basketball game was touched. College football has only one exchange and EuroLeague almost no
+sportsbooks in the feed, so they cannot help either.
+
+### Both sides at two sportsbooks (2026-12-28)
+
+**Question.** Sportsbooks disagree. When one pays enough on the over and another on the under, both can be bet, and one always
+wins. Is that a way to earn with little risk, without any forecast?
+
+**Test.** 191 past games. The first chance for each player and stat, with the over's line never above the under's, a
+profit of at least 1% with split stakes, and both prices still there 5 minutes later. The second bet is placed 5 minutes after the
+first, at whatever the price is by then. An independent check found the first version too rosy, and these are its numbers:
+
+| Sportsbooks | Pairs a game | Return | Locked in, without lucky failures | Lost money |
+| --- | --- | --- | --- | --- |
+| Eight, all in our feed | 4.6 | +2.3% ± 0.3 | +1.9% ± 0.1 | 7% |
+| The same without BET99 | 1.4 | +2.0% ± 0.8 | +1.4% ± 0.2 | 15% |
+| FanDuel, DraftKings, theScore Bet | 0.3 | +1.4% ± 1.6 | +2.2% ± 0.4 | 26% of 62 |
+
+- **Real in the feed, not proven for Raymond's three sportsbooks.** There it rests on five games. Without them it is -0.2%.
+- BET99 is in 72% of the pairs, and mostly the one that differs. Its prices reach the feed every 8 minutes in the middle, a quarter
+  of them after 26 minutes or more, so part of this may be old prices. Placing the second bet 10 or 15 minutes later still gave +2.0% and +1.8%.
+- The worst pair lost 20%. A pair is only safe once both bets stand.
+- Mostly rebounds and assists. A quarter of the chances at the eight came between 1 and 9 AM.
+- **Lines apart** ("middles", over 24.5 and under 25.5, where both can win) that cost up to 3%: +4.3% ± 1.8 on 183. Too few.
+
+**What past prices cannot tell:** if the Ontario apps show the same prices, how much they accept, and whether they cancel a bet. On
+December 28 three BET99 prices in Raymond's app matched the feed, all of them overs. An under was not on those pages.
+
+**What settles it:** the next 40 pairs, at least 20 with BET99 and 10 at his three. Open both apps within 2 minutes, note the line, the
+price and the highest stake, and again 5 minutes later. If fewer than 70% are there on both sides, the method fails.
+
+**Built in version 2.31** as its own page beside the picks, with this warning on top. It changes no pick.
+
 ## How sportsbooks do it (2026-12-28)
 
 Their models are not public. What suppliers and interviews say:

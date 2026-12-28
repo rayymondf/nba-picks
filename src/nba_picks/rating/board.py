@@ -43,6 +43,7 @@ class Origin:
     player: str
     commence_time: datetime
     main: bool = True  # the book's main line for this stat
+    since: datetime | None = None  # when this price was first seen, for a main line
 
 
 @dataclass(frozen=True)
@@ -74,9 +75,9 @@ def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Boa
     )
     hours = [stamp(now), stamp(midnight + timedelta(days=1))]
     rows = connection.execute(
-        f"SELECT * FROM (SELECT {columns}, 1 AS main FROM odds_quotes "
+        f"SELECT * FROM (SELECT {columns}, 1 AS main, first_polled FROM odds_quotes "
         "WHERE is_current AND NOT suspended AND commence_time > ? AND commence_time < ? "
-        f"UNION ALL SELECT {columns}, 0 FROM extra_lines "
+        f"UNION ALL SELECT {columns}, 0, NULL FROM extra_lines "
         "WHERE commence_time > ? AND commence_time < ? AND last_polled > ?) "
         # The same bet can come twice. The main line, then the price stated to be Ontario's,
         # comes last and wins.
@@ -111,7 +112,7 @@ def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Boa
     prices: dict[Bet, dict[str, tuple[float, datetime]]] = defaultdict(dict)
     origins = {}
     unmatched = set()
-    for home, away, book, market, side, player, line, american, seen, *origin, main in rows:
+    for home, away, book, market, side, player, line, american, seen, *origin, main, since in rows:
         game = games.get((nickname(home), nickname(away)))
         if game is None:
             unmatched.add(f"{away} at {home}")
@@ -127,7 +128,13 @@ def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Boa
         prices[bet][book] = (american_to_decimal(american), datetime.fromisoformat(seen))
         source, region, event, start = origin
         origins[bet, book] = Origin(
-            source, region, event, player, datetime.fromisoformat(start), bool(main)
+            source,
+            region,
+            event,
+            player,
+            datetime.fromisoformat(start),
+            bool(main),
+            datetime.fromisoformat(since) if since else None,
         )
     offers = {bet: _offers(prices, bet, now) for bet in list(prices)}
     gaps = {}

@@ -14,9 +14,11 @@ from nba_picks.model import tonight
 from nba_picks.model.features import with_combos
 from nba_picks.odds.models import Market, Side
 from nba_picks.rating.board import read_board
+from nba_picks.rating.both import find_pairs
 from nba_picks.rating.judge import Bet, Factor, Judgment
 from nba_picks.rating.picks import Pick, rate_board
 from nba_picks.rating.score import Offer, rate
+from nba_picks.service import api
 from nba_picks.service.api import create_app, newest
 from nba_picks.service.explore import Jobs
 from nba_picks.service.live import Live, Snapshot
@@ -391,6 +393,27 @@ def test_service_shows_picks_and_games(client):
     assert "All recommended picks" in web.get("/api/record").json()
     assert web.get("/api/night").json()["picks"] == []
     assert web.get("/api/rules").json() == {}
+    assert web.get("/api/both").json()["pairs"] == []  # needs two sportsbooks
+
+
+def test_service_shows_both_sides(connection, forecast, folder, monkeypatch):
+    star = offer_star(connection, forecast, over=105, under=105)
+    connection.execute("UPDATE odds_quotes SET book = 'bet99' WHERE book = 'betmgm'")
+    live = Live(Settings(data_dir=folder, _env_file=None))
+    board = read_board(connection, forecast, NOW)
+    live.snapshot = Snapshot(NOW, forecast, board, rate_board(forecast, board))
+    web = TestClient(create_app(live))
+    assert web.get("/api/both").json()["pairs"] == []  # these prices are from long ago
+    monkeypatch.setattr(api, "find_pairs", lambda board, _: find_pairs(board, NOW))
+    pairs = web.get("/api/both").json()["pairs"]
+    assert {(p["over"]["book"], p["under"]["book"]) for p in pairs} == {
+        ("fanduel", "bet99"),
+        ("bet99", "fanduel"),
+    }
+    [pair] = [each for each in pairs if each["under"]["book"] == "bet99"]
+    assert pair["player_name"] == star["player_name"]
+    assert pair["profit"] == pytest.approx(0.025)
+    assert pair["over"]["ontario_price"] and not pair["under"]["seen_in_app"]
 
 
 def test_new_picks_carry_the_time_they_were_found(connection, forecast, folder):

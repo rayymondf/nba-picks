@@ -39,7 +39,7 @@ Each part may only use the ones above it. A test fails if somebody breaks that.
 | `stats` | Downloads and checks box scores, shots and the schedule |
 | `model` | Factors, training, chances. **Cannot reach any price** |
 | `odds`, `storage` | Reads the price feeds; keeps everything in the database |
-| `rating` | Matches prices to players, judges, applies the rules, builds parlays |
+| `rating` | Matches prices to players, judges, applies the rules, builds parlays, finds both sides at two sportsbooks |
 | `tracking` | Saves forecasts and picks before tip-off, grades them minutes after each game, and again from the full box scores |
 | `collect`, `daily` | The jobs: get prices, get results, train, grade |
 | `workers` | Extra processes for training, which end when the app ends |
