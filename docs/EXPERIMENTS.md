@@ -1137,6 +1137,31 @@ say nothing: -16% ± 11 where it agreed on the first days, -2% ± 9 on the last.
 **Slow sportsbooks, tested with Kalshi: not possible.** The past prices of the sportsbooks are about three hours apart, so
 only 28 bets came after a move at Kalshi. That is too few. This needs prices minute by minute: our own, or PropLine Hobby.
 
+### Third round: when to bet, and which side (2026-12-28)
+
+The picks of the way in use, split into groups. Unchanged teams, value against the last price. Days 22 to 32 were looked at only
+after the first column, but they have been used for other questions before, so they are no longer a fully fresh exam.
+
+| Group | Days 8 to 21 | Days 22 to 32 |
+| --- | --- | --- |
+| 9 hours or more before the game | +3.4% ± 0.5 (160 bets) | +3.9% ± 0.5 (117) |
+| 4 to 9 hours | +2.7% ± 0.4 (146) | +2.5% ± 0.6 (112) |
+| 1 to 4 hours | +1.9% ± 0.4 (105) | +1.5% ± 0.5 (63) |
+| Under 1 hour | +1.3% ± 0.3 (69) | +1.4% ± 0.5 (35) |
+| Overs | +1.8% ± 0.5 (145) | +2.7% ± 0.5 (107) |
+| Unders | +3.6% ± 0.5 (214) | +2.7% ± 0.6 (148) |
+| Other sportsbooks close together | +2.8% ± 0.5 (116) | +2.9% ± 0.7 (103) |
+| Other sportsbooks far apart | +3.2% ± 0.4 (164) | +1.7% ± 0.5 (111) |
+
+- **Early bets beat the last price by more, both times.** Results do not show it: +9% ± 7 and -5% ± 6 for the earliest
+  group. This test also leaves out the games where a player turned out to miss, which is the real danger of betting early.
+- **Unders are not better than overs.** The gap of 1.8 ± 0.8 was gone on the later days: -0.1 ± 0.7. Dropped.
+- **How far the others are apart, or how many they are,** says nothing that held both times. Dropped.
+- **Rebound unders** did well at first, +3.6% ± 0.6, and like the rest later, +2.7% ± 0.7. No special rule.
+
+**Decision.** No rule changes. The app already shows a pick as soon as it appears, and counts picks made before and after the
+starting fives are known apart. Live nights must show if early is really better.
+
 ### Slow sportsbooks after news (2026-12-28)
 
 **The idea.** When something happens, some sportsbooks change their line first. A slow one still has the old price for some
