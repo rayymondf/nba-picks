@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 4:56 PM.
+Last updated: Monday, December 28, 2026, 5:12 PM.
 
 ## Where we are
 
@@ -42,6 +42,21 @@ ideas, the same test for all, and a final exam on days kept apart. What wins goe
 
 **How we judge a prototype:** first against the last price, where it must beat the one in use by three margins. Then
 live, side by side. Three nights are too few to prove a profit.
+
+## A stronger foundation first
+
+Raymond asked on December 28 at 4:57 PM to stop adding features and to review the whole app. **Until this is settled, no new
+features and no new rules.** The evidence is in `EXPERIMENTS.md` under "Is every number in the app right and clear?". Proposed,
+in this order, each step only after the one before is checked on phone and computer:
+
+| Step | What changes | Why | State |
+| --- | --- | --- | --- |
+| 1 | **One way to explain a bet**, on Today and My bet: verdict, prices of everybody else as a chart, his games and other lines, our forecast, then the rest folded | The reason for a pick was not shown, and the charts had moved out of sight | Draft on the branch `clearer`, waits for Raymond |
+| 2 | **One chance and one rounding everywhere**, one decimal where it decides | 11,071 bets showed two different break-even numbers | With step 1 |
+| 3 | **Picks first on Today.** The filters fold away, and several picks on one player become one card | The first pick started below the first screen, at 870 of 835 pixels | After step 1 |
+| 4 | **Results in two parts**: "Our picks" and "Our forecasts". Tables that only say "waiting" stay hidden | 5,271 pixels and 11 question marks on one page | After step 1 |
+| 5 | **Model moves into Settings**, so four screens remain: Today, Games, My bet, Results | It is about the machine, not about a bet | After step 1 |
+| 6 | Bets where a harder line shows a higher chance, or a chance above what others charge, get checked and repaired | 15 of 16,433 lines, and 7 bets | Test first |
 
 ## What needs work
 
@@ -112,6 +127,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 5:12 PM | **Review of the whole app** | Asked by Raymond, who found the explanation of a bet worse than before. He was right: 70% more words than this morning and the charts 590 pixels further down. All 27,880 bets of tonight were checked by program, every screen was read with real prices, and a draft was built, not installed. The plan is under "A stronger foundation first" |
 | 4:56 PM | New, 2.38 | **Results has a calendar of days**, as approved by Raymond: picks, wins, losses, money and chances of each day, totals of any month or year, and the picks of the day you press. The charts stand in equal pairs. **My bet now explains a bet like Today does**: the ring, the four main numbers, where the chance comes from, how to find it in the app, and how to take the risk out. Raymond saw that these were missing |
 | 4:40 PM | Changed, 2.37, **rules 11** | Raymond asked that every pick of today reflects the current algorithm. The 55 picks saved since 1:30 PM were partly made before the repair of the leftover prices. So the record starts again now, three hours before the first game, and all picks are saved anew. 20 picks were left at 4:41 PM. The earlier ones stay in the database, apart |
 | 4:37 PM | Plan | Asked by Raymond: a new Results page with a calendar of days, like the one on GitHub, above "Every pick", and tidier charts. Plan sent for approval |

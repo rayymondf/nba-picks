@@ -630,6 +630,50 @@ prices passed, for 129 different bets. The two sides of a bet always added up to
 pairs), and a higher line was never rated more likely (8,000 pairs). This shows the rules work as
 written. It does not show that the picks win.
 
+## Is every number in the app right and clear? (2026-12-28)
+
+Asked by Raymond, who saw the chances change a lot and found the screens worse than before. Checked on all 27,880 prices of
+December 28 at 4:58 PM, which are 10,122 different bets, in versions 2.18, 2.34 and 2.38 side by side.
+
+**Why the numbers changed**
+
+| Compared | Ring | Our own number | What the price needs |
+| --- | --- | --- | --- |
+| 34 bets saved in the morning and again now | 5.4 points on average, 8.7 at most | 0.9 | 1.2 |
+| The same prices, before and after leaving out leftover prices | 0.4 on average, over 10 points for 235 bets | 0 | 0 |
+
+The ring changed because it means something else since 5:25 AM: 80% what the other sources think and 20% our own forecast,
+instead of our forecast alone. Our forecast itself hardly moved.
+
+**What was right:** the chances, returns and scores of all bets follow from their prices. Our own chance never rises when a line
+gets harder. **What was wrong or unclear:**
+
+- What a price needs was rounded down in one place and up in another, so 11,071 bets showed two numbers, such as 71% and 72.
+- 15 of 16,433 neighbouring lines show a higher chance for the harder line, by 9.8 points at most. All are at FanDuel.
+- For 8 of 29 picks the facts shown under "What moves our own number" were against the bet. The real reason was not on the
+  screen: 28 of the 29 are picks because the sportsbook pays more than the other prices say it should.
+- 24 of the 29 picks are unders, and they are on 20 players, so tonight they largely win or lose together.
+- Sidebar: 267 words in 2.18, 418 in 2.34, 454 in 2.38. The first chart moved from 892 to 1,479 pixels.
+- Today: the first pick started at 870 pixels on a screen of 835. Results: 5,271 pixels long.
+
+**One chance for the line slider.** The slider showed our forecast alone, so a bet had two chances. Now it could move both
+together: what the others add at the bet's own line is added at the next lines too. Against the chances of lines that
+really have prices:
+
+| Lines away | Pairs | Off by | Our forecast alone was off by |
+| --- | --- | --- | --- |
+| 1 | 8,581 | 0.35 points | 2.78 |
+| 2 | 8,226 | 0.55 | 2.58 |
+| 3 | 6,179 | 0.70 | 2.39 |
+| 5 | 4,449 | 1.08 | 2.29 |
+
+**What research says about explaining chances:** with a picture next to the numbers, 55% of patients read a medical test
+correctly, against 32% with numbers alone ([108 people](https://pmc.ncbi.nlm.nih.gov/articles/PMC4504147)). A
+[review](https://hcp.hms.harvard.edu/publication/evidence-based-risk-communication-systematic-review) also found that charts
+help, and no clear winner between "1 in 5" and "20%". Both are about health, not betting.
+[Props.Cash](https://www.fantasylife.com/articles/betting/what-is-propscash) puts the chart of past games first, then the
+fair price next to the sportsbooks' prices.
+
 ## Real nights
 
 Everything here was saved before tip-off. "Give or take" is one margin of error, measured between games.
