@@ -1,21 +1,21 @@
 # Architecture
 
-Version 2.9, written 2026-12-27.
+Version 2.39, written 2026-12-28.
 
 ## In short
 
 One small Python program on your own computer. It downloads stats and prices, judges and rates
 every bet, saves everything in one file, and shows it in your browser. There is no server to
-rent, no account and no monthly cost.
+rent. The only cost is the price feed, PropLine, at $9 a month.
 
 ```
 hoopR files ──> stats ──> model ──> judge ──┐
 (once a day)            (chances)           ├─> rate at each book ─> screens
 PropLine ────> odds ──> database ───────────┘          │
-(2 to 5 min)                                           v
-                             forecasts and picks ─> graded next morning ─> Results
+(1 to 5 min)                                           v
+                             forecasts and picks ─> graded after the game ─> Results
 
-PropLine scores ─> model/live.py ─> Games (every 1 to 2 min while games are on)
+PropLine scores ─> model/live.py ─> Games (every minute while games are on)
 ```
 
 ## Software
@@ -27,8 +27,8 @@ PropLine scores ─> model/live.py ─> Games (every 1 to 2 min while games are 
 | Model | LightGBM, NumPy, SciPy | The best results on this kind of data, without a graphics card |
 | Service | FastAPI, uvicorn, APScheduler | Small, checked inputs, timetable in the same process |
 | Database | SQLite | One file, no server, safe against crashes |
-| Screens | Plain HTML, CSS and JavaScript, Material Design 3 | Nothing to build or update, about 145 KB |
-| Checks | pytest, ruff, mypy | 300 tests in about 40 seconds, and a crawler that uses every screen, see the README |
+| Screens | Plain HTML, CSS and JavaScript, Material Design 3 | Nothing to build or update, about 250 KB |
+| Checks | pytest, ruff, mypy | About 370 tests, and a crawler that uses every screen, see the README |
 
 ## The parts
 
@@ -101,11 +101,11 @@ needed: the simple update is well calibrated on games it had not seen.
 
 With 58,000 rated bets this takes about 9 seconds after new stats or news, and 3 seconds
 otherwise, because a bet is judged again only when the forecast changes. Reading and saving the
-prices takes about 2 seconds more, every three minutes.
+prices takes about 2 seconds more, every one to five minutes.
 
 This is the right way for two reasons. The chance cannot depend on the sportsbook, so nothing is
-worked out nine times. And because step 3 has no access to prices, a price can never influence a
-judgment. We tested the alternative, tuning for each sportsbook, and it did no better.
+worked out nine times. And because step 3 has no access to prices, a price can never influence our
+forecast. We tested the alternative, tuning for each sportsbook, and it did no better.
 
 ## How light it is
 

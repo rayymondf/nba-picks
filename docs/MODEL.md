@@ -6,7 +6,7 @@ Model 9 and rules 11, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
 
 For every player who may play tonight, the model works out the expected minutes, points,
 rebounds, assists, threes, steals, blocks and turnovers. It turns those into a chance for any line. It learns from
-basketball only and never sees a sportsbook's price. Afterwards the prices of other sportsbooks and our chance
+basketball only and never sees a sportsbook's price. Afterwards the prices of other sportsbooks and our forecast
 together decide which bets are picks.
 
 ## How a chance is made
@@ -113,7 +113,7 @@ It is not used for picks. The tests are in `EXPERIMENTS.md`.
 | Better than sportsbooks? | Not yet. Even with their opening prices when we already know who plays, and slightly worse than their closing prices |
 | Does it make money? | **Not proven.** Past bets that passed the rules returned +2.5% to +4.7%, which could still be luck |
 
-It knows something the prices do not, but less than it believes. So a pick is not chosen from our chance alone.
+It knows something the prices do not, but less than it believes. So a pick is not chosen from our forecast alone.
 The average of the other sportsbooks counts for 80% and ours for 20%. On past prices the two together did
 better than either alone, and last prices moved about 16% of the way towards our number.
 
@@ -126,7 +126,7 @@ the price, so each bet is rated again at each sportsbook's own price.
 Rules 11, used by `src/nba_picks/rating`. Raymond chose on December 28, 2026, that prices of other sportsbooks may help to
 choose picks. Our forecast still never sees a price.
 
-1. **Judge.** The model gives its own chance without seeing any price.
+1. **Judge.** The model gives its own chance without seeing any price. The app calls it our forecast.
 2. **Ask the others.** Every other sportsbook with a line up to 2 away gives its chance, without its margin. A
    different line is moved to ours: how far apart we are at 24.5 is taken over at 25.5. The sportsbook you bet at never judges its own price.
    **In the last six hours before a game, when we pick, the betting exchanges Novig, ProphetX and Kalshi together count for 80% of this step**, if at
@@ -134,7 +134,7 @@ choose picks. Our forecast still never sees a price.
    stats only. For combined stats and earlier in the day every sportsbook and exchange counts the same. Polymarket does not count.
    A price says something only when both sides of the bet are there and do not cost far too much together: less than 1.09 at an exchange and 1.25
    at a sportsbook, for a bet that pays 1. Above that, one side is a leftover that nobody trades. See "Leftover prices at exchanges" in `EXPERIMENTS.md`.
-3. **Mix.** 80% what the others say, 20% ours. This is the chance on the card.
+3. **Mix.** 80% what the others say, 20% ours. This is the chance on the card, which the app calls our chance.
 4. **Price.** That chance and the payout give the realistic return.
 
 | Rule | Requirement |
