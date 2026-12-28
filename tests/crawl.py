@@ -372,7 +372,9 @@ class Crawler:
         take("settings")
         for screen, at in (("picks", 1), ("results", 0)):
             self.open(screen)
-            self.page.locator(".help:visible").nth(at).click()
+            mark = self.page.locator(".help:visible").nth(at)
+            # A mouse opens the text on arrival, and on a phone a long one lies over its button.
+            mark.tap() if self.where == "phone" else mark.click()
             take(f"{screen}-help")
         self.page.evaluate(
             "sessionStorage.slip = JSON.stringify(JSON.parse(sessionStorage.slip).slice(0, 1))"
