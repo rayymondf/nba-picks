@@ -45,7 +45,8 @@ from nba_picks.odds.models import GAME_MARKETS, TEAM_TOTALS, YES_OR_NO, Market, 
 from nba_picks.rating.board import read_board
 from nba_picks.rating.judge import STAT_OF, Bet, judge
 from nba_picks.rating.picks import rate_board
-from nba_picks.service.api import NAMES, TYPED_ONLY, create_app
+from nba_picks.service import api
+from nba_picks.service.api import NAMES, TYPED_ONLY
 from nba_picks.service.explore import Jobs
 from nba_picks.service.live import Live, Snapshot
 from nba_picks.service.scoreboard import FEED, Card
@@ -178,7 +179,9 @@ def served(port: int) -> Iterator[None]:
         running=lambda: False,
         start=lambda job: True,
     )
-    app = create_app(made_up_app(folder), jobs=jobs)
+    # The made-up day is long past, and a game that has started cannot be bet on.
+    api.starts_at = lambda *_: datetime.now(UTC) + timedelta(hours=2)
+    app = api.create_app(made_up_app(folder), jobs=jobs)
     server = uvicorn.Server(uvicorn.Config(app, port=port, log_level="error"))
     thread = threading.Thread(target=server.run)
     thread.start()

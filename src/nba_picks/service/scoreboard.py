@@ -107,6 +107,11 @@ def read_clock(period: Any, clock: Any) -> tuple[float | None, str]:
     return left, f"{ORDINALS[number]} quarter, {text} left"
 
 
+def starts_at(day: date, tip_hour: float) -> datetime:
+    """Tip-off hours count from midnight in New York."""
+    return (datetime.combine(day, time(), EASTERN) + timedelta(hours=tip_hour)).astimezone(UTC)
+
+
 class Scoreboard:
     def __init__(self, data_dir: Path) -> None:
         self._path = data_dir / "tonight.json"
@@ -139,14 +144,12 @@ class Scoreboard:
             cards = {key: card for key, card in self._cards.items() if card.day >= oldest}
             for game in forecast.schedule.iter_rows(named=True):
                 key = game["game_id"]
-                start = datetime.combine(forecast.day, time(), EASTERN) + timedelta(
-                    hours=game["tip_hour"]
-                )
+                start = starts_at(forecast.day, game["tip_hour"])
                 if key in cards and (cards[key].status != "upcoming" or start <= now):
                     continue
                 expected = explore.game(forecast, key)
                 cards[key] = Card(
-                    game_id=key, day=forecast.day, start=start.astimezone(UTC),
+                    game_id=key, day=forecast.day, start=start,
                     home_name=game["home_name"], away_name=game["away_name"],
                     home_wins=forecast.home_wins_by_more_than(key, 0),
                     margin=expected["expected_margin"], total=expected["expected_total"],

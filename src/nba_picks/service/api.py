@@ -29,6 +29,7 @@ from nba_picks.rating.together import chance_together
 from nba_picks.service import explore
 from nba_picks.service.live import Live, Snapshot
 from nba_picks.service.phone import Phone
+from nba_picks.service.scoreboard import starts_at
 from nba_picks.storage import database
 from nba_picks.tracking.forecasts import morning
 from nba_picks.tracking.record import report
@@ -291,6 +292,7 @@ def create_app(
             result.append(
                 {
                     **{name: game[name] for name in shown},
+                    "starts_at": starts_at(forecast.day, game["tip_hour"]),
                     "home_wins": forecast.home_wins_by_more_than(game["game_id"], 0),
                     **explore.game(forecast, game["game_id"]),
                     "players": players.select(columns)

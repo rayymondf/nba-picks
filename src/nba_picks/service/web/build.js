@@ -38,13 +38,17 @@ export async function buildScreen(status, games) {
   }
   const builder = h("section", { class: "builder", "aria-label": "Add a bet" });
   const results = h("section", { class: "results", "aria-label": "Ratings" });
-  const players = games.flatMap((game) => game.players.map((player) => ({ ...player, game })));
+  // Our chances are for the whole game, so a game that has started cannot be rated any more.
+  const started = (id) => new Date(games.find((game) => game.game_id === id).starts_at) <= Date.now();
+  const waiting = games.filter((game) => !started(game.game_id));
+  const players = waiting.flatMap((game) => game.players.map((player) => ({ ...player, game })));
 
   function drawForm() {
     redraw(builder,
       h("h2", {}, "Add a bet"),
       segments("Kind of bet", [{ key: "player", name: "Player" }, { key: "game", name: "Game" }], form.kind, (key) => { form.kind = key; drawForm(); }),
-      form.kind === "player" ? playerForm() : gameForm());
+      !waiting.length ? h("p", { class: "quiet" }, "Every game of the day has started. The next day's bets appear after the last tip-off.")
+        : form.kind === "player" ? playerForm() : gameForm());
   }
 
   function playerForm() {
@@ -81,7 +85,7 @@ export async function buildScreen(status, games) {
   }
 
   function gameForm() {
-    const game = games.find((each) => each.game_id === form.game_id) || games[0];
+    const game = waiting.find((each) => each.game_id === form.game_id) || waiting[0];
     form.game_id = game.game_id;
     const total = form.market.endsWith("total") || form.market === "totals";
     const away = (game.expected_total - game.expected_margin) / 2;
@@ -92,7 +96,7 @@ export async function buildScreen(status, games) {
     if (!sides.some((side) => side.key === form.side)) form.side = sides[0].key;
     return [
       h("label", { class: "field" }, h("span", {}, "Game"), h("select", { "data-id": "game", onchange: (event) => { form.game_id = Number(event.target.value); drawForm(); } },
-        games.map((each) => h("option", { value: each.game_id, selected: each.game_id === game.game_id }, matchup(each))))),
+        waiting.map((each) => h("option", { value: each.game_id, selected: each.game_id === game.game_id }, matchup(each))))),
       chips("Bet on", Object.entries(LINES).map(([key, name]) => ({ key, name: names[key] || name })), (key) => key === form.market, (key) => { form.market = key; form.line = ""; drawForm(); }),
       segments("Side", sides, form.side, (key) => { form.side = key; }),
       form.market !== "h2h" && h("label", { class: "field" }, h("span", {}, "Line shown in your app"),
@@ -230,6 +234,7 @@ export async function buildScreen(status, games) {
     const [book, result] = order.find(([key]) => key === form.book) || order[0] || [];
     const chance = reply.chance;
     const rating = result && ratingOf(result);
+    const late = slip.filter((leg) => started(leg.game_id)).length;
     // In a parlay, the leg that costs the most at this app.
     const costs = slip.length > 1 && result ? result.legs.map((leg) => leg?.rating.value ?? 0) : [];
     const weakest = Math.min(0, ...costs);
@@ -239,14 +244,17 @@ export async function buildScreen(status, games) {
         const judgment = reply.judged[at];
         return h("li", {}, h("div", { class: "row" },
           h("div", { class: "leg" }, dot(STATS[leg.market]?.color), h("div", {}, h("strong", {}, judgment?.label || leg.label || "Bet"),
-            judgment && h("p", { class: "quiet" }, `Wins ${percent(judgment.chance)} of the time`, rating && weakest < 0 && costs[at] === weakest && ". The weakest leg: it lowers the return"))),
+            judgment && h("p", { class: "quiet" }, started(leg.game_id) ? "This game has started" : `Wins ${percent(judgment.chance)} of the time`, rating && weakest < 0 && costs[at] === weakest && ". The weakest leg: it lowers the return"))),
           h("button", { type: "button", class: "icon-button", "aria-label": `Remove ${judgment?.label || "bet"}`,
             onclick: () => { slip.splice(at, 1); changed(); dispatchEvent(new Event("slip")); } }, icon("delete"))));
       })),
       problem && notice("bad", "warning", capital(problem)),
-      reply.judged.length > 0 && verdict(book, result, chance),
-      reply.same_game && together(reply),
-      reply.judged.length > 0 && h("section", { class: "card" },
+      late > 0 && h("article", { class: "card verdict-card" }, h("h3", {}, "Too late for this one"),
+        h("p", {}, late < slip.length ? "At least one of these games has started. Remove it to rate the rest." : "The game has started, and our chances only count before tip-off. Follow it on Games."),
+        late < slip.length && button("tonal", "Remove started games", () => { slip.splice(0, slip.length, ...slip.filter((leg) => !started(leg.game_id))); changed(); dispatchEvent(new Event("slip")); }, "delete")),
+      late === 0 && reply.judged.length > 0 && verdict(book, result, chance),
+      late === 0 && reply.same_game && together(reply),
+      late === 0 && reply.judged.length > 0 && h("section", { class: "card" },
         h("div", { class: "app-row app-head" }, h("h3", {}, "Your apps"), h("span", { class: "quiet" }, "Price", help("prices")), h("span", { class: "quiet" }, "Return", help("realistic"))),
         h("ul", {}, order.map((each) => appRow(each, book, reply.same_game)))),
       h("details", { "data-id": "apps", open: !books.length }, h("summary", {}, "Choose which apps to compare"), apps),
@@ -255,12 +263,14 @@ export async function buildScreen(status, games) {
         slip.length > 1 ? h("details", { "data-id": `reasons ${JSON.stringify(slip[at])}` }, h("summary", {}, "Why"), reasons(judgment.factors)) : reasons(judgment.factors),
         STATS[slip[at].market] && !STATS[slip[at].market].yesNo && otherLines(slip[at], at),
         h("details", { "data-id": `why ${JSON.stringify(slip[at])}` }, h("summary", {}, "Every factor"), factorList(judgment.factors)))),
-      rating && h("section", { class: "card" }, h("h3", {}, "What you could win"), stakes(answer(result).price, rating)),
-      rating && h("details", { "data-id": "score" }, h("summary", {}, "How the score was made"), parts(rating)));
+      late === 0 && rating && h("section", { class: "card" }, h("h3", {}, "What you could win"), stakes(answer(result).price, rating)),
+      late === 0 && rating && h("details", { "data-id": "score" }, h("summary", {}, "How the score was made"), parts(rating)));
   }
 
   if (!players.some((player) => player.player_id === form.player_id)) form.player_id = null;
-  buildScreen.refresh = rate;
+  // Once another game has started, its players go from the form too.
+  const begun = games.length - waiting.length;
+  buildScreen.refresh = () => (games.filter((game) => started(game.game_id)).length === begun ? rate() : dispatchEvent(new Event("redraw")));
   drawForm();
   await rate();
   return { title: "My bet", subtitle: "Build any bet or parlay. It is rated by the same rules as today's bets.", content: h("div", { class: "two-pane even" }, builder, results) };
