@@ -161,7 +161,8 @@ games, so your picks are not touched. Add `--pictures crawl` to also save a pict
 
 Every version of the code is kept with Git in the hidden `.git` folder. In PowerShell, in the app's
 folder, `git log --oneline` lists the versions and `git show` shows what the newest one changed.
-Your key, `data/` and `updates/` are never part of it. It is not a backup until it is also on GitHub.
+Your key, `data/` and `updates/` are never part of it. The same history is on GitHub, in
+the private repository `nba-picks`, as a backup.
 
 ## What it will not do
 

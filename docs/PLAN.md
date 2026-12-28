@@ -138,6 +138,7 @@ Newest first.
   restarts once, so an update that is cut off never leaves it paused. Never open `.env` or `data\phone-key.txt`.
 - Checks before every change is saved: `uv run ruff format . && uv run ruff check . && uv run
   mypy && uv run pytest`.
+- Every version goes to GitHub as well: `git push origin main`. The repository stays private.
 - Raise `VERSION` in `tracking/log.py` whenever the model or rules change by hand, so records are
   never mixed. A rule that only rejects mistakes in the price feed does not count.
 - Test new factors on past seasons first, then once on the season kept for the final test.
