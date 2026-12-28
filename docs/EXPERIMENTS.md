@@ -1358,6 +1358,38 @@ The gap is 6.3 points ± 2.8, only two margins, and it is gone in the newer game
 promise did better (2% to 4%: +2.9% ± 1.3, above 10%: +9.9% ± 3.4), as they should. And the same bets paid at the price of the next look made
 +2.9% ± 1.3 instead of +5.3% ± 1.3. So **being quick matters:** about half of the profit is gone after an hour.
 
+### Do the best picks stand first? (2026-12-28)
+
+Nobody bets on 300 picks, so the first few matter most. We took the best picks of each night, one per player, at each of the six moments, and
+compared our score with other ways to put the same picks in order. All of this is on the same 191 games as above, at any sportsbook.
+
+| Order | Best 5 | Best 10 | Best 20 | Best 5, 10, 20 at FanDuel, DraftKings and theScore Bet |
+| --- | --- | --- | --- | --- |
+| **Score until 2.26**, full marks at +6% | -1.4% | +0.7% | +5.0% | +4.5%, +3.9%, +4.1% |
+| At random | +3.7% | +5.4% | +4.9% | +6.1%, +3.0%, +3.8% |
+| **Full marks at +10%** | +5.4% | +5.9% | +7.5% | +8.4%, +6.9%, +5.9% |
+| Gain of that | 6.8 ± 3.4 | 5.2 ± 2.7 | 2.5 ± 1.4 | 4.0 ± 3.0, 3.0 ± 1.1, 1.7 ± 0.6 |
+| By return alone | +16.8% | +12.1% | +9.5% | +12.0%, +7.1%, +4.3% |
+
+So the score did not put the best picks first. From +6% on every return got the same 70 points, and then the chance decided. A high chance alone
+said nothing good: bets above 70% returned -1.7% ± 1.8 (1,062), the others +4.9% ± 1.3.
+
+**Which return is enough?** One bet per player, stat, side and line:
+
+| Promised return | Bets | Result | Older | Newer |
+| --- | --- | --- | --- | --- |
+| Less than 4% | 5,013 | +1.0% ± 1.4 | | |
+| 4% or more | 4,428 | +7.7% ± 1.8 | | |
+| Gap | | **6.7 ± 2.1** | 5.3 ± 3.5 | 7.6 ± 2.7 |
+
+A small promise is mostly a small mistake in the measurement. **Rules 10, since 2.27:** a pick must promise 4%, and full marks need +10%. That gives about half as
+many picks. What to doubt: these are the same games on which rules 9 were built, so the size of the gain is surely flattered. High promises
+can also come from old prices in the feed: bets of 4% and more made +7.5% ± 2.0 at once, and +4.4% ± 2.0 paid an hour or two later (3,097, lines near the middle). Both rule sets are
+now fixed, and get compared on every new night. Rules 9 can be worked out from the bets that only the return held back.
+
+Not changed: leaving out chances above 70%, or lines more than 0.6 spreads from the middle (+0.7% ± 2.0 against +4.8% ± 1.4). The two are mostly the same bets,
+the limit was chosen after looking, and the gap for the lines is under two margins. That is decided on December 31.
+
 So only new games can decide. The rules stay as they are now, and every night from December 28 on is a real test.
 
 - **Nobody knows if Hard Rock pays the same in Ontario**, where it opened in July 2026. Raymond can see that in its app.

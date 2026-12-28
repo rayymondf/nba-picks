@@ -12,6 +12,7 @@ from nba_picks.config import Settings
 from nba_picks.model.tonight import Forecast, News, forecast
 from nba_picks.stats import early, hoopr, quality, tables
 from nba_picks.stats.hoopr import current_season
+from nba_picks.stats.matchups import CODES
 from nba_picks.stats.names import nickname, plain_name
 from nba_picks.stats.refresh import refresh_stats
 from nba_picks.storage import archive, database
@@ -52,7 +53,9 @@ def read_news(settings: Settings, day: date) -> News:
         doubted=frozenset(map(plain_name, latest.doubted)),
         starters=frozenset(map(plain_name, latest.starters)),
         confirmed=frozenset(map(plain_name, latest.confirmed)),
-        teams={plain_name(name): nickname(team) for name, team in latest.teams.items()},
+        teams={
+            plain_name(name): nickname(CODES.get(team, team)) for name, team in latest.teams.items()
+        },
     )
 
 

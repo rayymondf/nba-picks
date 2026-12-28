@@ -18,7 +18,7 @@ const ENDINGS = {
 // The rules are saved by a short name. Here they say what was wrong with the bet.
 const BROKEN = {
   "Last 6 hours": "Chosen more than 6 hours before the game",
-  "Realistic return": "Returns less than 2%",
+  "Realistic return": "Returns less than 4%",
   "40% chance": "Wins less than 40% of the time",
   "Two other sportsbooks": "Only one other price source",
   "Within 12 points": "More than 12 points from the others' chance",

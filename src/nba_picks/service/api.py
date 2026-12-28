@@ -2,13 +2,15 @@
 
 import logging
 import mimetypes
-from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from contextlib import AbstractAsyncContextManager, asynccontextmanager, contextmanager
 from dataclasses import asdict
 from datetime import UTC, datetime
 from ipaddress import ip_address
 from math import prod
 from pathlib import Path
+from sqlite3 import Connection
+from threading import Lock
 from typing import Annotated, Any
 
 import polars as pl
@@ -173,6 +175,14 @@ def create_app(
             raise HTTPException(503, live.problem or "getting ready")
         return live.snapshot
 
+    one_at_a_time = Lock()
+
+    @contextmanager
+    def history() -> Iterator[Connection]:
+        """For the four requests of Results. At the same time they take four times as long."""
+        with one_at_a_time, database.opened(live.settings.database) as connection:
+            yield connection
+
     @app.get("/api/status")
     def status() -> dict[str, Any]:
         snapshot = live.snapshot
@@ -261,7 +271,7 @@ def create_app(
     @app.get("/api/results")
     def results() -> dict[str, Any]:
         """Every forecast compared with what happened."""
-        with database.opened(live.settings.database) as connection:
+        with history() as connection:
             learned = {
                 market.value if market else "all": asdict(each)
                 for market, each in learn(connection).items()
@@ -387,7 +397,7 @@ def create_app(
 
     @app.get("/api/record")
     def record() -> dict[str, Any]:
-        with database.opened(live.settings.database) as connection:
+        with history() as connection:
             return {
                 name: {**asdict(entry), "enough": entry.enough, "verdict": entry.verdict}
                 for name, entry in report(connection).items()
@@ -396,13 +406,13 @@ def create_app(
     @app.get("/api/rules")
     def rules() -> dict[str, Any]:
         """How the bets did that a single rule held back."""
-        with database.opened(live.settings.database) as connection:
+        with history() as connection:
             return {name: asdict(entry) for name, entry in rules_on_trial(connection).items()}
 
     @app.get("/api/night")
     def picks_of(day: str | None = None) -> dict[str, Any]:
         """Every pick of one night, each with its result."""
-        with database.opened(live.settings.database) as connection:
+        with history() as connection:
             return every_pick(connection, day)
 
     @app.get("/api/phone")

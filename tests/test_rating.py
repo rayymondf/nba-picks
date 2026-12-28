@@ -174,8 +174,9 @@ def test_the_score_follows_the_return_first():
     assert rate(Market.POINTS, judged(), offer(1.75)).score < base.score
     safer = rate(Market.POINTS, judged(0.72), offer(1.5, 0.69))
     assert safer.parts["Chance of winning"] > base.parts["Chance of winning"]
-    assert rate(Market.POINTS, judged(0.75), offer(1.6, 0.72)).score == 100
-    worst = rate(Market.POINTS, judged(0.41), offer(2.52, 0.405))
+    best = [rate(Market.POINTS, judged(0.75), offer(price, 0.72)).score for price in (1.46, 1.6)]
+    assert best[0] < best[1] == 100  # +6% is not yet as good as it gets
+    worst = rate(Market.POINTS, judged(0.41), offer(2.57, 0.405))
     assert worst.recommended and worst.grade != "D"  # nothing that passes is a D
 
 

@@ -19,7 +19,10 @@ from nba_picks.rating.together import chance_together
 # The chance of a bet is the average of the other sportsbooks, moved this far towards ours.
 # Together they did better on past prices than either of them alone.
 OUR_SAY = 0.20
-MIN_RETURN = 0.02
+# On past prices, bets that promised 2% to 4% returned about 1%, and those above it 8%.
+MIN_RETURN = 0.04
+# The return that earns full marks. With 6% the best bets were no longer told from good ones.
+BEST_RETURN = 0.10
 MIN_PARLAY_RETURN = 0.05
 MIN_CHANCE = 0.40
 MIN_PARLAY_CHANCE = 0.25
@@ -134,7 +137,7 @@ def joint_chance(judgment: Judgment, offer: Offer) -> float | None:
 def _score(realistic: float | None, chance: float) -> tuple[int, str, dict[str, float]]:
     """Mostly the return, because only that has told good bets from bad ones on past prices."""
     parts = {
-        "Return": 70 * _ramp(-1.0 if realistic is None else realistic, -0.02, 0.06),
+        "Return": 70 * _ramp(-1.0 if realistic is None else realistic, -0.02, BEST_RETURN),
         "Chance of winning": 30 * _ramp(chance, 0.35, 0.70),
     }
     score = round(sum(parts.values()))

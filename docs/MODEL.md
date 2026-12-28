@@ -1,6 +1,6 @@
 # The model and the rating rules
 
-Model 9 and rules 9, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
+Model 9 and rules 10, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
 
 ## In short
 
@@ -123,7 +123,7 @@ the price, so each bet is rated again at each sportsbook's own price.
 
 ## Rating rules
 
-Rules 9, used by `src/nba_picks/rating`. Raymond chose on December 28, 2026, that prices of other sportsbooks may help to
+Rules 10, used by `src/nba_picks/rating`. Raymond chose on December 28, 2026, that prices of other sportsbooks may help to
 choose picks. Our own chance still never sees a price.
 
 1. **Judge.** The model gives its own chance without seeing any price.
@@ -137,7 +137,7 @@ choose picks. Our own chance still never sees a price.
 
 | Rule | Requirement |
 | --- | --- |
-| Realistic return | At least +2%, parlays +5% |
+| Realistic return | At least +4%, parlays +5%. On past prices, bets that promised 2% to 4% returned about 1% |
 | Time | The game starts within 6 hours. On past prices, bets chosen earlier lost a little, whoever judged them |
 | Kind of bet | Points, rebounds and assists. Other stats and game lines are rated and followed, not picked |
 | Others | At least two other sportsbooks with a line close by, seen at about the same time |
@@ -152,11 +152,11 @@ choose picks. Our own chance still never sees a price.
 
 | Score part | Points | Full marks | Zero |
 | --- | --- | --- | --- |
-| Realistic return | 70 | +6% | -2% |
+| Realistic return | 70 | +10% | -2% |
 | Chance of winning | 30 | 70% | 35% |
 
-Grades: A 70+, B 55-69, C 35-54. On past prices with teams unchanged, picks with a score of 70 or more were worth
-+3.8% ± 0.7 against the last price, 55 to 69 +3.3% ± 0.7, and 35 to 54 +1.5% ± 0.6. Parlays have at most three legs. The
+Grades: A 70+, B 55-69, C 35-54. Until rules 9 a return of +6% already gave full marks. Then the order of the best
+picks came from their chance alone, and the first five of a night did no better than five picked at random. See "Do the best picks stand first?" in `EXPERIMENTS.md`. Parlays have at most three legs. The
 app only suggests parlays with one leg per game. Your own parlay can use one game: legs are
 combined with measured links and rated at the whole price your app shows. Stakes are a quarter
 of Kelly on the realistic chance, at most 1% of the bankroll.

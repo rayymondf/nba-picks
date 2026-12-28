@@ -29,7 +29,7 @@ that had to wait can now be tested in hours.
 | 9 | Install the exchanges, the players spelled differently, and the three faults found by the checking thread | Works on the PC | In version 2.22 |
 | 10 | Check that last night's prices were saved, and forecast December 27 again from the full stats | Every gap is explained or fixed | Done: 7 picks and 126 forecasts graded from the full stats, nothing left open |
 | 11 | Test the exchanges on December 27, whose results are not in the test yet | Added to `EXPERIMENTS.md` | Done: 6 games, +10.4% ± 4.9, sportsbooks only +0.1% ± 5.0. It held |
-| 12 | Morning report | Sent | Needs jobs 10 and 11 |
+| 12 | Morning report | Sent | Done |
 | 13 | **Show every line, and clear texts.** A switch on Today for all prices, not only the best line of each player and stat. Then read every title, text and "?" as a new user would, and rewrite what could confuse | Installed and checked on phone and computer | In version 2.23 |
 | 14 | **First-quarter player bets.** At DraftKings, Hard Rock and FanDuel | Tested on past prices, then added or dropped | Done: 738 bets, +1.0% ± 3.1, and the sportsbooks keep more there. Not added |
 | 15 | **Threes as picks?** More games, and with our own forecast | It wins by the same rule as the others, or stays out | Done: +2.8% ± 2.1 on 1,328 bets, not enough. Followed, not picked |
@@ -39,6 +39,8 @@ that had to wait can now be tested in hours.
 | 17b | **The app's exact way of picking, on every line** of the 191 games | Written in `EXPERIMENTS.md` | Done, and corrected after an independent check: about +4% ± 1.2 on 9,000 bets, not +5.4%. Fragile |
 | 17c | **Are Hard Rock's extra lines real?** Compare the feed with its live parlay prices at about 3 PM and 6:30 PM | Agreement counted, and the picks there kept or held back | 4 in 10 were not: the feed keeps dead ones. Left out in 2.26. Look again in the afternoon, when lines have moved |
 | 17d | **Who moved, the sportsbook or the exchanges?** | Tested on past prices | Done: bets that became good because the sportsbook raised its own price did worse, but only by two margins. No new rule, looked at again with new games |
+| 17e | **Do the best picks stand first?** | Tested, and the better order installed | Done: they did not. Version 2.27 asks for 4% and ranks by return first |
+| 17f | Repair what the checking thread found: trades to six teams, slow Results, two texts | Installed | In version 2.27 |
 | 18 | Follow tonight's games: Pelicans at Raptors 7:30, Cavaliers at Celtics 8:00, Warriors at Suns 9:00, Timberwolves at Nuggets 10:30 | Prices, news and live scores arrive without errors | Needs the games |
 | 19 | Results of the night: every way of picking on the same games | Reported right after the last game, about 1 AM | Needs the results |
 

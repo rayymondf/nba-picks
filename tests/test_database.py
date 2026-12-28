@@ -4,7 +4,8 @@ from datetime import UTC, date, datetime, timedelta
 import polars as pl
 import pytest
 
-from nba_picks import collect
+from nba_picks import collect, daily
+from nba_picks.config import Settings
 from nba_picks.odds.feed import FeedError, Poll
 from nba_picks.odds.models import InjuryStatus, LineupSpot, Market, Quote, Side
 from nba_picks.storage import archive, database
@@ -256,6 +257,16 @@ def test_news_for_the_model(connection):
     assert (news.uncertain, news.doubted) == (set(), {"Hurt"})
     later = database.load_news(connection, date(2026, 12, 29), at(11))
     assert later.doubted == set()
+
+
+def test_the_model_gets_the_short_team_names_of_the_box_scores(tmp_path):
+    settings = Settings(data_dir=tmp_path, _env_file=None)
+    moved = {"New Man": "GSW", "Other Man": "UTA", "Old Man": "BOS"}
+    spots = [spot(name).model_copy(update={"team": team}) for name, team in moved.items()]
+    with database.opened(settings.database) as connection:
+        database.save_lineups(connection, spots, datetime.now(UTC))
+    found = daily.read_news(settings, date(2026, 12, 26)).teams
+    assert found == {"new man": "gs", "other man": "utah", "old man": "bos"}
 
 
 @pytest.mark.parametrize(("since", "is_out"), [(8, True), (2, False)])
