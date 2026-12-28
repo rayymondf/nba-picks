@@ -261,7 +261,7 @@ main > .notice { margin-bottom: 1rem; }
 .explorer { padding: 1.25rem; border-radius: 1.5rem; background: var(--surface); --under: var(--surface); }
 .explorer-head > :first-child { display: grid; }
 .explorer-pick { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; justify-content: space-between; }
-.explorer-pick select { width: auto; min-height: 3rem; padding: 0 .75rem; border: 1px solid var(--outline); border-radius: .75rem; background: var(--surface); }
+.explorer-pick select { flex: 1 1 9rem; min-width: 0; width: 9rem; min-height: 3rem; padding: 0 .75rem; border: 1px solid var(--outline); border-radius: .75rem; background: var(--surface); }
 .big { display: grid; text-align: right; }
 .big strong { font-size: 2.5rem; line-height: 2.75rem; font-weight: 750; letter-spacing: -.03em; }
 .factor { min-height: 1.75rem; text-align: left; border-radius: .5rem; }

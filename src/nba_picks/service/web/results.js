@@ -81,7 +81,6 @@ function charts(results) {
   const days = Object.entries(results.days);
   const lately = shortDay(days[days.length - 1][0]);
   return [
-    h("h2", { class: "part" }, "How good are our forecasts?"),
     chartCard("Each night", "", "The share of players' lines that ended on the side we thought more likely.",
       columns(days.map(([day, each]) => ({ value: each.right / each.lines, on: each.right >= each.expected_right, label: days.length < 9 ? shortDay(day) : "",
         text: `${shortDay(day)}: ${each.right} of ${each.lines} right, ${percent(each.expected_right / each.lines)} expected` })),
@@ -173,34 +172,45 @@ function list(card, picks, day, books, close) {
 
 // The same picks in parts, side by side, so that a weak part stands out.
 function groups(caption, kind, records, names) {
+  if (!records.some(([, each]) => each.settled)) return h("p", { class: "quiet" }, `${caption}: the first finished games fill this table.`);
   return h("table", { class: "groups" }, h("caption", {}, caption),
     h("thead", {}, h("tr", {}, [kind, "Won", "Expected", "Return"].map((title) => h("th", { scope: "col" }, title)))),
-    h("tbody", {}, records.map(([name, each]) => h("tr", {}, h("th", { scope: "row" }, names[name] || name),
-      each.settled ? [h("td", {}, `${each.won} of ${each.settled}`), h("td", {}, each.expected_wins.toFixed(1)), h("td", {}, range(each.roi, each.roi_error))]
-        : h("td", { colspan: 3, class: "quiet" }, each.waiting ? `${each.waiting} waiting for a result` : "None yet")))));
+    h("tbody", {}, records.filter(([, each]) => each.settled).map(([name, each]) => h("tr", {}, h("th", { scope: "row" }, names[name] || name),
+      h("td", {}, `${each.won} of ${each.settled}`), h("td", {}, each.expected_wins.toFixed(1)), h("td", {}, range(each.roi, each.roi_error))))));
 }
 
 export async function resultsScreen(status) {
   const names = Object.fromEntries(status.books.map((book) => [book.key, book.name]));
   const [results, record, days, trial] = await Promise.all([api("results"), api("record"), api("days"), api("rules")]);
+  const picks = () => [everyDay(days, names), !days.length && h("section", { class: "card wide" }, h("h2", {}, "No picks yet"), h("p", {}, "Every pick is saved before its game and shown here day by day.")), tested(record, trial, names)];
+  const content = h("div", { class: "dashboard paired" });
+  const show = (which) => { part = which; fill(content, which === "picks" ? picks() : [forecasts(results), charts(results)],
+    notice("plain", "info", "Forecasts and picks are saved only while the app is running. Keep it open on game days until the last tip-off.")); };
+  show(part);
+  return { title: "Results", subtitle: "Saved before tip-off, checked when the game ends", content: h("div", { class: "stack" },
+    segments("Part", [{ key: "picks", name: "Our picks" }, { key: "forecasts", name: "Our forecasts" }], part, show), content) };
+}
+
+let part = "picks"; // kept while the app is open
+
+// Do the picks make money? Told only as far as finished games allow.
+function tested(record, trial, names) {
   const records = Object.entries(record);
   const [, all] = records[0];
-  const content = h("div", { class: "dashboard paired" }, forecasts(results), everyDay(days, names), charts(results),
-    h("h2", { class: "part" }, "Do the picks make money?"),
-    h("section", { class: "card wide" }, h("h2", {}, !all.enough ? "Picks are still being tested" : capital(all.verdict), help("rules")),
+  return [
+    h("section", { class: "card wide" }, h("h2", {}, !all.enough ? "Do the picks make money? Not known yet" : capital(all.verdict), help("rules")),
       h("p", {}, !all.enough
         ? `This needs ${NEEDED} players over ${NIGHTS} nights, and has ${all.tests} over ${all.nights}. Several bets on one player on one night count once, because they win or lose together. Until then nobody knows if our picks beat the sportsbooks, so don't bet real money on them.`
         : "Compared with the last price before tip-off, which is the hardest price to beat."),
       h("span", { class: "track big-track" }, h("i", { style: { width: percent(Math.min(1, all.tests / NEEDED, all.nights / NIGHTS), 1) } })),
-      all.picks === 0 ? h("p", { class: "quiet" }, "No picks saved yet.") : [
+      all.settled === 0 ? h("p", { class: "quiet" }, all.picks ? `${all.picks} picks by the current rules are saved and wait for their games.` : "No picks saved yet.") : [
         h("dl", { class: "facts" }, fact("Saved", all.picks), fact("Waiting for a result", all.waiting), fact("Won", `${all.won} of ${all.settled}`), fact("Wins we expected", all.expected_wins.toFixed(1)),
           fact("Return, same stake on each", range(all.roi, all.roi_error)), fact(["Return the last price predicts", help("last")], range(all.closing_value, all.closing_value_error)),
           fact(["Better than the last price", help("close")], all.beat_close === null ? "Not yet" : percent(all.beat_close)), fact("Ties and cancelled", all.ties_and_voids)),
         h("p", { class: "quiet" }, "“The old way to pick” is how the app chose until December 28. It is followed to compare.", help("old"), " “Held back” means bets we follow but do not pick, because past prices do not show that they pay. The number after ± is how far luck alone could move a return."),
-        groups("The same picks by group", "Picks", records.slice(1), names)]),
-    Object.keys(trial).length > 0 && h("section", { class: "card wide" }, h("h2", {}, "Is each rule worth having?", help("trial")),
+        h("details", {}, h("summary", {}, "The same picks by group"), groups("The same picks by group", "Picks", records.slice(1), names))]),
+    Object.values(trial).some((each) => each.settled) && h("section", { class: "card wide" }, h("h2", {}, "Is each rule worth having?", help("trial")),
       h("p", {}, "These bets are not picks, because one rule held them back. We follow them to test that rule: if they keep doing as well as our picks, it is not helping."),
       groups("Bets held back by one rule", "Why it is not a pick", Object.entries(trial), BROKEN)),
-    notice("plain", "info", "Forecasts and picks are saved only while the app is running. Keep it open on game days until the last tip-off."));
-  return { title: "Results", subtitle: "Saved before tip-off, checked when the game ends", content };
+  ];
 }

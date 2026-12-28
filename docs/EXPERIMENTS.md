@@ -649,12 +649,27 @@ instead of our forecast alone. Our forecast itself hardly moved.
 gets harder. **What was wrong or unclear:**
 
 - What a price needs was rounded down in one place and up in another, so 11,071 bets showed two numbers, such as 71% and 72.
-- 15 of 16,433 neighbouring lines show a higher chance for the harder line, by 9.8 points at most. All are at FanDuel.
+- 15 of 16,433 neighbouring lines show a higher chance for the harder line, by 9.8 points at most. The cause: Polymarket, which has
+  no say because it added nothing on past games, still decided alone where nobody else had a price (222 bets). In the draft it no
+  longer does. That leaves 2 such lines, both below 1%, and changes no pick.
 - For 8 of 29 picks the facts shown under "What moves our own number" were against the bet. The real reason was not on the
   screen: 28 of the 29 are picks because the sportsbook pays more than the other prices say it should.
 - 24 of the 29 picks are unders, and they are on 20 players, so tonight they largely win or lose together.
 - Sidebar: 267 words in 2.18, 418 in 2.34, 454 in 2.38. The first chart moved from 892 to 1,479 pixels.
 - Today: the first pick started at 870 pixels on a screen of 835. Results: 5,271 pixels long.
+
+**Can a bet be more likely than the price that others ask for it?** Their price already contains their cut, so our chance should
+not be far above it. On 590,754 past bets with a return of -6% or more:
+
+| Our chance above the middle price of the others | Bets | Chance we gave | Won less than that by |
+| --- | --- | --- | --- |
+| Below it | 470,742 | 54% to 59% | not less, 0.3 to 0.7 points more |
+| 0 to 1.5 points | 6,255 | 59.2% | 0.2 ± 1.7 |
+| 1.5 to 3 points | 1,465 | 62.1% | 4.2 ± 3.0 |
+| 3 to 6 points | 900 | 65.8% | **15.9 ± 5.0** |
+
+So a chance more than 3 points above what the others ask is not to be trusted. Leaving such bets out moves the return of the
+picks from +5.7% ± 1.8 to +6.3% ± 1.9, which is far too little to prove anything. The rules stay as they are until the review.
 
 **One chance for the line slider.** The slider showed our forecast alone, so a bet had two chances. Now it could move both
 together: what the others add at the bet's own line is added at the next lines too. Against the chances of lines that
