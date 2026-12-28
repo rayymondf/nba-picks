@@ -1080,7 +1080,7 @@ No sportsbook we use offers its prices to programs, and DraftKings is
 | Service | Free | For us |
 | --- | --- | --- |
 | PropLine | 1,000 requests a day. One request holds every game, stat and book | In use |
-| Kalshi | Official prices and past prices, no key | Its past prices are being tested |
+| Kalshi | Official prices and past prices, no key | Tested below. One judge among the others |
 | [OddsPapi](https://oddspapi.io/us/faq) | 250 requests a month, no player bets | No |
 | [The Odds API](https://the-odds-api.com/liveapi/guides/v4/) | 500 credits a month. Three stats in 8 games cost 24 | No. About 20 looks a month |
 | [SportsGameOdds](https://sportsgameodds.com/pricing) | 2,500 games a month, 10 minutes old | No. Lacks bet365 and theScore Bet, and asks for a card |
@@ -1106,6 +1106,36 @@ say that these bets win.
 
 **BET99** often has another line than the rest: 49 of 140 were a full point or more away, about as often lower as
 higher, against 12 to 22 at most others. Its prices do change all the time, so they are not old. It sets its own lines, and it gets most of our picks because of that.
+
+### Kalshi's past prices (2026-12-28)
+
+Kalshi is a prediction market: people bet against each other, so no sportsbook sets the price. Its official data is free. Bid and
+ask of every hour, November 16 to December 27, for points, rebounds and assists, next to the past prices of the sportsbooks.
+
+**Is it closer to the results?** No. On 3,228 lines of 185 games it was 0.04 ± 0.07 better, in hundredths of log loss, so the same.
+Points -0.11 ± 0.14, rebounds +0.22 ± 0.10, assists -0.07 ± 0.11. Half Kalshi, half sportsbooks: +0.04 ± 0.03.
+
+**Does it move first?** Yes. Where the two differ, the sportsbooks' last prices moved 54% ± 5 of the way towards Kalshi on
+days 8 to 21, and 41% ± 7 on days 22 to 32, which were kept apart.
+
+**Does it pick better bets?** Not proven. Unchanged teams, only lines that Kalshi has, against the last price:
+
+| Way to pick | Days 8 to 21 | Days 22 to 32 |
+| --- | --- | --- |
+| In use: every line, 20% ours | +2.3% ± 0.5 (120 bets) | not looked at |
+| 60% sportsbooks, 20% Kalshi, 20% ours | +2.6% ± 0.5 (120) | +2.2% ± 0.4 (92) |
+| 40% sportsbooks, 40% Kalshi, 20% ours | +2.5% ± 0.5 (127) | |
+| Kalshi alone | +1.4% ± 0.6 (105) | |
+| In use, and Kalshi agrees that it pays | +3.6% ± 0.6 (71) | +2.8% ± 0.6 (61) |
+| In use, but Kalshi says it does not pay | +1.5% ± 0.8 (62) | +1.2% ± 1.0 (36) |
+
+Picks that Kalshi agrees with did better both times, but by about two margins, not three. The results of these few bets
+say nothing: -16% ± 11 where it agreed on the first days, -2% ± 9 on the last.
+
+**Decision.** Kalshi stays one judge among the others, as in version 2.20. Its yes or no is counted on live nights.
+
+**Slow sportsbooks, tested with Kalshi: not possible.** The past prices of the sportsbooks are about three hours apart, so
+only 28 bets came after a move at Kalshi. That is too few. This needs prices minute by minute: our own, or PropLine Hobby.
 
 ### Slow sportsbooks after news (2026-12-28)
 

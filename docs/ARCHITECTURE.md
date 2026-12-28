@@ -52,6 +52,7 @@ Each part may only use the ones above it. A test fails if somebody breaks that.
 | hoopR files on GitHub | Box scores, every shot, schedule | Published once a day, about 7:30 AM. From 6 AM we ask every 2 minutes whether they changed, and download them only then. Again at 3 PM for corrections |
 | PropLine | Prices, injuries, lineups | At night once an hour. Until midnight, prices from 10 AM and injuries from 9 AM: every 5 minutes while the next game is more than 5 hours away, then every 3, and every 2 in the last hour before a tip-off. Lineups every 20 |
 | PropLine, scores | Live scores and clock, players' numbers | One request for all games every 2 minutes while any is on, and every minute when the end is close. Players' numbers once after each quarter and at the end. A game's bets are settled as soon as it is final |
+| Kalshi, official market data | Past prices, for tests only | Not used by the app. Free, no key |
 | PropLine, player details | Deflections, passes, touches and more for each player and game | Once a day at 6:45 PM (23:45 UTC), with the requests that would expire 15 minutes later. Newest games first, one request per game. The app works without them |
 | Matchup files on GitHub | Who guarded whom in each past game | With the stats. The app works without them |
 

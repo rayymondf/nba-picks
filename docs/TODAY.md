@@ -11,7 +11,7 @@ on real nights. The reasons are in `PLAN.md`.
 | Track | Job | Finished when | State |
 | --- | --- | --- | --- |
 | **1. New way to pick** | Other sportsbooks' prices and our own chance choose together | Installed before 6 PM | Version 2.20 |
-| **2. Race of prototypes** | One base and several different ideas, the same test for all | Every version has a result in `EXPERIMENTS.md` | First round done, 15 versions. Second round: Kalshi's past prices, and slow sportsbooks after news |
+| **2. Race of prototypes** | One base and several different ideas, the same test for all | Every version has a result in `EXPERIMENTS.md` | First round done, 15 versions. Second round done: Kalshi's past prices, and slow sportsbooks after news. No change to the app yet |
 | **3. Old against new** | Follow the old way in the background | Results shows both after tonight | Built, version 2.20 |
 | **4. Prediction markets** | Polymarket and Kalshi as extra judges | Prices are saved for tonight's games | Built, version 2.20 |
 | **5. The live app** | After 7:30 AM, forecast December 27 again from the full stats and compare with what the app said that evening | Every gap is explained or fixed | Waits for the stats |
@@ -31,6 +31,7 @@ Stopped today, because it gains too little: training for better settings, and ne
 
 ## Done today
 
+- Kalshi's past prices: as accurate as the sportsbooks, and it moves first. Not enough proof to give it a bigger say.
 - Slow sportsbooks: when the others just moved, the one that had not was the best place to bet. 224 bets on 12 games, so not proven.
 - Other free price feeds compared: none worth adding. Asking more often would find few more bets.
 - A race of 15 versions of 7 different ideas. Reading every sportsbook's line, also when it differs a little, wins clearly.

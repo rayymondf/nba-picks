@@ -49,7 +49,8 @@ Most important first. Jobs move from here to `TODAY.md`.
 
 | Job | Why |
 | --- | --- |
-| Prediction markets: are Polymarket and Kalshi closer to the results than the sportsbooks? | The seller of our feed says Polymarket is. If so, they should count for more |
+| Kalshi agrees or not: count it for each pick on live nights | Picks that Kalshi agreed with did better twice on past prices, by two margins. It takes three |
+| Polymarket: is it closer to the results than the sportsbooks? | The seller of our feed says so. Kalshi was not |
 | Speed after news | Knowing the real minutes helps more than anything else we tried. First count on 12 games is good: the slow sportsbook's old price was worth 5.2% ± 1.3 against the last price. Count again after each night |
 | Rebounds go over less often than the last prices say | 2.3 points ± 1.0. If it holds on live nights, it is a mistake of the sportsbooks that we can use |
 | Threes, combined stats, steals and blocks | On December 27 these lost 11.8% ± 6.5. They need a few weeks of saved prices, or one month of PropLine Hobby |
@@ -110,6 +111,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 6:30 AM | Test | Kalshi's past prices, 185 games: as accurate as the sportsbooks, not better, but it moves first. Picks it agrees with did better by two margins. No change yet |
 | 6:25 AM | Answer | PropLine Hobby, $9: worth one month if its price history goes back 30 days or more. Raymond decides |
 | 6:22 AM | Test | Slow sportsbooks after news, on 12 games: 224 bets worth 5.2% ± 1.3 against the last price, against 3.5% for all. Promising, counted again every night |
 | 6:20 AM | Answer | Other price feeds: none of the free ones is worth adding to PropLine, and asking more often would find few more bets. If we ever pay, PropLine Hobby for $9 comes first |
