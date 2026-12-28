@@ -1383,7 +1383,7 @@ its middle line. When that line moves, the feed keeps sending the old ones at th
 2,358 of its 5,798 bets were on such dead lines, and they made +9.9% on prices nobody could get. Another 1,379 were the middle line again
 at an older price. Our own morning check, "48 of 48 agree", was misleading: we had asked for 100, and Hard Rock refused 52, which we should have
 followed up. Since 2.26 the app only reads the lines around the present middle line. On the morning of December 28 Hard Rock itself still
-priced 342 of 373 of those.
+priced 342 of 373 of those, and at 2:42 PM, about 5 hours before the first game, 390 of 391.
 
 What the check says about the corrected number:
 
