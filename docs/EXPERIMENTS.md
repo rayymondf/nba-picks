@@ -1207,6 +1207,59 @@ theScore Bet +2.4% ± 1.0, Hard Rock +1.8% ± 1.2, FanDuel -0.3% ± 0.7. So the 
 is mostly luck. The groups were set before looking at the results. No rule changes yet: the same count is made again
 after every night. PropLine Hobby has every past price change, so one month of it could settle this in days.
 
+## Every price change of 202 games (2026-12-28)
+
+With PropLine Hobby we downloaded every price change of all games from November 28 to December 27, at about 40 sportsbooks and
+exchanges. 185 games also had box scores: 8,257 lines for points, rebounds and assists. Prices are looked at every 5 minutes, and a
+bet only counts if the same line is still there 5 minutes later at a good price. "Older" is before December 14, "newer" is the rest.
+
+**The largest finding: betting exchanges are closer to the truth than sportsbooks.** On Novig, ProphetX and Kalshi people bet
+against each other. When they and the sportsbooks disagree, this is how much of the difference turned out in favour of the exchanges:
+
+| Time before the game | Points, rebounds, assists | Older | Newer |
+| --- | --- | --- | --- |
+| At the start | 80% ± 19 | 98% ± 29 | 61% ± 25 |
+| 3 hours | 96% ± 19 | 108% ± 27 | 80% ± 26 |
+| 8 hours | 49% ± 23 | 22% ± 31 | 73% ± 33 |
+| 15 hours | 21% ± 21 | 7% ± 29 | 37% ± 32 |
+
+One reason: players stayed about 2% below what sportsbooks' prices say, and below them by only 0.3% to 0.6% at the exchanges.
+Polymarket's share was 10% ± 10, so it does not count any more.
+
+**Bets of 2% or more in the last 6 hours, best of eight sportsbooks:**
+
+| Who decides what a bet is worth | Bets | Result | Older | Newer |
+| --- | --- | --- | --- | --- |
+| Sportsbooks only | 5,513 | -1.5% ± 0.9 | -3.0% ± 1.5 | -0.5% ± 1.2 |
+| Average of all | 5,615 | +0.9% ± 1.0 | +0.1% ± 1.5 | +1.4% ± 1.3 |
+| **80% exchanges, 20% sportsbooks** | 5,877 | +2.4% ± 1.0 | +3.0% ± 1.5 | +2.1% ± 1.4 |
+| Betting blindly on every under or over, 1 hour before | 6,996 each | -3.7% ± 1.2, -6.6% ± 1.2 | | |
+
+Between 6 and 15 hours before the game none of them won: -0.7% ± 1.0 for the average, -0.3% ± 1.1 with the exchanges.
+
+**Checked on bets it was not found on.** The same share for threes was 106% ± 36, for steals and blocks 122% ± 44, but for combined
+stats such as points + rebounds only 5% ± 23. So it holds for single stats and not for combined ones, and all together it was 33% ± 19.
+Profit on these other bets was no better with the exchanges (+1.6% ± 1.7) than with the average (+1.8% ± 1.7).
+
+**Our own forecast still helps next to the exchanges.** On teams with the same players as the game before, 30% ± 14 of our difference
+proved right. With 20% ours on top, those bets made +3.3% ± 3.2 against +1.7% ± 3.3 for version 2.20. Far too few to prove a profit.
+
+**In the app since 2.22:** the exchanges get 80% of what "the others" say, for single stats, in the last 6 hours, when two or more have a price.
+
+| Also tested on these games | Result | Decision |
+| --- | --- | --- |
+| Slow sportsbooks: others just moved, this one did not | 1,949 bets, +0.5% ± 2.7. The +30% of December 27 was mostly luck | Not a rule |
+| A sportsbook that just moved away from the others | 3,385 bets, -1.5% ± 2.1 | Not a rule |
+| BET99 knows something when it differs | 38% ± 14 of its difference was right. Others are near zero | Watch BET99 on live nights |
+| First prices of the day | First 15 minutes +0.1% ± 1.6, later than 8 hours +2.1% ± 1.1 | First prices are not weak |
+| After a player of 22+ minutes is ruled out, first 30 minutes, 69 cases | Bets on teammates' overs +20.5% ± 9.5 (113), opponents' unders +9.9% ± 5.2 (256), the rest near zero | Promising, too few. Test again with more games |
+| Forecast of where the price goes, with trees and with a formula | Explains 1% to 3% of the moves. +2.3% ± 1.5 against +3.2% ± 1.8 for the simple rule | Dropped |
+| Other bets with the average of all | Threes +7.0% ± 4.5 (1,279), combined +0.6% ± 2.1 (6,990), steals and blocks +3.4% ± 5.6 (755) | Not picks yet. Threes first |
+
+**What to keep in mind.** The value against the last price of the other sportsbooks is too kind: a sportsbook's own last price knows
+something too, about a third of the total. So results count more than that value from now on. First we had made a mistake: the easier and harder
+lines of PrizePicks all pay the same and were read as real lines. Every number here is from after that was fixed.
+
 ## How sportsbooks do it (2026-12-28)
 
 Their models are not public. What suppliers and interviews say:

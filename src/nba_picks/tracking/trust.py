@@ -47,7 +47,7 @@ def learn(connection: Connection) -> dict[Market | None, Share]:
     )  # fmt: skip
     overall = _fit(rows, START, START_ERROR)
     result: dict[Market | None, Share] = {None: overall}
-    for (market,), each in rows.group_by("market"):
+    for (market,), each in rows.sort("market").group_by("market", maintain_order=True):
         result[Market(market)] = _fit(each, overall.share, STAT_ERROR)
     return result
 

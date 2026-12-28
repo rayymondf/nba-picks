@@ -177,9 +177,14 @@ def expected_box(box: pl.DataFrame, schedule: pl.DataFrame, day: date, news: New
     roster = (
         past.sort("game_date")
         .unique("player_id", keep="last")
-        .filter(pl.col("game_date") >= day - timedelta(days=ROSTER_DAYS))
         .join(latest, on="team_id")
         .with_columns(plain=pl.col("player_name").map_elements(plain_name, return_dtype=pl.String))
+        # Without a starter who was out for long, his team's five would not be complete and the
+        # whole announcement would be ignored.
+        .filter(
+            (pl.col("game_date") >= day - timedelta(days=ROSTER_DAYS))
+            | pl.col("plain").is_in(list(news.starters))
+        )
         .filter(pl.col("plain").is_in(list(news.out)).not_())
         .filter(pl.lit(news.known) | (pl.col("game_date") == pl.col("last_game")))
         .filter(

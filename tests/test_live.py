@@ -190,10 +190,15 @@ NOON = datetime(2026, 12, 28, 17, tzinfo=UTC)  # in Toronto
 
 
 def test_prices_come_faster_as_a_game_gets_closer():
-    def gap(*hours):
-        return pace.between_prices(NOON, [NOON + timedelta(hours=each) for each in hours])
+    def gaps(left):
+        cases = [8], [4], [0.9], [-1, 0.9], [-1], []
+        return [
+            pace.between_prices(NOON, [NOON + timedelta(hours=each) for each in hours], left)
+            for hours in cases
+        ]
 
-    assert [gap(8), gap(4), gap(0.9), gap(-1, 0.9), gap(-1), gap()] == [5, 3, 2, 2, 10, 3]
+    assert gaps(left=500) == [5, 3, 2, 2, 10, 3]
+    assert gaps(left=4000) == [5, 2, 1, 1, 10, 3]
 
 
 def test_live_scores_give_way_when_requests_run_short():
@@ -202,6 +207,7 @@ def test_live_scores_give_way_when_requests_run_short():
     assert pace.between_scores(NOON, needed, close_finish=False) == 2
     assert pace.between_scores(NOON, needed, close_finish=True) == 1
     assert pace.between_scores(NOON, needed - 1, close_finish=True) == 5
+    assert pace.between_scores(NOON, 4000, close_finish=False) == 1
 
 
 def test_scores_and_prices_are_looked_at_every_minute(tmp_path):

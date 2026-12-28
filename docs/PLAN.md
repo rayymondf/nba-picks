@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 6:35 AM.
+Last updated: Monday, December 28, 2026, 7:05 AM.
 
 ## Where we are
 
@@ -16,10 +16,10 @@ Last updated: Monday, December 28, 2026, 6:35 AM.
 | --- | --- |
 | 1. Data | Works. Prices match FanDuel, DraftKings and theScore Bet in Ontario |
 | 2. Model | Model 9. Beats simple averages by 3% to 6%. Its player chances are within about 1 point of reality |
-| 3. Rating | Rules version 7: other sportsbooks' prices and our own chance choose together. Picks on points, rebounds and assists only |
+| 3. Rating | Rules version 8: other sportsbooks, betting exchanges and our own chance choose together. Picks on points, rebounds and assists only |
 | 4. Paper trading | Night 1 of 14 was with model 6. The count starts again with rules 7, because they make other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.21 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.22 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 The new way to pick beats the last price before tip-off by 2.7% ± 0.2 on past days. Its real profit there was
@@ -49,11 +49,11 @@ Most important first. Jobs move from here to `TODAY.md`.
 
 | Job | Why |
 | --- | --- |
-| Kalshi agrees or not: count it for each pick on live nights | Picks that Kalshi agreed with did better twice on past prices, by two margins. It takes three |
-| Polymarket: is it closer to the results than the sportsbooks? | The seller of our feed says so. Kalshi was not |
-| Speed after news | Knowing the real minutes helps more than anything else we tried. First count on 12 games is good: the slow sportsbook's old price was worth 5.2% ± 1.3 against the last price. Now tested on about 200 games |
+| The first 30 minutes after a key player is ruled out | Overs of his teammates and unders of the opponents did well in 69 cases. Too few. More games come in every night |
+| First-quarter player bets | Offered at DraftKings, Hard Rock and FanDuel. Test on past prices whether the way of picking works there, then add them |
+| Picks only in the last 6 hours? | Before that no way of picking made money on 185 games. Not proven, so early picks stay for now and Results counts them apart |
 | Rebounds go over less often than the last prices say | 2.3 points ± 1.0. If it holds on live nights, it is a mistake of the sportsbooks that we can use |
-| Threes, combined stats, steals and blocks | On December 27 these lost 11.8% ± 6.5. PropLine Hobby now has the past prices to test them |
+| Threes | +7.0% ± 4.5 on 1,279 past bets. Promising, not proven. Combined stats, steals and blocks showed nothing yet |
 | When to bet | On past prices, bets 9 hours or more ahead beat the last price by more. Profit does not show it. The app counts picks made before and after the fives are known apart |
 
 ## Being tested
@@ -62,7 +62,7 @@ Most important first. Jobs move from here to `TODAY.md`.
 | --- | --- | --- |
 | The new way to pick against the old way, on the same nights | Dec 28 | First look on December 31 |
 | Every pass rule, on live results | Dec 28 | Results counts the bets that each rule alone held back |
-| Polymarket and Kalshi as extra judges | Dec 28 | After a few nights of results |
+| Exchanges with most of the say, against a plain average | Dec 28 | Counted after every night. First look on December 31 |
 | Do the picks beat the closing price? | Dec 27 | First look on December 31. Proof needs about 300 players on 14 nights, which the app counts by itself |
 | How much of our disagreement with sportsbooks is right, for each stat | Dec 27 | Learned a little every night |
 | Threes: 9 of 28 won on the first night | Dec 27 | After 100 threes picks |
@@ -90,7 +90,7 @@ Ideas that were tested and left out are in `EXPERIMENTS.md`, so nobody tests the
 
 | Problem | What it means |
 | --- | --- |
-| Live scores can be 2 minutes old | Set for the old limit of 1,000 requests a day. Being changed. Live predictions are not picks |
+| Live scores can be 1 minute old | Live predictions are not picks |
 | bet365 is not in our feed | PropLine has it from $39 a month. Until then its prices are typed by hand |
 | The files on who guarded whom are for personal use only | `MATCHUPS=false` before anyone else uses the app |
 
@@ -111,6 +111,13 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 7:05 AM | Changed, 2.22 | Betting exchanges get most of the say in the last 6 hours before a game, for single stats. Found on 185 games, held on older and newer ones, and on threes, steals and blocks |
+| 7:05 AM | Repaired, 2.22 | A starter who comes back after more than three weeks was missing from the forecast, and then his whole team's confirmed five was ignored. It happened 19 times this season. Found by the checking thread, with two small faults on the screens |
+| 7:05 AM | Repaired, 2.22 | Bets on six players were skipped at sportsbooks that spell them differently, such as Alexandre Sarr |
+| 7:05 AM | Changed, 2.22 | Prices are looked at every 2 minutes in the last 6 hours and every minute in the last one, now that 5,000 requests a day are allowed |
+| 7:05 AM | Counted | Every kind of bet at every sportsbook. The app reads all full-game player bets. Missing: bets on quarters and halves, first basket, and player against player |
+| 7:00 AM | Test | Six ideas on every price change of 202 games. One won: the exchanges. Slow sportsbooks, first prices and forecasting the price did not |
+| 6:41 AM | New | A second thread checks the app for mistakes every 3 hours. Only the main thread changes the app |
 | 6:35 AM | Changed | TODAY.md is now a list of jobs without times. Claude starts the next job as soon as one is done, asked by Raymond |
 | 6:31 AM | Bought by Raymond | PropLine Hobby, $9 a month: 5,000 requests a day, every past price change for 30 days. The app runs on it |
 | 6:26 AM | New, 2.21 | Every price change is kept in a small file for each day. Until now the app threw them away after three days, and the test of slow sportsbooks needs them |

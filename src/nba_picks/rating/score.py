@@ -33,12 +33,12 @@ MAX_GAME_GAP = 0.20
 MAX_PAYBACK = 1.25
 MAX_LEGS = 3
 GRADES = ((70, "A"), (55, "B"), (35, "C"))
-# The only bets that were tested on past prices. The others are rated and followed, not picked.
+# The bets that did best on past prices. The others are rated and followed, not picked.
 PROVEN = {Market.POINTS, Market.REBOUNDS, Market.ASSISTS}
 # Game lines: past closing spreads beat the model, and its totals came out too high in the
 # final test, see docs/EXPERIMENTS.md.
 HELD_BACK = "our model has not shown it can beat sportsbooks on game lines"
-UNTESTED = "picks on this stat have not been tested on past prices yet"
+UNTESTED = "past prices do not show yet that bets on this stat pay"
 ONE_SIDED = "no other sportsbook has a fresh price close to it, so this price cannot be checked"
 TOO_SMALL = f"it returns less than +{MIN_RETURN:.0%} on average"
 # Words that tell which rule a problem comes from. A bet that only one of these rules holds back

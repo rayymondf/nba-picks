@@ -18,21 +18,25 @@ that had to wait can now be tested in hours.
 
 | # | Job | Finished when | State |
 | --- | --- | --- | --- |
-| 1 | Download the past price changes of all finished games of the last 30 days | Files saved, games counted | Running |
-| 2 | **Slow sportsbooks.** Does a book that has not followed the others yet pay more? Until now 12 games | Tested on about 200 games, the newest third kept apart | To do |
-| 3 | **Predict the price, not the player.** A model that learns where a line will go from all books together: who moves first, how far, how long ago | Compared with the way in use, on games it never saw | To do |
-| 4 | **Who leads, who follows.** Give each sportsbook its own weight instead of one plain average | Same test | To do |
-| 5 | **First prices of the day.** Are lines weakest right after a book opens them? | Same test, by hours since opening | To do |
-| 6 | **After injury news.** Which teammates' lines are too low or too high in the minutes after a player is ruled out? | Same test, with the feed's list of injury changes | To do |
-| 7 | **Other bets.** Threes, combined stats, steals and blocks with the same way of picking | A clear yes or no for each | To do |
-| 8 | **Together.** The winners of 2 to 7 in one way of picking, against the one in use | It wins by three margins, or nothing changes | To do |
-| 9 | Look for prices more often now that 5,000 requests a day are allowed | Installed, and enough requests left at midnight | To do |
-| 10 | Install what passed job 8 | Works on the PC. Not within 30 minutes before a game | To do |
-| 11 | Check that last night's prices were saved, and forecast December 27 again from the full stats | Every gap is explained or fixed | Needs the stats, about 7:30 AM |
-| 12 | Morning report | Sent | Needs job 11 |
-| 13 | **Parlays.** Does a sportsbook's own price for a same-game parlay leave room next to our chance? The Hobby plan shows those prices | Measured on tonight's games | To do |
-| 14 | Follow tonight's games: Pelicans at Raptors 7:30, Cavaliers at Celtics 8:00, Warriors at Suns 9:00, Timberwolves at Nuggets 10:30 | Prices, news and live scores arrive without errors | Needs the games |
-| 15 | Results of the night: new way against old way, and the winners of today's tests on games nobody had seen | Reported right after the last game, about 1 AM | Needs the results |
+| 1 | Download every past price change of the last 30 days | Files saved, games counted | Done: 202 games |
+| 2 | Slow sportsbooks | Tested on all games | Done: no real gain, dropped |
+| 3 | Predict the price, not the player | Compared with the way in use | Done: no better, dropped |
+| 4 | **Who leads, who follows** | Same test | Done: **the betting exchanges are closest to the truth** |
+| 5 | First prices of the day | Same test | Done: not weak, dropped |
+| 6 | After injury news | Same test | Done: promising for teammates' overs and opponents' unders, 69 cases are too few |
+| 7 | Threes, combined stats, steals and blocks | A clear yes or no for each | Done: threes promising, the rest not |
+| 8 | Look for prices more often | Installed | In version 2.22 |
+| 9 | Install the exchanges, the players spelled differently, and the three faults found by the checking thread | Works on the PC | In version 2.22 |
+| 10 | Check that last night's prices were saved, and forecast December 27 again from the full stats | Every gap is explained or fixed | Needs the stats, about 7:30 AM |
+| 11 | Test the exchanges on December 27, whose results are not in the test yet | Added to `EXPERIMENTS.md` | Needs the stats |
+| 12 | Morning report | Sent | Needs jobs 10 and 11 |
+| 13 | **Show every line, and clear texts.** A switch on Today for all prices, not only the best line of each player and stat. Then read every title, text and "?" as a new user would, and rewrite what could confuse | Installed and checked on phone and computer | To do |
+| 14 | **First-quarter player bets.** At DraftKings, Hard Rock and FanDuel | Tested on past prices, then added or dropped | To do |
+| 15 | **Threes as picks?** More games, and with our own forecast | It wins by the same rule as the others, or stays out | To do |
+| 16 | **Parlays.** Does a sportsbook's own price for a same-game parlay leave room next to our chance? | Measured on tonight's games | To do |
+| 17 | New ideas: search papers and open projects on exchanges against sportsbooks, and on weighing prices | At least three ideas tested | To do |
+| 18 | Follow tonight's games: Pelicans at Raptors 7:30, Cavaliers at Celtics 8:00, Warriors at Suns 9:00, Timberwolves at Nuggets 10:30 | Prices, news and live scores arrive without errors | Needs the games |
+| 19 | Results of the night: every way of picking on the same games | Reported right after the last game, about 1 AM | Needs the results |
 
 **What counts as a real difference:** at least three margins of error better than the way in use against the last price,
 on games kept apart. The profit is always shown too, also when it is bad.

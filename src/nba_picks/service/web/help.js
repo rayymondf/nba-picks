@@ -6,7 +6,7 @@ const TEXTS = {
   rules: ["Passes every rule", [
     "The injury report is fresh, and the player is not listed as questionable.",
     "The player has at least 15 games this season, and we expect at least 15 minutes tonight. It is not his first game back after 17 days or more.",
-    "It is a bet on points, rebounds or assists. Only those were tested on past prices. The others are rated and followed, but are not picks.",
+    "It is a bet on points, rebounds or assists. Only for those do past prices suggest that it pays. The others are rated and followed, but are not picks.",
     "The price is under 5 minutes old, and at least 2 other sportsbooks have a line close to this one.",
     "Its realistic return is at least 2%, at the chance the other sportsbooks and our own numbers give together.",
     "It wins at least 40% of the time.",
@@ -15,7 +15,7 @@ const TEXTS = {
   ], "Passing makes it a pick. It does not make it a sure win."],
   trial: ["Testing the rules", ["Each row is a rule. It counts the bets that passed every other rule and failed only this one.", "Compare its return with the return of our picks. One night says little: a rule is changed only after enough games show the same thing."]],
   checked: ["Prices checked", ["Every price this sportsbook has for these games: each player, stat, line, over and under. All of them go through the same rules each time prices are fetched. The list shows the best line for each player and stat."]],
-  chance: ["Chance of winning", ["How often this bet should win. We take the average of the other sportsbooks and prediction markets, without their cut, and move it 20% of the way to our own number.", "A line up to 2 away counts too: if they have 24.5 and this bet is 25.5, we work out what theirs means at 25.5.", "Our own number comes from basketball stats and injury news only. It never sees a price. On past prices the two together did better than either alone."]],
+  chance: ["Chance of winning", ["How often this bet should win. We take what the other sportsbooks and betting exchanges think, without their cut, and move it 20% of the way to our own number.", "A line up to 2 away counts too: if they have 24.5 and this bet is 25.5, we work out what theirs means at 25.5.", "Our own number comes from basketball stats and injury news only. It never sees a price. On past prices the two together did better than either alone."]],
   realistic: ["Realistic return", ["What you would win or lose on average for each dollar, at the chance that the other sportsbooks and our own numbers give together.", "+3% means about 3 cents of profit for each dollar bet, over many bets."]],
   factors: ["For and against", ["Each number is what that fact adds to or takes off the chance of winning, compared with an ordinary night. +3% means the chance is 53% instead of 50%, for example."]],
   prices: ["Price in your app", ["The odds your app shows next to the bet, such as 1.91 or -110. We fill in the latest price we have, so you can usually leave it.", "Type over it if your app shows something else. bet365 has no free price feed, so there you always type it."]],

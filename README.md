@@ -86,7 +86,7 @@ The small "?" beside a term explains it. Point at it, or tap it on a phone.
 
 | On the card | Meaning |
 | --- | --- |
-| Chance | How often the bet should win: the average of the other sportsbooks, moved 20% towards our own number |
+| Chance | How often the bet should win: what the other sportsbooks and betting exchanges think, moved 20% towards our own number |
 | Needs to win | How often it must win for the price to break even |
 | Realistic return | Average profit per dollar at that chance |
 | Score and grade | 0 to 100. A is 70 or more, B is 55, C is 35 |

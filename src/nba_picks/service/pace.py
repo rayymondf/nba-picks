@@ -1,4 +1,8 @@
-"""When to spend the 1,000 free requests a day: mostly just before games, and during them."""
+"""When to spend the day's requests: mostly in the last hours before games, and during them.
+
+The paid plan has 5,000 a day and the free one 1,000. Nothing here has to be told which one is
+in use: it follows from how many are left.
+"""
 
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
@@ -7,26 +11,33 @@ from zoneinfo import ZoneInfo
 EASTERN = ZoneInfo("America/New_York")
 AWAKE = 9  # the hour at which the day's requests begin
 PER_HOUR = 40  # what prices, injuries and lineups need on average
+PLENTY = 3  # with this many times what the day still needs, prices are looked at more often
 
 
-def between_prices(now: datetime, starts: Iterable[datetime]) -> int:
-    """Minutes between two looks at the prices and injuries."""
+def between_prices(now: datetime, starts: Iterable[datetime], left: int) -> int:
+    """Minutes between two looks at the prices and injuries.
+
+    Bets chosen in the last six hours did best on past prices, so that is when to look most.
+    """
     starts = list(starts)
     if not starts:
         return 3  # nothing known yet
+    plenty = left >= PLENTY * needed(now)
     coming = [start - now for start in starts if start > now]
     if not coming:
         return 10  # every game has started
     if min(coming) <= timedelta(hours=1):
-        return 2  # lineups and late injuries are confirmed now
-    return 3 if min(coming) <= timedelta(hours=5) else 5
+        return 1 if plenty else 2  # lineups and late injuries are confirmed now
+    if min(coming) <= timedelta(hours=6):
+        return 2 if plenty else 3
+    return 5
 
 
 def between_scores(now: datetime, left: int, close_finish: bool) -> int:
     """Minutes between two looks at the live scores, which give way if requests run short."""
     if left < needed(now):
         return 5
-    return 1 if close_finish else 2
+    return 1 if close_finish or left >= PLENTY * needed(now) else 2
 
 
 def needed(now: datetime) -> int:

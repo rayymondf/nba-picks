@@ -18,6 +18,7 @@ from nba_picks.rating.before import was_a_pick
 from nba_picks.rating.board import OPPOSITE, Board, compare, read_board
 from nba_picks.rating.judge import STAT_OF, Bet, Factor, Judgment, judge
 from nba_picks.rating.picks import (
+    _together,
     check_against_others,
     rate_board,
     rate_own,
@@ -427,6 +428,15 @@ def test_a_price_that_must_be_a_mistake_is_held_back(connection, forecast):
     assert mistake not in rate(Market.POINTS, ours, typed).broken  # it could be a boosted price
 
 
+def test_exchanges_have_most_of_the_say_just_before_a_game():
+    known = {"novig": 0.4, "kalshi": 0.2, "fanduel": -0.1, "betmgm": -0.3, "polymarket_us": 9.0}
+    assert _together(known, soon=True) == pytest.approx(0.8 * 0.3 + 0.2 * -0.2)
+    assert _together(known, soon=False) == pytest.approx(0.05)
+    assert _together({"novig": 0.4, "fanduel": 0.0}, soon=True) == pytest.approx(0.2)
+    assert _together({"novig": 0.4, "kalshi": 0.2}, soon=True) == pytest.approx(0.3)
+    assert _together({"polymarket_us": 0.7}, soon=True) == pytest.approx(0.7)
+
+
 def test_board_groups_books_and_removes_their_margin(connection, forecast):
     player, board = board_with(
         connection, forecast,
@@ -506,7 +516,8 @@ def test_own_bet_uses_the_typed_price_or_the_feed(connection, forecast):
     with pytest.raises(ValueError, match="no current price"):
         rate_own(forecast, board, bet, "bet365")
     with pytest.raises(ValueError, match="not expected to play"):
-        rate_own(forecast, Board({}, {}, set()), Bet(bet.game_id, bet.market, bet.side, 9.5, 999),
+        rate_own(forecast, Board({}, {}, set(), NOW),
+                 Bet(bet.game_id, bet.market, bet.side, 9.5, 999),
                  "bet365", price=2.0)  # fmt: skip
 
 

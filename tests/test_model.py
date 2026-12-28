@@ -321,6 +321,22 @@ def test_named_starters_replace_last_games(data):
     assert rows.filter(pl.col("starter")).group_by("team_id").len()["len"].to_list() == [5] * 6
 
 
+def test_a_named_starter_who_was_out_for_a_month_is_expected_again(data):
+    box, _, schedule = data
+    day = START + timedelta(days=2 * DAYS)
+    slate = schedule.tail(3).with_columns(pl.col("game_id") + 10**6, game_date=pl.lit(day))
+    long_ago = pl.col("game_date") < day - timedelta(days=tonight.ROSTER_DAYS + 1)
+    box = box.filter((pl.col("player_id") != 14) | long_ago)
+    five = frozenset(f"player 1{slot}" for slot in (4, 5, 6, 7, 8))
+    for named, expected in ((frozenset[str](), False), (five, True)):
+        news = tonight.News(known=True, starters=named, confirmed=named)
+        rows = tonight.expected_box(box, slate, day, news)
+        assert (14 in rows["player_id"].to_list()) == expected
+    assert sorted(rows.filter((pl.col("team_id") == 1) & "starter")["player_id"]) == [
+        14, 15, 16, 17, 18,
+    ]  # fmt: skip
+
+
 def test_reserves_who_were_not_in_uniform_lately_are_left_out(data):
     box, _, schedule = data
     day = START + timedelta(days=2 * DAYS)

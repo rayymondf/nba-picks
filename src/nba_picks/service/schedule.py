@@ -69,7 +69,9 @@ def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundSchedul
     # The next two look every minute whether it is time, see pace.py.
     def news_and_prices(connection: database.Connection) -> None:
         now = datetime.now(UTC)
-        if pace.due(now, pace.between_prices(now, [card.start for card in live.scores.cards])):
+        if pace.due(
+            now, pace.between_prices(now, [card.start for card in live.scores.cards], propline.left)
+        ):
             collect.collect_injuries(connection, propline)
             if now.astimezone(ZoneInfo(EASTERN)).hour >= 10:
                 prices(connection)

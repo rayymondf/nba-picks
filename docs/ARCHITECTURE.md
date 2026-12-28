@@ -50,8 +50,8 @@ Each part may only use the ones above it. A test fails if somebody breaks that.
 | Source | Gives | How often |
 | --- | --- | --- |
 | hoopR files on GitHub | Box scores, every shot, schedule | Published once a day, about 7:30 AM. From 6 AM we ask every 2 minutes whether they changed, and download them only then. Again at 3 PM for corrections |
-| PropLine | Prices, injuries, lineups | At night once an hour. Until midnight, prices from 10 AM and injuries from 9 AM: every 5 minutes while the next game is more than 5 hours away, then every 3, and every 2 in the last hour before a tip-off. Lineups every 20 |
-| PropLine, scores | Live scores and clock, players' numbers | One request for all games every 2 minutes while any is on, and every minute when the end is close. Players' numbers once after each quarter and at the end. A game's bets are settled as soon as it is final |
+| PropLine | Prices, injuries, lineups | At night once an hour. Until midnight, prices from 10 AM and injuries from 9 AM: every 5 minutes while the next game is more than 6 hours away, then every 2, and every minute in the last hour before a tip-off. Lineups every 20 |
+| PropLine, scores | Live scores and clock, players' numbers | One request for all games every minute while any is on. Players' numbers once after each quarter and at the end. A game's bets are settled as soon as it is final |
 | Kalshi, official market data | Past prices, for tests only | Not used by the app. Free, no key |
 | PropLine, player details | Deflections, passes, touches and more for each player and game | Once a day at 6:45 PM (23:45 UTC), with the requests that would expire 15 minutes later. Newest games first, one request per game. The app works without them |
 | Matchup files on GitHub | Who guarded whom in each past game | With the stats. The app works without them |
@@ -68,12 +68,12 @@ all games of the night are in, the model trains on them and rates the next day, 
 the morning the full files replace them and it trains once more. Only shot locations and plus-minus are
 missing at night. That costs nothing we could measure: 0.000% ± 0.002 on 42 past nights.
 
-### The 1,000 free requests a day
+### The 5,000 requests a day
 
-They start again at midnight UTC, 7 PM in Toronto in winter. A weekday is expected to use about 820
-and a busy Sunday about 910. `service/pace.py` decides how often to ask. If too few are left for
-prices and injuries, live scores slow down to every 5 minutes first, because prices matter for
-picks and scores do not.
+PropLine Hobby, bought by Raymond on December 28, 2026, for $9 a month. They start again at midnight UTC, 7 PM in Toronto in
+winter. `service/pace.py` decides how often to ask, from the number that is left. On the free plan, with 1,000 a day, it goes back
+to every 3 and 2 minutes by itself. If too few are left for prices and injuries, live scores slow down to every 5 minutes first,
+because prices matter for picks and scores do not. What the app does not need is used to test ideas on past prices.
 
 ## Live games
 

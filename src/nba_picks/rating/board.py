@@ -23,6 +23,9 @@ OPPOSITE = {
 # Read only to check other prices against. Nobody in Ontario can bet at them, and the feed has
 # no player bets for Pinnacle.
 REFERENCE = {"pinnacle", "novig", "prophetx", "polymarket_us", "kalshi"}
+# At these people bet against each other. In the last hours before a game, the results sided with
+# them, not with the sportsbooks, see docs/EXPERIMENTS.md. Polymarket showed no such thing.
+EXCHANGES = {"novig", "prophetx", "kalshi"}
 # An extra line that has not come back in this long is taken to be gone.
 EXTRAS_FOR = timedelta(minutes=10)
 
@@ -44,6 +47,7 @@ class Board:
     offers: dict[Bet, dict[str, Offer]]  # by bet, then by sportsbook
     origins: dict[tuple[Bet, str], Origin]
     unmatched: set[str]  # names in the feed that the forecast does not know
+    now: datetime
 
     @cached_property
     def lines(self) -> dict[tuple[int, Market, int | None], list[float]]:
@@ -53,6 +57,10 @@ class Board:
             if bet.player_id and bet.line is not None:
                 found[bet.game_id, bet.market, bet.player_id].add(bet.line)
         return {key: sorted(lines) for key, lines in found.items()}
+
+    @cached_property
+    def starts(self) -> dict[int, datetime]:
+        return {bet.game_id: origin.commence_time for (bet, _), origin in self.origins.items()}
 
 
 def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Board:
@@ -128,7 +136,7 @@ def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Boa
         if bet.player_id and bet.game_id in gaps:
             gap = gaps[bet.game_id]
             offers[bet] = {book: replace(offer, game_gap=gap) for book, offer in books.items()}
-    return Board(offers, origins, unmatched)
+    return Board(offers, origins, unmatched, now)
 
 
 def other_side(bet: Bet) -> Bet:
