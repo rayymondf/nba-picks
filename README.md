@@ -43,7 +43,7 @@ private networks only.
 
 ### Today
 
-1. Pick a sportsbook at the top. Good prices often don't last. In Settings you can let the app show a message when
+1. Pick a sportsbook at the top. Half of the good prices are gone after about 20 minutes. In Settings you can let the app show a message when
    there is a new pick, as long as its page is open on this computer.
 2. Read the cards from the top down, best first. Only bets that pass every rule are shown.
 3. Move the sliders for the least return or chance you accept, or filter by bet type.

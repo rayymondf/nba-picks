@@ -118,7 +118,7 @@ function tellMe() {
       openSettings();
     }),
     h("p", { class: "quiet" }, blocked ? "Your browser blocks messages from this page. Allow them in its site settings first."
-      : "Good prices often don't last. Keep this page open, also behind other windows. Only for the betting apps chosen above."));
+      : "On past prices, half of the good ones were gone after 20 minutes. Keep this page open, also behind other windows. Only for the betting apps chosen above."));
 }
 
 let told = 0; // the time of the latest pick you were told about

@@ -1327,6 +1327,19 @@ regular vanish at most sportsbooks at once. That happened 20 times in the last 6
 hour, bets of 2% or more on teammates' overs made -2.8% ± 10.3 (65) and on opponents' unders -2.5% ± 9.5 (101). Every teammate's over, blindly: -14.7% ± 8.5 (245).
 So there is no rule here, and the +20.5% was probably luck.
 
+**How long does a good price last?** 191 games, middle lines in the last 6 hours that promised 4% or more, 9,738 times at eight sportsbooks. This says nothing about
+profit, only about time:
+
+| After | Same price or better still there | Still promises 4% |
+| --- | --- | --- |
+| 5 minutes | 71% | 50% |
+| 15 minutes | 55% | 34% |
+| 30 minutes | 47% | 29% |
+| 1 hour | 40% | 22% |
+
+Half of the prices were gone after 20 minutes: 10 at FanDuel, theScore Bet and TonyBet, 15 at DraftKings, 25 to 40 at the others. So the app shows since version 2.29 when it found a
+pick, and can show a message about a new one.
+
 **Can the exchanges be read better?** Three ideas from papers, all on the last 6 hours, bets of 2% or more:
 
 - *A small gap between the buying and the selling price means more money and more knowledge.* True for the forecast: an exchange

@@ -111,6 +111,7 @@ Newest first.
 | Time | Kind | What |
 | --- | --- | --- |
 | 8:42 AM | Test | News again, timed by the prices themselves: 20 cases, no profit. Dropped. And how to choose between rules 9 and 10 is now fixed before tonight's games |
+| 9:03 AM | Test | How long good prices last: half are gone after 20 minutes. Now said in the app. Also looked at Curry, whom the feed leaves out of tonight's five: the app holds those bets, as it should |
 | 8:56 AM | Build | Version 2.29: every pick shows when it was found, and the app can show a message when there is a new one (off until it is turned on in Settings) |
 | 8:55 AM | Research | Went through all ideas for our own forecast. None with evidence behind it is left untested. What helps now is new games, and being quick |
 | 8:50 AM | **Check** | The last price as a judge of bets: right on average (0.99 ± 0.11), but an independent check found it cannot choose between rules 9 and 10. Results alone decide on December 31, as fixed before. A small model on top gained too little and was dropped |
