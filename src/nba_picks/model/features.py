@@ -336,11 +336,12 @@ def _player_history(rows: pl.DataFrame) -> dict[str, Floats]:
     bench_games = table[:, 0] - table[:, at["starts"]]
     out["x_starter"] = started
     out["x_play_rate"] = shrink(table[:, 0], table[:, at["available"]], 0.7, 1)
-    out["x_minutes_in_role"] = np.where(
-        started == 1,
-        shrink(table[:, at["start_minutes"]], table[:, at["starts"]], np.maximum(average, 26), 1.5),
-        shrink(bench_minutes, bench_games, np.minimum(average, 22), 1.5),
+    first = shrink(
+        table[:, at["start_minutes"]], table[:, at["starts"]], np.maximum(average, 26), 1.5
     )
+    bench = shrink(bench_minutes, bench_games, np.minimum(average, 22), 1.5)
+    out["x_minutes_in_role"] = np.where(started == 1, first, bench)
+    out["minutes_in_other_role"] = np.where(started == 1, bench, first)
     for stat in STATS:
         out[f"x_{stat}_rate"] = rate(stat, RATE_HALF_LIFE[stat], 150)
         out[f"x_{stat}_rate_recent"] = rate(stat, MINUTES_HALF_LIFE, 100)

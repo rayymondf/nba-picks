@@ -413,3 +413,5 @@ dialog header { position: sticky; top: 0; z-index: 3; display: flex; align-items
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.start { display: flex; align-items: flex-start; gap: .5rem; }
+.start .icon { flex: none; width: 1.25rem; height: 1.25rem; }

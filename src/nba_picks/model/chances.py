@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.special import betainc
+from scipy.special import betainc, ndtr
 
 from nba_picks.model.history import Floats
 
@@ -37,6 +37,10 @@ class Spread:
 
     linear: float
     square: float
+    # Points come from many baskets, so they are spread more evenly around the expected value
+    # than rare events are. This share of the chance follows a bell curve. See
+    # docs/EXPERIMENTS.md, "Why the app liked unders".
+    bell: float = 0.0
 
     def variance(self, mean: Floats) -> Floats:
         # A count cannot be less spread out than this without a different distribution.
@@ -45,7 +49,11 @@ class Spread:
 
 
 def fit_spread(
-    actual: Floats, mean: Floats, weights: Floats, playing_time: Floats | None = None
+    actual: Floats,
+    mean: Floats,
+    weights: Floats,
+    playing_time: Floats | None = None,
+    bell: float = 0.0,
 ) -> Spread:
     """Least squares on squared misses, scaled so that big scorers do not dominate.
 
@@ -57,7 +65,7 @@ def fit_spread(
     left = (design * scale[:, None]).T @ design
     right = (design * scale[:, None]).T @ ((actual - mean) ** 2 - means.var(axis=1))
     linear, square = np.linalg.solve(left, right)
-    return Spread(float(linear), float(square))
+    return Spread(float(linear), float(square), bell)
 
 
 def chance_over(
@@ -78,10 +86,13 @@ def _chances(line: Floats, mean: Floats, spread: Spread, playing_time: Floats | 
     means = mean[:, None] * (np.ones((1, 1)) if playing_time is None else playing_time)
     means = np.maximum(means, 0.01)
     # The upper tail of a negative binomial distribution.
-    size = means**2 / (spread.variance(means) - means)
-    result: Floats = np.where(
-        needed <= 0, 1.0, betainc(np.maximum(needed, 1), size, means / (size + means))
-    )
+    variance = spread.variance(means)
+    size = means**2 / (variance - means)
+    tail = betainc(np.maximum(needed, 1), size, means / (size + means))
+    if spread.bell:
+        bell = ndtr((means - needed + 0.5) / np.sqrt(variance))
+        tail = (1 - spread.bell) * tail + spread.bell * bell
+    result: Floats = np.where(needed <= 0, 1.0, tail)
     return result
 
 

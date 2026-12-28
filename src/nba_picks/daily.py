@@ -51,6 +51,7 @@ def read_news(settings: Settings, day: date) -> News:
         uncertain=frozenset(map(plain_name, latest.uncertain)),
         doubted=frozenset(map(plain_name, latest.doubted)),
         starters=frozenset(map(plain_name, latest.starters)),
+        confirmed=frozenset(map(plain_name, latest.confirmed)),
     )
 
 

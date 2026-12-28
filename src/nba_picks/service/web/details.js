@@ -2,11 +2,15 @@
 import { meter, ring } from "./charts.js";
 import { explorer, loadPlayer } from "./explorer.js";
 import { help } from "./help.js";
-import { STATS, button, capital, fill, h, money, notice, odds, percent, saveSettings, settings, signed, slider } from "./ui.js";
+import { STATS, button, capital, fill, h, icon, money, notice, odds, percent, saveSettings, settings, signed, slider } from "./ui.js";
 
 const FULL = { "Reward": 35, "Risk": 25, "Basketball factors": 15, "Confidence": 15, "Payout against other books": 10 };
 
-export function rules(rating) {
+export const likely = (start) => (start > 0.97 ? "We are almost sure that he starts"
+  : start < 0.03 ? "We are almost sure that he comes off the bench"
+    : `We give him a ${percent(start)} chance to start`);
+
+function rules(rating) {
   if (rating.recommended) return notice("good", "check", "Passes every rule", help("rules"));
   return notice("plain", "warning", h("strong", {}, "Not recommended"), help("rules"),
     h("ul", {}, rating.broken.map((rule) => h("li", {}, capital(rule)))));
@@ -94,6 +98,7 @@ export function pickDetails(pick, game, add) {
     h("p", { class: "quiet" }, `By our chance alone this bet returns ${signed(rating.value)}%. ${rating.realistic > rating.value
       ? "The other sportsbooks give it an even better chance than we do, so the realistic return is higher."
       : "Against real prices only about 40% of our edge has held up, so the realistic return is what we go by."}`),
+    pick.start !== null && pick.start !== undefined && h("p", { class: "quiet start" }, icon("info"), h("span", {}, `His team has not named its starting five yet. ${likely(pick.start)}, and that is in our numbers.`)),
     h("h3", {}, "Why", help("factors")),
     reasons(pick.factors),
     STATS[pick.market] && [h("h3", {}, STATS[pick.market].yesNo ? "Recent games" : "Try other lines"), chart],

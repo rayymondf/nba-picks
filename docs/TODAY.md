@@ -3,18 +3,19 @@
 Day 1 of 3. What gets done until 11:59 PM, Toronto time. This page is written again every morning. The
 three-day plan and the log of everything done are in `PLAN.md`.
 
-**The one goal for today:** lose less in the hours when nobody knows yet who starts. That is the best return for the
-time it takes. The reasons are in `PLAN.md`.
+**The one goal for today:** lose less in the hours when nobody knows yet who starts. That part is built. Next comes our
+weakest stat, assists. The reasons are in `PLAN.md`.
 
 ## What runs side by side
 
 | Track | Job | Finished when | State |
 | --- | --- | --- | --- |
-| **A. Starting five** | Estimate each player's chance to start, and weigh both outcomes until the team confirms | Built, tested and installed before 6 PM | Test passed, building |
-| **B. Assists** | Who passes when the usual passer is out, and how his teammates shoot | It wins on past seasons by 3 margins of error, or is dropped | Next |
+| **A. Starting five** | Estimate each player's chance to start, and weigh both outcomes until the team confirms | Built, tested and installed before 6 PM | Done, version 2.14 |
+| **G. Lean to unders** | Find out why nearly all picks were unders, and cure it | It wins on past seasons by 3 margins of error | Done, version 2.14 |
+| **B. Assists** | Who passes when the usual passer is out, and how his teammates shoot | It wins on past seasons by 3 margins of error, or is dropped | Now |
 | **C. Early or late picks** | Count picks made with a wrong, a right and a confirmed five | It is in the nightly report | First night counted, not enough yet |
 | **D. The live app** | After 7:30 AM, forecast December 27 again from the full stats and compare with what the app said that evening | Every gap is explained or fixed | Waits for the stats |
-| **F. Fresh right away** | After the last game: take in the stats, train, and rate the next day | First seen working after tonight's games | Built, version 2.13 |
+| **F. Fresh right away** | After the last game: take in the stats, train, and rate the next day | First seen working after tonight's games | Built, version 2.13. Training on the night's stats worked at 2:09 AM |
 | **E. The screens** | Today shows only bets that pass every rule | Tested on phone, tablet and computer, and installed | Done, version 2.12 |
 
 Tracks run at the same time. Within a track, one job at a time.
@@ -31,6 +32,9 @@ Tracks run at the same time. Within a track, one job at a time.
 
 ## Done today
 
+- Why the app liked unders: found and cured for points and sums with points.
+- Starting-five estimate built. Bets show the chance to start.
+- Research: how sportsbooks make their lines. Not public, but much like ours, with faster news.
 - Repairing minutes afterwards: four ways tested, no real gain, dropped.
 - What a wrong starting five costs: measured on 49 past days.
 - Research: papers, seven projects, and 6,750 past lines compared with ours.

@@ -125,8 +125,10 @@ CREATE TABLE IF NOT EXISTS picks (
     closing_price real,
     closing_chance real               -- without the book's margin, at the closing line
 );
-CREATE UNIQUE INDEX IF NOT EXISTS picks_once
-    ON picks (day, book, game_id, market, coalesce(player_id, 0));
+-- After an update the new version makes its own picks, so versions are never mixed.
+DROP INDEX IF EXISTS picks_once;
+CREATE UNIQUE INDEX IF NOT EXISTS picks_once_per_version
+    ON picks (version, day, book, game_id, market, coalesce(player_id, 0));
 
 -- Our forecast of every player line on the board, recommended or not, to compare with the
 -- result the next morning. The row is refreshed until tip-off, so it ends as the last word.

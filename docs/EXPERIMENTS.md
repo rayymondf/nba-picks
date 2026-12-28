@@ -736,6 +736,75 @@ with only the injuries known.
 - That night, picks made while the expected five was wrong won 52.8% of 653, against 57.4% of 896 when it was right.
   Counted by game, the difference is 5 points ± 7. That is no proof yet, so it is counted again every night.
 
+**Built in version 2.14.** Two choices came with it:
+
+- Weighing the expected numbers is as good as weighing the chances (+0.002% ± 0.008), and simpler. The gain sits with
+  the players whose start is in doubt: +0.76% ± 0.31.
+- Our estimate and the feed's expected five each have half the say. This rests on **one night, 23 teams**, so it is a
+  first setting and not a proven one:
+
+| Before the confirmed five | Feed's miss | Our miss | Both, half each |
+| --- | --- | --- | --- |
+| 1 hour | 0.652 | 0.662 | 0.589 |
+| 3 hours | 0.652 | 0.689 | 0.596 |
+| 6 hours | 1.217 | 0.858 | 0.902 |
+| 9 hours | 1.304 | 0.943 | 0.994 |
+
+## Why the app liked unders (2026-12-28)
+
+On December 28, 75 of the first 83 different picks were unders. That is suspicious, so we looked for the reason.
+
+**The reason.** The app turned expected points into chances with a shape that leans to low numbers. Around our own
+forecast, players went over their points 1.7 points of chance ± 0.4 more often than we said, and points + rebounds +
+assists 1.1 ± 0.4. Rebounds and assists were fine. The expected points themselves were not too low.
+
+**The cure.** Mix in an even bell shape. Tested on five stretches since January 2025, without any prices:
+
+| Share of the bell, points | Fewer mistakes |
+| --- | --- |
+| 20% | +0.052% ± 0.011 |
+| 40% | +0.074% ± 0.021, better on all five stretches |
+| Chosen on the other four stretches each time | +0.070% ± 0.024 |
+
+Sums with points gain 0.025% to 0.043%. Rebounds, assists and threes gain nothing and stay as they were. The chance to
+go over is now within 0.3 points of reality at every line.
+
+**Check against past prices**, which had no part in the choice, points only:
+
+| | Before | After | Really |
+| --- | --- | --- | --- |
+| Average chance to go over | 47.4% | 48.8% | 49.4% |
+| Sportsbooks ahead of us at the last price | 0.0016 | 0.0008 ± 0.0027 | |
+| Unders we liked by 5 points or more | 795 | 579 | |
+| Overs we liked by 5 points or more | 244 | 359 | |
+
+**Built in version 2.14.** What it does not cure: unders on players expected to play under 15 minutes won about 2 points
+of chance less often than we said. Those bets already fail the rule on few minutes.
+
+**How well did the score and the chance do on December 27?** 862 different bets, one night only:
+
+| | Said | Won |
+| --- | --- | --- |
+| Overs | 58.9% | 54.6% |
+| Unders | 59.8% | 58.1% |
+| Score 80 and up, 158 bets | | 69.0% |
+| Score 65 to 80, 409 bets | | 51.3% |
+| Score 50 to 65 | | 56.1% |
+
+The highest scores did best, but the middle group did worse than the lower one. One night cannot settle that.
+
+## How sportsbooks do it (2026-12-28)
+
+Their models are not public. What suppliers and interviews say:
+
+- [Huddle](https://huddle.tech/wp-content/uploads/2024/03/NBA-Player-Proposition-Micro-Markets-From-Creation-to-Resulting.pdf),
+  a supplier, forecasts every player and plays each game more than 100,000 times. Traders follow injuries and rotations.
+- FanDuel sets its own player lines. DraftKings, Caesars and BetMGM are said to share a source.
+- Player bets lean more on models and less on traders than game lines, and the trade itself calls them more fragile.
+
+**What we take from it.** Their method is much like ours. Their lead is faster news about who plays and how long, which
+fits what we measured in "Where the sportsbooks beat us".
+
 ## Updating right after the last game (2026-12-28)
 
 3,634 player games on 42 past days, each forecast three times. Only shot locations and plus-minus of the last night

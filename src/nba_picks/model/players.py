@@ -36,6 +36,7 @@ MIN_GAMES = 5
 SIMPLE_RIDGE = 300.0
 # Players who were questionable that day but played got this many minutes less than forecast.
 DOUBTED_MINUTES = 0.5
+POINTS_BELL = 0.4  # see `Spread.bell`, chosen on five past stretches of games
 PARTS = 5  # past games are split in this many parts to forecast each from the others
 
 
@@ -276,8 +277,9 @@ def train(
     for name, (actual, expected) in results.items():
         blend = blends[COMBOS.get(name, (name,))[0]]
         spreads[name] = fit_spread(
-            actual[regular], expected[regular], ages[blend][regular], outcomes
-        )
+            actual[regular], expected[regular], ages[blend][regular], outcomes,
+            bell=POINTS_BELL if "pts" in COMBOS.get(name, (name,)) else 0.0,
+        )  # fmt: skip
     return PlayerModel(
         features=features,
         minutes=minutes,

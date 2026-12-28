@@ -14,7 +14,7 @@ import polars as pl
 
 from nba_picks import TRAINED_BY
 from nba_picks.files import replacing
-from nba_picks.model import factors, players
+from nba_picks.model import factors, players, starters
 from nba_picks.model import games as game_model
 from nba_picks.model import recipe as recipes
 from nba_picks.model.deflections import recent_deflections
@@ -37,9 +37,13 @@ class News:
     uncertain: frozenset[str] = frozenset()
     # Uncertain at any time since the evening before the game, even if cleared by now.
     doubted: frozenset[str] = frozenset()
-    starters: frozenset[str] = frozenset()
+    starters: frozenset[str] = frozenset()  # announced, or only expected by the feed
+    confirmed: frozenset[str] = frozenset()  # starters named by their own team
 
 
+# Until a team names its five, the feed's guess and ours count the same. On December 27, 2026
+# the average was closer to the real five than either, in the last hours before the games.
+FEED_SHARE = 0.5
 # Extra models, each trained on a random half of the games. How much they disagree with
 # the full model shows how far it can be trusted.
 HALVES = 8
@@ -82,7 +86,8 @@ class Forecast:
     @cached_property
     def people(self) -> dict[tuple[int, int], tuple[int, dict[str, Any]]]:
         """Each player's row number and facts, by game and player."""
-        facts = ["game_id", "player_id", "player_name", "plain", "is_home", "x_games", "x_days_off"]
+        facts = ["game_id", "player_id", "player_name", "plain", "is_home", "x_games", "x_days_off",
+                 "start", "five_known"]  # fmt: skip
         rows = self.players.select(*facts, *[f"expected_{name}" for name in self.expected])
         return {
             (row["game_id"], row["player_id"]): (number, row)
@@ -182,6 +187,55 @@ def expected_box(box: pl.DataFrame, schedule: pl.DataFrame, day: date, news: New
     )
 
 
+def start_chances(box: pl.DataFrame, coming: pl.DataFrame, news: News) -> pl.DataFrame:
+    """Everyone's chance to start: 1 or 0 once his team has named its five."""
+    side = pl.struct("game_id", "team_id")
+    rows = (
+        coming.select("game_id", "team_id", "player_id", "player_name")
+        .with_columns(plain=pl.col("player_name").map_elements(plain_name, return_dtype=pl.String))
+        .with_columns(
+            named=pl.col("plain").is_in(list(news.confirmed)).cast(pl.Float64),
+            listed=pl.col("plain").is_in(list(news.starters)).cast(pl.Float64),
+        )
+        .with_columns(
+            five_known=pl.col("named").sum().over(side) == 5,
+            five_listed=pl.col("listed").sum().over(side).is_between(4, 6),
+        )
+    )
+    if rows["five_known"].all():
+        return rows.select("game_id", "player_id", "five_known", start="named")
+    ours = starters.chances(box, coming, threads=CORES)
+    mixed = FEED_SHARE * pl.col("listed") + (1 - FEED_SHARE) * pl.col("start")
+    return (
+        rows.join(ours, on=["game_id", "player_id"], how="left", maintain_order="left")
+        .with_columns(pl.col("start").fill_null(0.0))
+        .select(
+            "game_id",
+            "player_id",
+            "five_known",
+            start=pl.when("five_known")
+            .then("named")
+            .when("five_listed")
+            .then(mixed)
+            .otherwise("start"),
+        )
+    )
+
+
+def predict(model: players.PlayerModel, rows: pl.DataFrame) -> dict[str, Floats]:
+    """What to expect from everyone, weighing his numbers as a starter and from the bench."""
+    likely = model.predict(rows)
+    share = rows["as_listed"].to_numpy()
+    if (share == 1).all():
+        return likely
+    other = model.predict(
+        rows.with_columns(
+            x_starter=1 - pl.col("x_starter"), x_minutes_in_role=pl.col("minutes_in_other_role")
+        )
+    )
+    return {name: share * likely[name] + (1 - share) * other[name] for name in likely}
+
+
 def forecast(
     data_dir: Path, seasons: list[int], day: date, news: News, days_behind: int = 0
 ) -> Forecast:
@@ -194,6 +248,13 @@ def forecast(
     coming = expected_box(box, schedule, day, news)
     if coming.is_empty():
         raise ValueError(f"no NBA games on {day}")
+    chances = start_chances(box, coming, news)
+    five = pl.col("start").rank("ordinal", descending=True).over("game_id", "team_id") <= 5
+    coming = (
+        coming.join(chances, on=["game_id", "player_id"], how="left", maintain_order="left")
+        .with_columns(starter=five)
+        .drop("start", "five_known")
+    )
     features = build(pl.concat([box, coming]), shots, schedule, matchups.load(data_dir, seasons))
     past = Features(
         features.players.filter(pl.col("game_date") < day),
@@ -214,8 +275,11 @@ def forecast(
             maintain_order="left",
         )
         .with_columns(pl.col("shown_minutes", "shown_steals").fill_null(0.0))
+        .join(chances, on=["game_id", "player_id"], how="left", maintain_order="left")
+        # The chance that he has the role, starter or bench, that `rows` gives him.
+        .with_columns(as_listed=(1 - pl.col("x_starter") - pl.col("start")).abs())
     )
-    expected = models.players.predict(rows)
+    expected = predict(models.players, rows)
     return Forecast(
         day=day,
         models=models,
@@ -227,9 +291,9 @@ def forecast(
         news=news,
         days_behind=days_behind,
         expected=expected,
-        half_expected=[half.players.predict(rows) for half in models.halves],
+        half_expected=[predict(half.players, rows) for half in models.halves],
         without={
-            name: models.players.predict(changed)
+            name: predict(models.players, changed)
             for name, changed in factors.swaps(rows, models.players.typical).items()
         },
     )

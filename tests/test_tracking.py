@@ -195,6 +195,19 @@ def test_grading_waits_for_the_box_score(connection, forecast, monkeypatch):
     assert every_pick(connection, "1999-01-01") == listed  # no such night
 
 
+def test_a_night_lists_the_picks_of_the_version_last_in_use(connection, forecast, monkeypatch):
+    monkeypatch.setattr("nba_picks.rating.score.MAX_MARKET_GAP", 1.0)
+    monkeypatch.setattr("nba_picks.rating.score.FACTOR", 0.0)
+    offer_star(connection, forecast)
+    monkeypatch.setattr("nba_picks.tracking.log.VERSION", "older")
+    log_day(connection, forecast)
+    monkeypatch.setattr("nba_picks.tracking.log.VERSION", "newer")
+    log_day(connection, forecast)
+    connection.execute("UPDATE picks SET label = version")
+    connection.execute("UPDATE picks SET made_at = '2020' WHERE version = 'older'")
+    assert [pick["label"] for pick in every_pick(connection)["picks"]] == ["newer"]
+
+
 def night(star, points=30, status="final", missing=()):
     """What the price feed says about the star's game, which his team won 100 to 90."""
     line = {"minutes": 35, "points": points, "rebounds": 5, "assists": 5, "threes": 2,

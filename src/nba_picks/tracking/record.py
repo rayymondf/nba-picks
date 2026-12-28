@@ -151,7 +151,8 @@ def _mean(rows: pl.DataFrame, column: str) -> tuple[float | None, float | None]:
 def every_pick(connection: Connection, day: str | None = None) -> dict[str, object]:
     """Every recommended bet of one night with its result. Without `day`, the latest night.
 
-    All versions of the model are shown: this is a list to look through, not a test.
+    All versions of the model are shown: this is a list to look through, not a test. When the app
+    was updated during the day, each game shows the picks of the version that was last in use.
     """
     rows = connection.execute(
         "SELECT day, max(result IS NOT NULL) FROM picks WHERE recommended GROUP BY day ORDER BY day"
@@ -160,12 +161,14 @@ def every_pick(connection: Connection, day: str | None = None) -> dict[str, obje
     finished = [each for each, settled in rows if settled]
     day = day if day in days else (finished or days or [None])[-1]
     cursor = connection.execute(
-        "SELECT day, game_id, market, player_id, made_at, book, label, side, line, price, chance, "
-        "score, grade, result, actual FROM picks WHERE recommended AND day = ? ORDER BY id",
+        "SELECT version, day, game_id, market, player_id, made_at, book, label, side, line, price, "
+        "chance, score, grade, result, actual FROM picks WHERE recommended AND day = ? ORDER BY id",
         [day],
     )
     names = [column[0] for column in cursor.description]
     picks = pl.DataFrame(cursor.fetchall(), schema=names, orient="row", infer_schema_length=None)
+    last = pl.col("version").sort_by("made_at", maintain_order=True).last().over("game_id")
+    picks = picks.filter(pl.col("version") == last).drop("version")
     shown = distinct(picks).sort("score", "chance", descending=True).drop("day")
     return {"day": day, "days": days, "picks": shown.to_dicts()}
 

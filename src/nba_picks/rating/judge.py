@@ -1,7 +1,7 @@
 """Step 1: how likely is this bet to win? Nothing in this file knows any sportsbook price."""
 
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from math import floor
 
 import numpy as np
@@ -76,6 +76,7 @@ class Judgment:
     expected: float  # the model's forecast of the number the bet is about
     factors: list[Factor]
     problems: list[str] = field(default_factory=list)  # reasons not to rely on it
+    start: float | None = None  # chance to be in the starting five, until his team names it
 
 
 def judge(forecast: Forecast, bet: Bet) -> Judgment:
@@ -190,9 +191,10 @@ def _judge_player(forecast: Forecast, bet: Bet) -> Judgment:
         problems.append(
             f"only {row['expected_minutes']:.0f} minutes expected, and that can change quickly"
         )
-    return _finish(
+    judgment = _finish(
         forecast, bet, over, tie, list(forecast.without), float(row[f"expected_{stat}"]), problems
     )
+    return judgment if row["five_known"] else replace(judgment, start=row["start"])
 
 
 GAME_FACTORS = {

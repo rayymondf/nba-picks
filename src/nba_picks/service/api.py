@@ -146,6 +146,7 @@ def show(pick: Pick, now: datetime, made_at: datetime) -> dict[str, Any]:
         "cautious": judgment.cautious,
         "push": judgment.push,
         "expected": judgment.expected,
+        "start": judgment.start,
         "factors": [asdict(factor) for factor in judgment.factors],
         "rating": _rating(pick.rating),
     }

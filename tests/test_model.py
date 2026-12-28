@@ -4,7 +4,7 @@ import numpy as np
 import polars as pl
 import pytest
 
-from nba_picks.model import games, players, tonight
+from nba_picks.model import games, players, starters, tonight
 from nba_picks.model import recipe as recipes
 from nba_picks.model.chances import (
     Spread,
@@ -198,6 +198,13 @@ def test_a_push_is_not_a_win():
     assert whole == chance_over(np.array([20.5]), np.array([20.0]), spread)
 
 
+def test_a_bell_share_moves_the_middle_and_keeps_the_average():
+    line, mean = np.arange(0.5, 90), np.full(90, 18.0)
+    skewed, mixed = (chance_over(line, mean, Spread(1.5, 0.1, bell)) for bell in (0.0, 0.4))
+    assert mixed.sum() == pytest.approx(skewed.sum(), rel=0.01)  # the sum is the average
+    assert mixed[18] > skewed[18] + 0.01
+
+
 def test_spread_and_playing_time_are_recovered():
     random = np.random.default_rng(4)
     expected = random.uniform(15, 36, 60_000)
@@ -281,6 +288,41 @@ def test_named_starters_replace_last_games(data):
     team = rows.filter((pl.col("team_id") == 1) & pl.col("starter"))
     assert sorted(team["player_id"]) == [14, 15, 16, 17, 18]
     assert rows.filter(pl.col("starter")).group_by("team_id").len()["len"].to_list() == [5] * 6
+
+
+def test_chances_to_start_follow_earlier_fives(data):
+    box, _, schedule = data
+    day = START + timedelta(days=2 * DAYS)
+    slate = schedule.tail(3).with_columns(pl.col("game_id") + 10**6, game_date=pl.lit(day))
+    # Player 11 always starts, but tonight he is out.
+    news = tonight.News(known=True, out=frozenset({"player 11"}))
+    coming = tonight.expected_box(box, slate, day, news)
+    ours = dict(starters.chances(box, coming).select("player_id", "start").iter_rows())
+    assert len(ours) == coming.height == 47
+    assert min(ours[player] for player in (12, 13, 14, 15)) > 0.9
+    assert max(ours[player] for player in (26, 27, 28)) < 0.1
+
+    # A five named by the team is certain. One that is only expected counts for half.
+    five = frozenset(f"player 1{slot}" for slot in (4, 5, 6, 7, 8))
+    for known in (True, False):
+        told = tonight.News(True, news.out, starters=five, confirmed=five if known else frozenset())
+        found = tonight.start_chances(box, coming, told)
+        chances = {row[0]: row[1:] for row in found.drop("game_id").iter_rows()}
+        assert chances[16] == (known, 1.0 if known else pytest.approx(0.5 + ours[16] / 2))
+        assert chances[12] == (known, 0.0 if known else pytest.approx(ours[12] / 2))
+        assert chances[22] == (False, pytest.approx(ours[22]))
+
+
+def test_a_likely_starter_is_weighed_between_both_roles(built):
+    before = built.players.filter(pl.col("game_date") < pl.col("game_date").max())
+    model = players.train(before, Recipe(main=Blend((Trees(rounds=60),), 0.3)))
+    rows = built.players.filter(pl.col("game_date") == pl.col("game_date").max())
+    sure = tonight.predict(model, rows.with_columns(as_listed=pl.lit(1.0)))
+    never = tonight.predict(model, rows.with_columns(as_listed=pl.lit(0.0)))
+    half = tonight.predict(model, rows.with_columns(as_listed=pl.lit(0.5)))
+    np.testing.assert_allclose(sure["pts"], model.predict(rows)["pts"])
+    np.testing.assert_allclose(half["minutes"], (sure["minutes"] + never["minutes"]) / 2)
+    assert (sure["minutes"] != never["minutes"]).any()
 
 
 @pytest.mark.parametrize(

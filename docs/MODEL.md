@@ -1,6 +1,6 @@
 # The model and the rating rules
 
-Model 6 and rules 4, written 2026-12-27. Test results are in `EXPERIMENTS.md`.
+Model 7 and rules 4, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
 
 ## In short
 
@@ -18,7 +18,9 @@ what a bet pays.
 4. **Expected stats.** The player's usual rate over the minutes expected tonight, then corrected
    by the model for tonight's circumstances.
 5. **Spread of results.** How far such players land from their average, including foul trouble
-   and blowouts. This turns "24.1 points expected" into "58% to go over 21.5".
+   and blowouts. This turns "24.1 points expected" into "58% to go over 21.5". Two shapes are mixed: one that
+   leans to low numbers, as counts of rare things do, and an even bell. Points, and sums with points in them, take
+   40% of the bell. The other stats take none.
 6. **Combined stats.** Points + rebounds and the like add up the expected values and have
    their own spread, because the parts rise and fall together.
 7. **Cautious chance.** Eight smaller models each learn from a random half of the games. The
@@ -38,6 +40,16 @@ what a bet pays.
 | Rest and workload | Days off, minutes in 4, 7 and 14 days, travel, time zones, altitude |
 | Game balance | How strong each team is and how likely a blowout is |
 | Home, tip time and stage of season | Home court, national TV, playoffs |
+
+## Who starts
+
+Teams name their starting five about half an hour before the game. Until then the app works with chances.
+
+- **Our estimate.** A small model gives each player's chance to start, from his recent starts and minutes, his
+  position, and who is missing.
+- **The price feed's expected five** has the same say as our estimate, when it lists one.
+- **Both outcomes count.** The forecast is made twice, as a starter and from the bench, and weighed by that chance.
+- **Once the five is confirmed**, only the real role counts. Until then the bet shows the chance to start.
 
 ## Architecture
 
