@@ -676,6 +676,31 @@ What the winners changed: a fourth set of trees and more detailed trees for poin
 threes. Steals, blocks and turnovers went from one set of trees to four, and look further back. Both are
 built into version 2.5. The gains are small but proven twice.
 
+## Where the sportsbooks beat us (2026-12-28)
+
+6,750 main lines for points, rebounds and assists from the same private price record as before, Nov 11 to
+Dec 26, 2026. Our forecasts come from version 2.7, trained only on games before that. Prices were used to find weak
+spots, never to make a forecast.
+
+| Smaller is better | Ours | Books | Ours minus books |
+| --- | --- | --- | --- |
+| First price of the day | 0.6865 | 0.6883 | -0.0018 ± 0.0020 |
+| Last price | 0.6888 | 0.6873 | +0.0014 ± 0.0018 |
+| Last price, points | 0.6940 | 0.6924 | +0.0016 ± 0.0027 |
+| Last price, rebounds | 0.6813 | 0.6855 | -0.0042 ± 0.0027 |
+| Last price, assists | 0.6911 | 0.6833 | +0.0078 ± 0.0025 |
+
+- **We know something the first prices do not.** Mixing 35% of our chance into the first price improves it by
+  0.0030 ± 0.0007, and the last price by 0.0013 ± 0.0006. So our forecasts are worth most early in the day.
+- **Much of the disagreement is about minutes.** When a book is lower than us on a player's points, it is lower on
+  his rebounds and assists too (correlations 0.48 to 0.64). About a third of that shared difference comes true in his
+  real minutes (0.34 ± 0.07).
+- **It is about players in the rotation, not stars.** The slope is 0.41 ± 0.12 for players we expect to play under 24
+  minutes and 0.14 ± 0.12 for 30 or more. Bench players with a line played 3.0% ± 1.0 more than we expected, and those
+  who had just lost a bigger role 6.1% ± 2.7 more.
+- **Assists are a weak spot of their own.** There the book's difference from us comes true in full (0.99 ± 0.14),
+  against 0.61 ± 0.13 for points and 0.17 ± 0.15 for rebounds.
+
 ## What other projects do
 
 Checked on 2026-12-27, starting from the "sports-betting" topic on GitHub. The code was read,
@@ -691,6 +716,18 @@ never run. Ideas were only kept if they made our own unseen forecasts better.
 | dilligak2362 | A model for minutes first | We already do this. Theirs uses minutes from the game itself, which is a leak |
 | klane/databall, georgedouzas/sports-betting, martineastwood/penaltyblog | Testing in time order, odds maths | Confirmed our way of testing and removing the sportsbook's margin |
 | parlayparlor | Parlay builder | Nothing. It treats legs from one game as unrelated |
+
+Checked on 2026-12-28, projects and papers that compare themselves with real prices:
+
+| Source | What it found | What it means for us |
+| --- | --- | --- |
+| [ashur-ad/nba-props-model](https://github.com/ashur-ad/nba-props-model) | 120,500 lines at 9 books. The last price beats its model clearly (Brier score 0.247 against 0.256), and the model deserves a weight of 7% next to it | Our best weight at the last price was 36% ± 11, but nothing for assists. We are ahead of the public projects, and still not ahead of the last price |
+| [Syrreall/nba-model](https://github.com/Syrreall/nba-model) | The model adds nothing to the last price of game winners. Betting its edges lost 0.6% | Game lines stay out of the picks |
+| [justintosu/linelab](https://github.com/justintosu/linelab) | Teammates take 20% of an absent player's minutes, which made minutes 2% better | We already learn this from the data |
+| [chmoses98/nba-edge-finder](https://github.com/chmoses98/nba-edge-finder/pull/4) | An apparent edge was moved lines of one bet, counted as many | We count each player once a night |
+| [Prices of tennis matches](https://arxiv.org/pdf/2612.08019) | Most disagreement with the market was the model's own error. The first prices were the weakest | Look for our error first, and bet early |
+| [Who fills the gap](https://arxiv.org/html/2611.34688v1) | 2,441 absences: minutes go to teammates with a similar role, 1.1 extra minutes for a full match. It did not improve forecasts there | A cheap factor to try once |
+| [TabPFN-3.5](https://arxiv.org/html/2609.17895v2) | Best on many tables, but its licence forbids real use and it was tested on a large graphics card | Not possible here |
 
 ### What became better
 

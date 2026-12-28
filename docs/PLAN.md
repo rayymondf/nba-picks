@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 1:35 AM.
+Last updated: Monday, December 28, 2026, 1:50 AM.
 
 ## Where we are
 
@@ -28,24 +28,33 @@ of 2 to 2.5. That could still be luck.
 ## The three days
 
 Raymond gives the model three more real nights. On **Thursday, December 31, in the morning**, we look at the
-results together and decide how to go on.
+results together and decide how to go on. This plan was rewritten after reading papers and other projects, and after
+measuring 6,750 past lines. The numbers are in `EXPERIMENTS.md`, "Where the sportsbooks beat us".
+
+**What we learned first**
+
+1. **Another kind of model does not help.** We tried six, and the papers and projects say the same.
+2. **Much of our disagreement with the books is about minutes**, for players in the rotation whose role changes. Not stars.
+3. **Assists are a weak spot of their own.** Sportsbooks are clearly better there.
+4. **Our forecasts are worth most early in the day.** They improve the first prices more than the last.
 
 | Day | Work | Games that night |
 | --- | --- | --- |
-| Mon, Dec 28 | Find where sportsbooks beat us and why. Test the first fixes | 4 |
-| Tue, Dec 29 | Build what won on past seasons. Test it once more on games kept apart. Install before the evening | 9 |
+| Mon, Dec 28 | Minutes for changing roles, and assists: build and test on past seasons. Check what the live app loses. When in the day our picks are best | 4 |
+| Tue, Dec 29 | Test the winners once more on games kept apart. Install before the evening | 9 |
 | Wed, Dec 30 | Leave the model alone. Repair only faults. Prepare the review | 6 |
 | Thu, Dec 31 | Review: go on, change direction, or stop | |
 
-**What we will know by then:** how close our chances are to the sportsbooks', over 31 real games and 33 past nights
-of prices, and how much each change gained on past seasons. **What we will not know:** whether the picks make a
-profit. Three nights are too few for that. The app keeps counting by itself, without any work.
+**The targets**
 
-| Measured so far, smaller is better | Sportsbooks ahead of us by |
-| --- | --- |
-| 33 past nights, last price before the game, points, rebounds and assists | 0.0023 ± 0.0016 |
-| The same, assists only | 0.0084 ± 0.0029 |
-| December 27, all player bets | 0.0094 ± 0.0037 |
+| Smaller is better | Now | Good result by December 31 |
+| --- | --- | --- |
+| Sportsbooks ahead of us at the last price, 6,750 past lines | 0.0014 ± 0.0018 | Zero or below |
+| The same, assists only | 0.0078 ± 0.0025 | Half of it |
+| Sportsbooks ahead of us on real nights, December 27 | 0.0094 ± 0.0037 | Under 0.004 over all nights |
+
+These are goals, not promises. **What we will not know by then:** whether the picks make a profit. Three nights are
+too few for that. The app keeps counting by itself, without any work.
 
 ## What needs work
 
@@ -53,12 +62,13 @@ Most important first. Jobs move from here to `TODAY.md`.
 
 | Job | Why |
 | --- | --- |
-| Close the gap to the sportsbooks | See the table above. Prices show where to look, and never go into a forecast |
-| Find what the live app loses | December 27 was worse than the past nights. That can be luck, or something past tests cannot show |
-| Facts the model does not have yet | Four kinds of models end at the same place, so new facts are what is left |
+| Minutes of players whose role changes | The clearest shared cause. Ideas: a softer change when a starter goes back to the bench, how much room a player has to play more, teammates with a similar role |
+| Assists | The clearest gap for one stat. Ideas: who passes when the usual passer is out, and how his teammates shoot |
+| When to bet | Compare our picks at the first price, at noon and at tip-off. Show it in the app if it holds |
+| What the live app loses | December 27 was worse than the past nights. That can be luck, or something past tests cannot show |
 | Go through every screen as a new user | It must be clear without explanations |
-| Use the night's stats right after the last game | Asked by Raymond. Results are settled minutes after each game already. The stats behind the forecasts and the training wait for the full files at about 7:30 AM, and until then nothing is recommended. The price feed has minutes and main stats at night, but no shots or starters. First test on past games how much a forecast loses without those |
-| Bring the three shared documents up to version 2.11 | They describe 2.9 |
+| Use the night's stats right after the last game | Asked by Raymond. It also gives picks at the first prices of the day, where we are strongest. Results are settled minutes after each game already, but the stats behind the forecasts wait for the full files at about 7:30 AM. First test how much a forecast loses with only the night's main stats |
+| Bring the three shared documents up to the newest version | They describe 2.9 |
 
 ## Being tested
 
@@ -74,12 +84,9 @@ Most important first. Jobs move from here to `TODAY.md`.
 
 **The algorithm**
 
-1. **Better minutes forecasts.** Knowing the real minutes would remove 9.5% of our mistakes. Eight ideas failed
-   so far, so this needs new information, not new settings.
-2. **Bet earlier?** Our edge was larger at opening prices. Measure it on our own picks first.
-3. **Test threes, combined stats, steals, blocks and moved lines against real prices**, once the app has
+1. **Test threes, combined stats, steals, blocks and moved lines against real prices**, once the app has
    saved a few weeks of them.
-4. **Quarters and halves**, only if the free feed gets prices for them.
+2. **Quarters and halves**, only if the free feed gets prices for them.
 
 **The app**
 
@@ -115,6 +122,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 1:50 AM | Research | Papers, seven projects and 6,750 past lines: we are weakest at assists and at minutes of changing roles. Plan rewritten |
 | 1:35 AM | Plan | Three days instead of 14 nights, then a review on December 31. Work runs in four tracks side by side |
 | 1:35 AM | Changed | The random overnight search is stopped. The training on each morning's new stats stays |
 | 1:23 AM | Safer | The code and its full history are on GitHub, in Raymond's private repository. No keys or data in it |

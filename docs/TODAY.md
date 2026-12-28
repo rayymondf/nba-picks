@@ -3,18 +3,18 @@
 Day 1 of 3. What gets done until 11:59 PM, Toronto time. This page is written again every morning. The
 three-day plan and the log of everything done are in `PLAN.md`.
 
-**The one goal for today:** find out exactly where the sportsbooks predict better than we do, and which
-facts would close that gap.
+**The one goal for today:** make the minutes and assists forecasts better, because that is where we
+are weakest against the sportsbooks. The reasons are in `PLAN.md`.
 
 ## What runs side by side
 
 | Track | Job | Finished when | State |
 | --- | --- | --- | --- |
-| **A. The gap** | Compare our forecasts with the sportsbooks' on 33 past nights and December 27. For each kind of player and situation: who was closer, and why | A ranked list of our weak spots, with margins of error | Under way |
-| **A. The gap** | Build a fix for the largest one and test it on four past stretches of games | It wins by 3 margins of error, or is dropped | To do |
-| **B. The live app** | After 7:30 AM, forecast December 27 again from the full stats and compare with what the app said that evening | Every gap is explained or fixed | Waits for the stats |
-| **C. New facts** | Look for free, allowed sources of facts the model does not have, such as confirmed starters or minutes limits | A short list with what each could gain, or the answer that there is none | To do |
-| **D. The app** | Today screen: never show bets that break a rule as if they were picks | Tested on phone, tablet and computer, and installed | Under way |
+| **A. Minutes** | Players whose role changes: test a softer change, room to play more, and similar teammates | Each wins on past seasons by 3 margins of error, or is dropped | Next |
+| **B. Assists** | Who passes when the usual passer is out, and how his teammates shoot | The same | Next |
+| **C. Timing** | How good our picks are at the first price, at noon and at tip-off | One clear answer with its margin of error | To do |
+| **D. The live app** | After 7:30 AM, forecast December 27 again from the full stats and compare with what the app said that evening | Every gap is explained or fixed | Waits for the stats |
+| **E. The screens** | Today: never show bets that break a rule as if they were picks | Tested on phone, tablet and computer, and installed | Under way |
 
 Tracks run at the same time. Within a track, one job at a time.
 
@@ -30,6 +30,7 @@ Tracks run at the same time. Within a track, one job at a time.
 
 ## Done today
 
+- Research: papers, seven projects, and 6,750 past lines compared with ours.
 - Six new kinds of models tested, none better. The algorithm stays as it is.
 - The random overnight search is stopped. Over 500 tries gained about 0.05%.
 - Results lists every pick with won or lost (version 2.11).
