@@ -111,7 +111,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
-| 8:10 AM | Bug, fixed in 2.26 | The feed keeps sending extra lines that Hard Rock no longer offers. The app now skips them |
+| 8:10 AM | Test | Bets that became good because the sportsbook raised its own price: +1.4% ± 2.1, the rest +6% ± 1.5. Only two margins apart, so no rule. An hour later about half of the profit is gone |
+| 8:06 AM | Bug, fixed in 2.26 | The feed keeps sending extra lines that Hard Rock no longer offers. The app now skips them |
 | 8:00 AM | **Correction** | An independent check turned down our +5.4%: 4 in 10 of the bets on Hard Rock's extra lines were on such dead lines. Corrected: about +4% ± 1.2, and it leans on the games after December 14 |
 | 7:55 AM | Changed, 2.25 | Two prices that cannot belong together, mostly on exchanges, are no longer read. It made the past picks better: +4.0% instead of +2.9%, after the correction above |
 | 7:52 AM | Test | The app's exact way of picking on every line of 191 past games: 11,376 bets, +5.4% ± 1.2. **Wrong, see 8:00 AM** |

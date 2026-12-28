@@ -1345,6 +1345,19 @@ What the check says about the corrected number:
 - **The margin is too small.** About 30 tests used the same games, and the limit of 1.25 below was chosen after seeing them. Without that limit: +2.9% ± 1.2.
 - Nothing was wrong with the times of the prices, the results, ties or the names.
 
+**Who moved: the sportsbook, or the exchanges?** A bet can become good because this sportsbook raised its price, or because the others moved and it
+did not follow. The first could be a warning. Same bets as above, against the look before (an hour or two earlier):
+
+| This sportsbook's price since the look before | Bets | Result | Older | Newer |
+| --- | --- | --- | --- | --- |
+| At least 1% better | 2,548 | +1.4% ± 2.1 | -10.1% ± 3.6 | +6.6% ± 2.4 |
+| About the same | 5,885 | +6.3% ± 1.5 | +5.0% ± 2.1 | +7.5% ± 2.1 |
+| At least 1% worse, still good | 1,270 | +5.7% ± 3.1 | +3.2% ± 5.8 | +6.5% ± 3.6 |
+
+The gap is 6.3 points ± 2.8, only two margins, and it is gone in the newer games. **No new rule.** Two more things from this test: bets with a higher
+promise did better (2% to 4%: +2.9% ± 1.3, above 10%: +9.9% ± 3.4), as they should. And the same bets paid at the price of the next look made
++2.9% ± 1.3 instead of +5.3% ± 1.3. So **being quick matters:** about half of the profit is gone after an hour.
+
 So only new games can decide. The rules stay as they are now, and every night from December 28 on is a real test.
 
 - **Nobody knows if Hard Rock pays the same in Ontario**, where it opened in July 2026. Raymond can see that in its app.
