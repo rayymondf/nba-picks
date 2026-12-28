@@ -14,8 +14,8 @@ Scope: `src/nba_picks/odds/pricing.py`, `src/nba_picks/rating/`, `src/nba_picks/
 and their tests, except `price_check.py`. Do not change the model or the screens; report what you need there.
 
 Rules:
-- Keep the plan's order: judge, price, compare. Market odds never change a chance or a
-  score; the only use of the market's view is to hold a pick for a news check.
+- Judge first, without prices. Other sportsbooks' prices are mixed in afterwards, in `rating/score.py`. They never
+  change our own chance, and a sportsbook never judges its own price.
 - A bet passes every rule before it gets a score. A big payout never makes up for a
   failed rule.
 - Multiply leg chances only for legs from different games. Legs in one game go through

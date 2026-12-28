@@ -4,12 +4,17 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from itertools import combinations
+from math import exp, log
+from statistics import mean
 
 from nba_picks.model.tonight import Forecast
 from nba_picks.odds.models import TEAM_TOTALS, YES_OR_NO, Market, Side
-from nba_picks.rating.board import REFERENCE, Board
+from nba_picks.rating.board import REFERENCE, Board, compare
 from nba_picks.rating.judge import STAT_OF, Bet, Judgment, judge, prepare, stat_name
-from nba_picks.rating.score import MAX_LEGS, Leg, Offer, Rating, rate, rate_parlay
+from nba_picks.rating.score import MAX_AGE_MINUTES, MAX_LEGS, Leg, Offer, Rating, rate, rate_parlay
+
+# How far another sportsbook's line may be from the bet and still say something about it.
+LINES_APART = 2.0
 
 
 @dataclass(frozen=True)
@@ -62,6 +67,46 @@ def at_home(forecast: Forecast, bet: Bet) -> bool | None:
     return bool(forecast.people[bet.game_id, bet.player_id][1]["is_home"])
 
 
+def check_against_others(
+    forecast: Forecast, board: Board, bet: Bet, offers: dict[str, Offer]
+) -> dict[str, Offer]:
+    """Add what the other sportsbooks think of a player's bet, also when their line differs.
+
+    If they have 24.5 where this bet is 25.5, we see how far apart we are at 24.5 and take over
+    that difference at 25.5. Only the nearest line of each sportsbook counts.
+    """
+    if not bet.player_id or bet.line is None:
+        return offers
+    near: dict[str, tuple[float, float, float]] = {}  # by book: distance, disagreement, age
+    for line in board.lines.get((bet.game_id, bet.market, bet.player_id), []):
+        away = abs(line - bet.line)
+        if away > LINES_APART:
+            continue
+        theirs = replace(bet, line=line)
+        for book, other in board.offers.get(theirs, {}).items():
+            if other.fair is not None and (book not in near or away < near[book][0]):
+                apart = _log_odds(other.fair) - _log_odds(_without_ties(forecast, theirs))
+                near[book] = away, apart, other.age_minutes or 0
+    ours = _log_odds(_without_ties(forecast, bet))
+    checked = {}
+    for book, offer in offers.items():
+        latest = (offer.age_minutes or 0) + MAX_AGE_MINUTES
+        known = [apart for name, (_, apart, age) in near.items() if name != book and age <= latest]
+        chance = 1 / (1 + exp(-ours - mean(known))) if known else None
+        checked[book] = replace(offer, others=len(known), others_chance=chance)
+    return checked
+
+
+def _without_ties(forecast: Forecast, bet: Bet) -> float:
+    judgment = judge(forecast, bet)
+    return judgment.chance / (1 - judgment.push)
+
+
+def _log_odds(chance: float) -> float:
+    chance = min(0.999, max(0.001, chance))
+    return log(chance / (1 - chance))
+
+
 def rate_board(forecast: Forecast, board: Board) -> dict[str, list[Pick]]:
     """Every bet at every sportsbook, best first. Each bet is judged once for all books."""
     prepare(forecast, board.offers)
@@ -71,7 +116,7 @@ def rate_board(forecast: Forecast, board: Board) -> dict[str, list[Pick]]:
         if not offers:
             continue
         judgment, name = judge(forecast, bet), label(forecast, bet)
-        for book, offer in offers.items():
+        for book, offer in check_against_others(forecast, board, bet, offers).items():
             rating = rate(bet.market, judgment, offer)
             picks[book].append(Pick(bet, name, judgment, offer, rating))
     return {
@@ -115,18 +160,15 @@ def rate_own(
         offer = listed
     else:
         others = [offer for name, offer in offers.items() if name != book]
-        typed = Offer(book, price or 0.0, books=len(others) + 1)
-        offer = (
-            replace(
-                typed,
-                best_price=max([typed.price, *(other.price for other in others)]),
+        offer = compare(Offer(book, price or 0.0), others)
+        if others:
+            offer = replace(
+                offer,
+                best_price=max([offer.price, *(other.price for other in others)]),
                 market_chance=others[0].market_chance,
-                trust=others[0].trust,
                 game_gap=others[0].game_gap,
             )
-            if others
-            else typed
-        )
     judgment = judge(forecast, bet)
+    offer = check_against_others(forecast, board, bet, {book: offer})[book]
     rating = rate(bet.market, judgment, offer)
     return Pick(bet, label(forecast, bet), judgment, offer, rating, at_home(forecast, bet))

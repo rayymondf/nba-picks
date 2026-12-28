@@ -1,8 +1,7 @@
 """Learn from graded forecasts how much of our disagreement with the sportsbooks is right.
 
 If the books say 50% and we say 60%, a share of 0.39 means such bets come in about 54% of the
-time. The share only decides which picks are held back and how big a stake is. It never
-changes our own chance or the score.
+time. It is shown on Results as a check on OUR_SAY in rating/score.py, and changes nothing.
 
 Every graded player line counts, not only the picks, so there are hundreds of new results a
 day. The start is what 6,881 past lines showed, and it takes many results to move it.
@@ -16,9 +15,9 @@ from scipy.special import expit, logit
 
 from nba_picks.model.history import Floats
 from nba_picks.odds.models import Market
-from nba_picks.rating.score import TRUST
 from nba_picks.storage.database import Connection
 
+START = 0.39
 # How sure the past lines were of the share, in standard errors of 0.09, see docs/MODEL.md.
 START_ERROR = 0.09
 # How different the stats are expected to be from each other.
@@ -46,7 +45,7 @@ def learn(connection: Connection) -> dict[Market | None, Share]:
         },
         orient="row",
     )  # fmt: skip
-    overall = _fit(rows, TRUST, START_ERROR)
+    overall = _fit(rows, START, START_ERROR)
     result: dict[Market | None, Share] = {None: overall}
     for (market,), each in rows.group_by("market"):
         result[Market(market)] = _fit(each, overall.share, STAT_ERROR)
@@ -77,7 +76,3 @@ def _fit(rows: pl.DataFrame, start: float, start_error: float) -> Share:
         total = information / crowding + held
         share += (float(each.sum()) / crowding - held * (share - start)) / total
     return Share(min(1.0, max(0.0, share)), total**-0.5, len(rows))
-
-
-def shares(connection: Connection) -> dict[Market | None, float]:
-    return {market: each.share for market, each in learn(connection).items()}

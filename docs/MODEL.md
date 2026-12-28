@@ -1,13 +1,13 @@
 # The model and the rating rules
 
-Model 9 and rules 6, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
+Model 9 and rules 7, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
 
 ## In short
 
 For every player who may play tonight, the model works out the expected minutes, points,
 rebounds, assists, threes, steals, blocks and turnovers. It turns those into a chance for any line. It learns from
-basketball only and never sees a sportsbook's price. The price is used afterwards, to work out
-what a bet pays.
+basketball only and never sees a sportsbook's price. Afterwards the prices of other sportsbooks and our chance
+together decide which bets are picks.
 
 ## How a chance is made
 
@@ -24,7 +24,7 @@ what a bet pays.
 6. **Combined stats.** Points + rebounds and the like add up the expected values and have
    their own spread, because the parts rise and fall together.
 7. **Cautious chance.** Eight smaller models each learn from a random half of the games. The
-   more they disagree, the lower the cautious chance, and the fewer points the bet scores.
+   more they disagree, the lower the cautious chance. It is saved, but no longer decides anything.
 
 | Group of factors | Examples |
 | --- | --- |
@@ -113,14 +113,9 @@ It is not used for picks. The tests are in `EXPERIMENTS.md`.
 | Better than sportsbooks? | Not yet. Even with their opening prices when we already know who plays, and slightly worse than their closing prices |
 | Does it make money? | **Not proven.** Past bets that passed the rules returned +2.5% to +4.7%, which could still be luck |
 
-It knows something the prices do not, but less than it believes. That is why the app shows two
-returns. **Our estimate** uses our own chance; the score and ranking come from it. **Realistic
-return** keeps only the share of our disagreement with the sportsbooks that has proved right; it
-holds weak bets back and sets the stake. Neither changes our chance.
-
-That share started at 39%, from past prices. Since version 2.7 the app keeps learning it, for each
-stat apart, from every graded player line of the night and not only from the picks. It moves slowly:
-lines of one game count as linked, and a stat with few results stays close to the others.
+It knows something the prices do not, but less than it believes. So a pick is not chosen from our chance alone.
+The average of the other sportsbooks counts for 80% and ours for 20%. On past prices the two together did
+better than either alone, and last prices moved about 16% of the way towards our number.
 
 There is one model for all sportsbooks. A player's chance of scoring 25 does not depend on the
 app you bet in, and settings for each sportsbook did no better on unseen weeks. What differs is
@@ -128,55 +123,49 @@ the price, so each bet is rated again at each sportsbook's own price.
 
 ## Rating rules
 
-Used by `src/nba_picks/rating`. The order is fixed, because the owner asked that odds never
-influence the judgment of a bet.
+Rules 7, used by `src/nba_picks/rating`. Raymond chose on December 28, 2026, that prices of other sportsbooks may help to
+choose picks. Our own chance still never sees a price.
 
-1. **Judge.** The model gives a chance and a cautious chance without seeing any price.
-2. **Price.** The payout at the chosen book gives the expected value.
-3. **Compare.** The sportsbooks' chance is shown next to ours. It can hold a bet back and make
-   the stake smaller. It never changes our chance or the score.
+1. **Judge.** The model gives its own chance without seeing any price.
+2. **Ask the others.** Every other sportsbook with a line up to 2 away gives its chance, without its margin. A
+   different line is moved to ours: how far apart we are at 24.5 is taken over at 25.5. Novig, ProphetX, Polymarket and Kalshi count
+   too. The sportsbook you bet at never judges its own price.
+3. **Mix.** 80% the average of the others, 20% ours. This is the chance on the card.
+4. **Price.** That chance and the payout give the realistic return.
 
 | Rule | Requirement |
 | --- | --- |
-| Supporting factors | At least two in favour and no major one against |
-| Expected value | At least +3% (parlays +5%) at the chosen book |
-| Cautious expected value | Zero or better |
-| Realistic value | At least +2% after keeping the learned share of our disagreement with the sportsbooks |
-| Chance of winning | At least 40% |
-| Price | Under 5 minutes old, quoted by two or more books, and priced on both sides somewhere |
+| Realistic return | At least +2%, parlays +5% |
+| Kind of bet | Points, rebounds and assists. Other stats and game lines are rated and followed, not picked |
+| Others | At least two other sportsbooks with a line close by, seen at about the same time |
+| Price | Under 5 minutes old |
+| Chance of winning | At least 40%, parlays 25% |
 | Player | Not questionable, doubtful or out; 15+ games; 15+ projected minutes; not the first game after 17 or more days out |
-| Too good to be true | Within 12 percentage points of the market, or held for a news check |
+| Missed news | Our own chance is within 12 percentage points of the others |
 | Different game | Within 20 percentage points of the market on who wins the game, or held until the lineups are known |
 | Price mistake | Pays at most 25% more than the other sportsbooks think fair. Not for prices you type, which may be a boost |
 | Fresh stats | Last night's games are included |
-| Kind of bet | Player bets only. Game lines are rated but held back |
 | Allowed bet | Not one the NBA told sportsbooks to drop in October 2026 |
-
-A factor is in favour or against when replacing it with a league-average value moves the chance
-by 1 point or more. Three points or more against is major.
 
 | Score part | Points | Full marks | Zero |
 | --- | --- | --- | --- |
-| Reward (expected value) | 35 | +15% | 0% |
-| Risk (chance of winning) | 25 | 70% | 35% |
-| Basketball factors | 15 | All agree | They cancel out |
-| Confidence (chance minus cautious chance) | 15 | 0 points | 10 points |
-| Payout against other books | 10 | Best available | 2% worse payout |
+| Realistic return | 70 | +6% | -2% |
+| Chance of winning | 30 | 70% | 35% |
 
-Grades: A 70+, B 55-69, C 40-54, lower is not recommended. Parlays have at most three legs. The
+Grades: A 70+, B 55-69, C 35-54. On past prices with teams unchanged, picks with a score of 70 or more were worth
++3.8% ± 0.7 against the last price, 55 to 69 +3.3% ± 0.7, and 35 to 54 +1.5% ± 0.6. Parlays have at most three legs. The
 app only suggests parlays with one leg per game. Your own parlay can use one game: legs are
 combined with measured links and rated at the whole price your app shows. Stakes are a quarter
 of Kelly on the realistic chance, at most 1% of the bankroll.
 
-**Which rules are proven?** Only the realistic value, on past prices. The bets it holds back did worse than
-the last price before tip-off, and the ones it lets through did better. The other rules are careful habits:
-they have not been shown to help or to harm. The numbers are in `EXPERIMENTS.md`, "Is each pass rule
-right?". Since version 2.19 the app follows every bet that a single rule held back, and Results shows how
-those bets do.
+**Which rules are proven?** Only the realistic return, and only against the last price. Profit is not proven. The other rules
+are careful habits. Rules that asked for basketball reasons, a careful chance or a return by our chance alone did
+not help, so they are gone. The numbers are in `EXPERIMENTS.md`, "The race of prototypes" and "Is each pass rule
+right?".
 
-The rules stay locked while picks are tracked, so the record means something. The 39% was
-measured on 6,881 real lines with version 2 of the model. Version 3 gave 36% ± 10 at closing
-prices and 52% ± 9 at opening prices, so the app starts from the cautious value.
+The app follows two more groups every night, and Results shows them: bets that a single rule held back, and what
+the old way to pick (rules 6, in `rating/before.py`) would have chosen. The rules stay locked while picks are tracked, so the
+record means something.
 
 ## Known weak spots
 

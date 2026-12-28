@@ -10,7 +10,7 @@ const roomy = matchMedia("(min-width: 840px)");
 const LOWEST = -0.1;
 let everything = false; // also bets that break a rule, until the app is opened again
 const keyOf = (pick) => [pick.game_id, pick.market, pick.player_id].join("|");
-// What a bet has really been worth: our edge, cut to the share that proved right before.
+// What a bet returns at the chance that the other sportsbooks and ours give together.
 const realistic = (pick) => pick.rating.realistic ?? -1;
 const SORTS = {
   score: { name: "Best score", by: (pick) => pick.rating.score },

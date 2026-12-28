@@ -17,13 +17,13 @@ from nba_picks.odds.propline import PropLine
 from nba_picks.rating.board import read_board
 from nba_picks.rating.judge import Bet
 from nba_picks.rating.picks import Pick, rate_board, rate_own, top_parlays, top_picks
+from nba_picks.rating.score import Rating
 from nba_picks.stats.hoopr import current_season
 from nba_picks.stats.names import plain_name
 from nba_picks.stats.refresh import refresh_stats
 from nba_picks.storage import database
 from nba_picks.tracking import price_check
 from nba_picks.tracking.record import report
-from nba_picks.tracking.trust import shares
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 
@@ -79,6 +79,10 @@ def predict(day: str = typer.Option("", help="A date such as 2026-12-27. Default
             )
 
 
+def _return(rating: Rating) -> str:
+    return "unknown" if rating.realistic is None else f"{rating.realistic:+.1%}"
+
+
 def _show(pick: Pick) -> None:
     rating, offer = pick.rating, pick.offer
     typer.echo(
@@ -86,12 +90,12 @@ def _show(pick: Pick) -> None:
         f"({decimal_to_american(offer.price):+d}) on {offer.book}"
     )
     typer.echo(
-        f"        chance {pick.judgment.chance:.0%} (cautious {pick.judgment.cautious:.0%}), "
-        f"expects {pick.judgment.expected:.1f}, return {rating.value:+.1%} per dollar, "
+        f"        chance {rating.chance:.0%}, ours alone {pick.judgment.chance:.0%}, "
+        f"expects {pick.judgment.expected:.1f}, return {_return(rating)} per dollar, "
         f"stake {rating.stake:.2%} of bankroll"
     )
-    if offer.market_chance is not None:
-        typer.echo(f"        for reference, sportsbooks imply {offer.market_chance:.0%}")
+    if offer.others_chance is not None:
+        typer.echo(f"        {offer.others} other sportsbooks say {offer.others_chance:.0%}")
     reasons = [f"{f.name} {100 * f.effect:+.0f}" for f in pick.judgment.factors[:4]]
     typer.echo(f"        {', '.join(reasons)} (points of chance)")
     for problem in rating.broken:
@@ -109,7 +113,7 @@ def picks(
     chosen = date.fromisoformat(day) if day else daily.today()
     forecast = daily.make_forecast(settings, chosen)
     with database.opened(settings.database) as connection:
-        board = read_board(connection, forecast, datetime.now(UTC), shares(connection))
+        board = read_board(connection, forecast, datetime.now(UTC))
     for name, rated in rate_board(forecast, board).items():
         if book and name not in book:
             continue
@@ -120,7 +124,7 @@ def picks(
         for parlay in top_parlays(best):
             legs = " + ".join(pick.label for pick in parlay.legs)
             typer.echo(f"\nparlay {parlay.rating.grade} {parlay.rating.score}: {legs}")
-            typer.echo(f"        return {parlay.rating.value:+.1%} per dollar")
+            typer.echo(f"        return {_return(parlay.rating)} per dollar")
     if board.unmatched:
         typer.echo(f"\nNot matched, so not rated: {', '.join(sorted(board.unmatched))}")
 
@@ -146,7 +150,7 @@ def rate_bet(
             row.item(0, "game_id"), Market(f"player_{stat}"), side, line, row.item(0, "player_id")
         )
         with database.opened(settings.database) as connection:
-            board = read_board(connection, forecast, datetime.now(UTC), shares(connection))
+            board = read_board(connection, forecast, datetime.now(UTC))
         _show(rate_own(forecast, board, bet, book, read_price(price) if price else None))
     except ValueError as error:
         typer.echo(str(error), err=True)

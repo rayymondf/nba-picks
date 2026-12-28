@@ -39,7 +39,7 @@ def log_forecasts(
     for (game, player, market), lines in found.items():
         pick = max(
             lines.values(),
-            key=lambda each: (each.offer.books, -abs((each.offer.market_chance or 0) - 0.5)),
+            key=lambda each: (each.offer.others, -abs((each.offer.market_chance or 0) - 0.5)),
         )
         origin = board.origins[pick.bet, pick.offer.book]
         if origin.commence_time <= now:

@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS picks (
     made_at       text    NOT NULL,
     day           text    NOT NULL,
     commence_time text    NOT NULL,
-    recommended   integer NOT NULL,  -- 0: a game line, tracked but held back
+    recommended   integer NOT NULL,  -- 0: followed, but not a pick
     book          text    NOT NULL,
     label         text    NOT NULL,
     game_id       integer NOT NULL,

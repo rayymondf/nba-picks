@@ -3,25 +3,21 @@
 Day 1 of 3. What gets done until 11:59 PM, Toronto time. This page is written again every morning. The
 three-day plan and the log of everything done are in `PLAN.md`.
 
-**The one goal for today:** lose less in the hours when nobody knows yet who starts. That part is built, and
-so is a better forecast for assists, our weakest stat. The reasons are in `PLAN.md`.
+**The one goal for today:** replace the way picks are chosen by one that did better in a fair race, and start proving it
+on real nights. The reasons are in `PLAN.md`.
 
 ## What runs side by side
 
 | Track | Job | Finished when | State |
 | --- | --- | --- | --- |
-| **A. Starting five** | Estimate each player's chance to start, and weigh both outcomes until the team confirms | Built, tested and installed before 6 PM | Done, version 2.14 |
-| **G. Lean to unders** | Find out why nearly all picks were unders, and cure it | The picks are no longer nearly all unders | Three causes cured, versions 2.14 to 2.16. The rest is mostly one game, Cavaliers at Celtics. Counted again after tonight |
-| **B. Assists** | Who passes when the usual passer is out, and how his teammates shoot | It wins on past seasons by 3 margins of error, or is dropped | Done, version 2.17. +0.147% ± 0.036 on five stretches. Potential assists not proven, left out |
-| **C. Early or late picks** | Count picks made before and after the five is known | Results shows it every night | Built, version 2.17. Overs and unders are counted apart too |
-| **D. The live app** | After 7:30 AM, forecast December 27 again from the full stats and compare with what the app said that evening | Every gap is explained or fixed | Waits for the stats |
-| **F. Fresh right away** | After the last game: take in the stats, train, and rate the next day | First seen working after tonight's games | Built, version 2.13. Training on the night's stats worked at 2:09 AM |
-| **E. The screens** | Today shows only bets that pass every rule | Tested on phone, tablet and computer, and installed | Done, version 2.12 |
-| **I. The pass rules** | Test each rule on past prices, and change only what is proven | Every rule has a verdict in `EXPERIMENTS.md` | Done, version 2.19. One limit changed, realistic return from 0% to 2%. Live results now test every rule |
-| **J. Minutes** | Find out how much of our 4-minute misses could be known before the game | A table of causes in `EXPERIMENTS.md`, and one idea to test or none | Next |
-| **H. As a new user** | Go through every screen as someone who has never seen the app | Every unclear word or number is fixed | Done, version 2.18. Four things changed |
+| **1. New way to pick** | Other sportsbooks' prices and our own chance choose together | Installed before 6 PM | Version 2.20 |
+| **2. Race of prototypes** | One base and several different ideas, the same test for all | Every version has a result in `EXPERIMENTS.md` | First round done, 15 versions. Second round next |
+| **3. Old against new** | Follow the old way in the background | Results shows both after tonight | Built, version 2.20 |
+| **4. Prediction markets** | Polymarket and Kalshi as extra judges | Prices are saved for tonight's games | Built, version 2.20 |
+| **5. The live app** | After 7:30 AM, forecast December 27 again from the full stats and compare with what the app said that evening | Every gap is explained or fixed | Waits for the stats |
+| **6. Fresh right away** | After the last game: take in the stats, train, and rate the next day | First seen working after tonight's games | Built, version 2.13 |
 
-Tracks run at the same time. Within a track, one job at a time.
+Stopped today, because it gains too little: training for better settings, and new basketball factors.
 
 ## At fixed times
 
@@ -35,6 +31,8 @@ Tracks run at the same time. Within a track, one job at a time.
 
 ## Done today
 
+- A race of 15 versions of 7 different ideas. Reading every sportsbook's line, also when it differs a little, wins clearly.
+- Missed minutes: most of it happens during the game, so it cannot be known before.
 - Pass rules: each one tested on 44 days of past prices. One changed. Two show no sign of helping and are followed on live results.
 - Assists: slower averages, and how often tonight's teammates score from a pass. About a tenth of the books' lead is gone.
 - Too many unders: two causes found and cured. One in the shape of points, one in who counts as available. And a player ruled out overnight no longer counts as playing.

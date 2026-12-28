@@ -64,7 +64,7 @@ function forecasts(results) {
       meter([dot(STATS[market].color), STATS[market].name], each.right / each.lines, `${percent(each.right / each.lines)} of ${each.lines}`, STATS[market].color, each.expected_right / each.lines))),
       h("p", { class: "quiet" }, "The mark on each bar is what our chances said to expect.")),
     h("section", { class: "card" }, h("h2", {}, "When we disagree with the sportsbooks", help("trust")),
-      h("p", {}, `So far, about ${percent(results.trust.all.share)} of our disagreement has proved right. The app learns this from every result, and holds back picks that would lose money at that share.`),
+      h("p", {}, `So far, about ${percent(results.trust.all.share)} of our disagreement has proved right. Our picks count on 20%, which did best on past prices. This shows if that still fits.`),
       h("ul", { class: "meters" }, Object.entries(results.trust).filter(([market]) => market !== "all").map(([market, each]) =>
         meter([dot(STATS[market].color), STATS[market].name], each.share, `${percent(each.share)} ± ${percent(each.error)}`, STATS[market].color, results.trust.all.share))),
       h("p", { class: "quiet" }, "It starts at 39%, from 6,881 past lines, and moves slowly so that one lucky night cannot change it. The mark is the share for all stats together.")),
@@ -160,6 +160,7 @@ export async function resultsScreen(status) {
         h("dl", { class: "facts" }, fact("Saved", all.picks), fact("Waiting for a result", all.waiting), fact("Won", `${all.won} of ${all.settled}`), fact("Wins we expected", all.expected_wins.toFixed(1)),
           fact("Return at equal stakes", range(all.roi, all.roi_error)), fact("Return at the closing price", range(all.closing_value, all.closing_value_error)),
           fact(["Took a better price than the close", help("close")], all.beat_close === null ? "Not yet" : percent(all.beat_close)), fact("Ties and cancelled", all.ties_and_voids)),
+        h("p", { class: "quiet" }, "“The old way to pick” is how the app chose until December 28. It is followed to compare.", help("old")),
         groups("The same picks in parts", "Picks", records.slice(1), names)]),
     Object.keys(trial).length > 0 && h("section", { class: "card wide" }, h("h2", {}, "Is each rule worth having?", help("trial")),
       h("p", {}, "These bets are not picks, because one rule held them back. We follow them to test that rule: if they keep doing as well as our picks, it is not helping."),

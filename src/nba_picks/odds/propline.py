@@ -35,11 +35,13 @@ BOOK_REGIONS = {
     "hardrock": "unknown",
     "ballybet": "unknown",
     "tonybet": "unknown",
-    # Only for comparison. Pinnacle has the sharpest game lines, and people set the
-    # prices on the other two, so both sides of many extra lines are quoted there.
+    # Only for comparison. Pinnacle has the sharpest game lines. People set the prices on the
+    # others, so both sides of many extra lines are quoted there, and with a small margin.
     "pinnacle": "unknown",
     "novig": "unknown",
     "prophetx": "unknown",
+    "polymarket_us": "unknown",
+    "kalshi": "unknown",
 }
 AT_LEAST = re.compile(r"(\d+)\+")
 

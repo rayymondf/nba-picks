@@ -83,9 +83,14 @@ def tracked(connection, columns):
     return connection.execute(f"SELECT {columns} FROM picks ORDER BY id").fetchall()
 
 
+def pass_easily(monkeypatch):
+    """The two books of `offer_star` agree, so only our own chance can make a bet look good."""
+    for name, value in {"OUR_SAY": 1.0, "MAX_MARKET_GAP": 1.0, "MIN_OTHERS": 1}.items():
+        monkeypatch.setattr(f"nba_picks.rating.score.{name}", value)
+
+
 def test_a_pick_is_logged_once_and_its_terms_never_change(connection, forecast, monkeypatch):
-    monkeypatch.setattr("nba_picks.rating.score.MAX_MARKET_GAP", 1.0)
-    monkeypatch.setattr("nba_picks.rating.score.FACTOR", 0.0)
+    pass_easily(monkeypatch)
     offer_star(connection, forecast)
     _, rated, saved = log_day(connection, forecast)
     passing = sum(pick.rating.tracked for picks in rated.values() for pick in picks)
@@ -184,8 +189,7 @@ def finished(star, forecast):
 
 
 def test_grading_waits_for_the_box_score(connection, forecast, monkeypatch):
-    monkeypatch.setattr("nba_picks.rating.score.MAX_MARKET_GAP", 1.0)
-    monkeypatch.setattr("nba_picks.rating.score.FACTOR", 0.0)
+    pass_easily(monkeypatch)
     star = offer_star(connection, forecast)
     log_day(connection, forecast)
     assert grade(connection, BOX, NOW) == 0
@@ -207,20 +211,19 @@ def test_grading_waits_for_the_box_score(connection, forecast, monkeypatch):
 
 
 def test_a_bet_one_rule_held_back_is_followed_apart(connection, forecast, monkeypatch):
-    monkeypatch.setattr("nba_picks.rating.score.MAX_MARKET_GAP", 1.0)
-    monkeypatch.setattr("nba_picks.rating.score.FACTOR", 1.0)  # no reason is ever enough
+    pass_easily(monkeypatch)
+    monkeypatch.setattr("nba_picks.rating.score.MIN_OTHERS", 2)
     offer_star(connection, forecast)
     assert log_day(connection, forecast)[2] == 0
     [(rule, record)] = rules_on_trial(connection).items()
-    assert (rule, record.picks, record.waiting) == ("Two reasons for it", 1, 1)
+    assert (rule, record.picks, record.waiting) == ("Two other sportsbooks", 1, 1)
     assert load(connection).is_empty()
     assert report(connection)["All recommended picks"].picks == 0
     assert every_pick(connection)["picks"] == []
 
 
 def test_a_night_lists_the_picks_of_the_version_last_in_use(connection, forecast, monkeypatch):
-    monkeypatch.setattr("nba_picks.rating.score.MAX_MARKET_GAP", 1.0)
-    monkeypatch.setattr("nba_picks.rating.score.FACTOR", 0.0)
+    pass_easily(monkeypatch)
     offer_star(connection, forecast)
     monkeypatch.setattr("nba_picks.tracking.log.VERSION", "older")
     log_day(connection, forecast)
@@ -255,8 +258,7 @@ class Feed:
 def test_picks_are_settled_the_same_night_and_corrected_in_the_morning(
     connection, forecast, monkeypatch, tmp_path
 ):
-    monkeypatch.setattr("nba_picks.rating.score.MAX_MARKET_GAP", 1.0)
-    monkeypatch.setattr("nba_picks.rating.score.FACTOR", 0.0)
+    pass_easily(monkeypatch)
     star = offer_star(connection, forecast)
     log_day(connection, forecast)
     feed = Feed(night(star, status="in_progress"), night(star))
@@ -275,8 +277,7 @@ def test_picks_are_settled_the_same_night_and_corrected_in_the_morning(
 
 
 def test_a_player_missing_tonight_waits_for_the_full_box_score(connection, forecast, monkeypatch):
-    monkeypatch.setattr("nba_picks.rating.score.MAX_MARKET_GAP", 1.0)
-    monkeypatch.setattr("nba_picks.rating.score.FACTOR", 0.0)
+    pass_easily(monkeypatch)
     star = offer_star(connection, forecast)
     log_day(connection, forecast)
     box = BOX.with_columns(game_id=pl.lit(star["game_id"]))
@@ -422,7 +423,7 @@ def test_a_failure_on_a_screen_is_kept_in_the_log(client, caplog):
 def test_parlays_use_only_the_bets_asked_for(connection, forecast, folder):
     # The surest bets of the day at a generous price, one from each game.
     good = Judgment(0.7, 0.0, 0.68, 20.0, [Factor("One", 0.05), Factor("Two", 0.05)], [])
-    paid = Offer("fanduel", 1.6, 1, 3, 1.6, 0.66)
+    paid = Offer("fanduel", 1.6, 1, others=3, others_chance=0.66)
     picks = []
     for row in forecast.players.unique("game_id", maintain_order=True).iter_rows(named=True):
         bet = Bet(row["game_id"], Market.POINTS, Side.OVER, 9.5, row["player_id"])
@@ -460,8 +461,8 @@ def test_service_judges_once_and_rates_at_each_book(client):
     reply = rate_at(web, [leg_of(star)], fanduel={}, betmgm={"legs": ["+150"]}, bet365={})
     prices = {book: r["legs"][0] and r["legs"][0]["price"] for book, r in reply["books"].items()}
     assert prices == {"fanduel": 2.0, "betmgm": 2.5, "bet365": None}
-    assert reply["books"]["fanduel"]["legs"][0]["chance"] == reply["judged"][0]["chance"]
-    assert reply["books"]["betmgm"]["legs"][0]["chance"] == reply["judged"][0]["chance"]
+    assert reply["books"]["fanduel"]["legs"][0]["own_chance"] == reply["judged"][0]["chance"]
+    assert reply["books"]["betmgm"]["legs"][0]["own_chance"] == reply["judged"][0]["chance"]
 
 
 def test_service_explains_what_it_cannot_rate(client):
@@ -485,7 +486,7 @@ def test_service_rates_a_parlay_at_the_typed_price(client):
     other = {"game_id": game["game_id"], "market": "h2h", "side": "home"}
     typed = {"legs": [None, "1.80"], "parlay": "3.50"}
     book = rate_at(web, [leg_of(star), other], fanduel=typed)["books"]["fanduel"]
-    chance = book["legs"][0]["chance"] * book["legs"][1]["chance"]
+    chance = book["legs"][0]["own_chance"] * book["legs"][1]["own_chance"]
     assert book["parlay"]["price"] == 3.5
     assert book["parlay"]["value"] == pytest.approx(3.5 * chance - 1)
 

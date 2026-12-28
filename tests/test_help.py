@@ -7,6 +7,7 @@ import nba_picks.service
 from nba_picks.model.factors import GROUPS
 from nba_picks.rating import score
 from nba_picks.rating.judge import GAME_FACTORS, LONG_ABSENCE, MIN_GAMES, MIN_MINUTES
+from nba_picks.rating.picks import LINES_APART
 
 WEB = Path(nba_picks.service.__file__).parent / "web"
 HELP = (WEB / "help.js").read_text(encoding="utf-8")
@@ -21,20 +22,28 @@ def text(term):
 def test_the_rules_are_the_real_ones():
     rules = text("rules")
     assert f"under {score.MAX_AGE_MINUTES:.0f} minutes" in rules
-    assert f"at least {score.MIN_VALUE:.0%} more" in rules
     assert f"at least {score.MIN_CHANCE:.0%} of the time" in rules
-    assert f"realistic return is at least {score.MIN_REALISTIC:.0%}" in rules
+    assert f"realistic return is at least {score.MIN_RETURN:.0%}" in rules
+    assert f"at least {score.MIN_OTHERS} other sportsbooks have a line close" in rules
+    assert {market.value for market in score.PROVEN} == {
+        f"player_{stat}" for stat in ("points", "rebounds", "assists")
+    }
+    assert "points, rebounds or assists" in rules
     assert f"after {LONG_ABSENCE} days or more" in rules
     assert f"within {100 * score.MAX_MARKET_GAP:.0f} points" in rules
     assert f"at least {MIN_GAMES} games" in rules
     assert f"at least {MIN_MINUTES:.0f} minutes" in rules
     parlays = text("parlays")
-    assert f"at least {score.MIN_PARLAY_VALUE:.0%}" in parlays
+    assert f"at least {score.MIN_PARLAY_RETURN:.0%}" in parlays
+    assert f"at least {score.MIN_PARLAY_CHANCE:.0%} of the time" in parlays
     assert f"{score.MAX_LEGS} legs at most" in parlays
+    assert f"{score.OUR_SAY:.0%} of the way" in text("chance")
+    assert f"up to {LINES_APART:.0f} away" in text("chance")
+    assert f"at least {score.MIN_RETURN:.0%}" in text("worth")
 
 
 def test_the_score_adds_up():
-    full = score._parts(1, 1, 1, 0, 0)
+    full = score._score(1.0, 1.0)[2]
     words = text("score")
     for points in full.values():
         assert f"{points:.0f}" in words

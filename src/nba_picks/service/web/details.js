@@ -4,7 +4,7 @@ import { explorer, loadPlayer } from "./explorer.js";
 import { help } from "./help.js";
 import { STATS, button, capital, fill, h, icon, money, notice, odds, percent, saveSettings, settings, signed, slider } from "./ui.js";
 
-const FULL = { "Reward": 35, "Risk": 25, "Basketball factors": 15, "Confidence": 15, "Payout against other books": 10 };
+const FULL = { "Return": 70, "Chance of winning": 30 };
 
 export const likely = (start) => (start > 0.97 ? "We are almost sure that he starts"
   : start < 0.03 ? "We are almost sure that he comes off the bench"
@@ -96,9 +96,14 @@ export function pickDetails(pick, game, add) {
     h("dl", { class: "facts hero" }, fact("Price", odds(pick.price)), fact(["Needs to win", help("needs")], percent(1 / pick.price)), fact(["Realistic return", help("realistic")], rating.realistic === null ? "Unknown" : `${signed(rating.realistic)}%`), fact(["Score", help("score")], `${rating.score} (${rating.grade})`)),
     button("filled", "Add to my bet", () => add(pick), "add"),
     rules(rating),
-    h("p", { class: "quiet" }, `By our chance alone this bet returns ${signed(rating.value)}%. ${rating.realistic > rating.value
-      ? "The other sportsbooks give it an even better chance than we do, so the realistic return is higher."
-      : "Against real prices only about 40% of our edge has held up, so the realistic return is what we go by."}`),
+    h("section", { class: "stack tight" }, h("h3", {}, "Where the chance comes from", help("chance")),
+      h("ul", { class: "meters" },
+        pick.others_chance !== null && meter(pick.others === 1 ? "The other sportsbook" : `${pick.others} other sportsbooks`, pick.others_chance, percent(pick.others_chance, 1)),
+        meter("Our own numbers", pick.own_chance, percent(pick.own_chance, 1)),
+        pick.others_chance !== null && meter("Together", pick.chance, percent(pick.chance, 1), undefined, 1 / pick.price)),
+      h("p", { class: "quiet" }, pick.others_chance === null
+        ? "No other sportsbook has this exact bet right now, so nothing confirms our own numbers."
+        : `The mark is ${percent(1 / pick.price, 1)}, which this price needs to break even.`)),
     pick.start !== null && pick.start !== undefined && h("p", { class: "quiet start" }, icon("info"), h("span", {}, `His team has not named its starting five yet. ${likely(pick.start)}, and that is in our numbers.`)),
     h("h3", {}, "Why", help("factors")),
     reasons(pick.factors),
@@ -107,8 +112,7 @@ export function pickDetails(pick, game, add) {
     h("details", {}, h("summary", {}, "Every factor"), factorList(pick.factors)),
     h("details", {}, h("summary", {}, "How the score was made"), parts(rating)),
     h("details", {}, h("summary", {}, "More numbers"), h("dl", { class: "facts" },
-      fact("Our chance", percent(pick.chance, 1)), fact("Cautious chance", percent(pick.cautious, 1)),
+      fact("Return if only we are right", `${signed(rating.value)}%`),
       !STATS[pick.market]?.yesNo && fact(unit, pick.expected.toFixed(1)), fact("Best price anywhere", pick.best_price ? odds(pick.best_price) : "Unknown"),
-      fact("Price seen", age === null ? "Typed by you" : age < 1 ? "Just now" : `${Math.round(age)} min ago`),
-      pick.market_chance !== null && fact("Sportsbooks' chance, for reference only", percent(pick.market_chance)))));
+      fact("Price seen", age === null ? "Typed by you" : age < 1 ? "Just now" : `${Math.round(age)} min ago`))));
 }

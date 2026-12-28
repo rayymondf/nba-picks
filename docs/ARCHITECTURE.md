@@ -95,7 +95,8 @@ needed: the simple update is well calibrated on games it had not seen.
 2. Prices for the same bet are grouped: about 30,000 offers become 10,900 different bets.
 3. Each different bet is judged **once**. All lines of one player and stat are worked out in one
    step, and the answers are kept until stats, injuries or lineups change.
-4. Each bet is then rated at each sportsbook's own price, checked against the rules and ranked.
+4. Each bet is then compared with the other sportsbooks' lines close by, rated at each sportsbook's own price, checked
+   against the rules and ranked.
 
 With 58,000 rated bets this takes about 9 seconds after new stats or news, and 3 seconds
 otherwise, because a bet is judged again only when the forecast changes. Reading and saving the

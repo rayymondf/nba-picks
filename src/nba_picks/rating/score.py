@@ -1,7 +1,8 @@
 """Steps 2 and 3: what does the price pay, which rules hold, and how good is the bet?
 
-The rules and weights are listed in docs/MODEL.md. They are starting values, locked until
-paper trading gives evidence to change them.
+A bet is a pick when its price pays more than the other sportsbooks and our own chance together
+say it is worth. The rules are listed in docs/MODEL.md, and the tests behind them in
+docs/EXPERIMENTS.md.
 """
 
 from dataclasses import dataclass
@@ -9,16 +10,20 @@ from math import prod
 
 from scipy.special import expit, logit
 
-from nba_picks.odds.models import POINT_TOTALS, Market
+from nba_picks.odds.models import PLAYER_MARKETS, Market
 from nba_picks.odds.pricing import kelly_stake
 from nba_picks.rating.judge import Bet, Judgment
 from nba_picks.rating.together import chance_together
 
-MIN_VALUE = 0.03
-MIN_PARLAY_VALUE = 0.05
+# The chance of a bet is the average of the other sportsbooks, moved this far towards ours.
+# Together they did better on past prices than either of them alone.
+OUR_SAY = 0.20
+MIN_RETURN = 0.02
+MIN_PARLAY_RETURN = 0.05
 MIN_CHANCE = 0.40
+MIN_PARLAY_CHANCE = 0.25
+MIN_OTHERS = 2
 MAX_AGE_MINUTES = 5.0
-MIN_BOOKS = 2
 MAX_MARKET_GAP = 0.12
 # With everyone known, our chance to win a game was further from the sportsbooks' in only 1.6% of
 # 2,867 games. So a bigger gap means that somebody is out and we have not heard it yet.
@@ -26,31 +31,22 @@ MAX_GAME_GAP = 0.20
 # A price that would pay this much on average, if the other books are right, is almost always a
 # mistake in the feed or at the book. FanDuel once showed 76.0 for a bet others had at 1.2.
 MAX_PAYBACK = 1.25
-# How much of our disagreement with the sportsbooks has turned out to be right. Measured on
-# 6,881 real lines, see docs/EXPERIMENTS.md. `tracking/trust.py` keeps learning it.
-TRUST = 0.39
-FACTOR = 0.01
-MAJOR = 0.03
 MAX_LEGS = 3
-GRADES = ((70, "A"), (55, "B"), (40, "C"))
+GRADES = ((70, "A"), (55, "B"), (35, "C"))
+# The only bets that were tested on past prices. The others are rated and followed, not picked.
+PROVEN = {Market.POINTS, Market.REBOUNDS, Market.ASSISTS}
 # Game lines: past closing spreads beat the model, and its totals came out too high in the
-# final test, see docs/EXPERIMENTS.md. They are rated but not recommended for now.
+# final test, see docs/EXPERIMENTS.md.
 HELD_BACK = "our model has not shown it can beat sportsbooks on game lines"
-ONE_SIDED = "no sportsbook prices both sides of it, so its price cannot be checked"
-# Past picks with less than this did not beat the last price before tip-off. Those with more did.
-MIN_REALISTIC = 0.02
-TOO_SMALL = (
-    f"its realistic return is under +{MIN_REALISTIC:.0%}, and an edge that small is not proven"
-)
+UNTESTED = "picks on this stat have not been tested on past prices yet"
+ONE_SIDED = "no other sportsbook has a fresh price close to it, so this price cannot be checked"
+TOO_SMALL = f"it returns less than +{MIN_RETURN:.0%} on average"
 # Words that tell which rule a problem comes from. A bet that only one of these rules holds back
 # is followed too, so its results show whether the rule is worth keeping.
 RULES_ON_TRIAL = {
-    "fewer than two basketball reasons": "Two reasons for it",
-    "is strongly against it": "Nothing strongly against it",
-    "no second sportsbook": "A second sportsbook",
+    "only one other sportsbook": "Two other sportsbooks",
     "from the sportsbooks' average": "Within 12 points",
     "expect a very different game": "Same view of the game",
-    "if our chance is a little too high": "Careful return",
     TOO_SMALL: "Realistic return",
     "it wins only": "40% chance",
     "minutes expected": "15 minutes",
@@ -58,7 +54,6 @@ RULES_ON_TRIAL = {
     "after a long absence": "Not his first game back",
     "listed as questionable": "Not questionable",
 }
-UNPROVEN = {Market.SPREAD, Market.MONEYLINE, *POINT_TOTALS}
 
 
 @dataclass(frozen=True)
@@ -68,10 +63,11 @@ class Offer:
     book: str
     price: float  # decimal
     age_minutes: float | None = None  # None if the person typed the price in
-    books: int = 1  # how many books quote this exact bet
-    best_price: float | None = None  # the best of those prices
-    market_chance: float | None = None  # the books' average chance without their margin
-    trust: float = TRUST  # the share of our disagreement with them that proves right
+    fair: float | None = None  # this book's own chance, without its margin
+    others: int = 0  # how many other books price both sides of it, or of a line close to it
+    others_chance: float | None = None  # their average chance, without their margin
+    best_price: float | None = None  # the best price at any book
+    market_chance: float | None = None  # the middle chance of all books, to compare ours with
     game_gap: float = 0.0  # for a player's bet: how far apart we are on who wins his game
 
 
@@ -79,45 +75,34 @@ class Offer:
 class Rating:
     score: int
     grade: str
-    value: float  # average profit per dollar
-    cautious_value: float
-    # What such bets have really returned: our edge, cut to the share that proved right. It
-    # needs the books' prices, so it is only used to hold bets back and to size stakes.
-    realistic: float | None
+    chance: float  # the sportsbooks' and ours together, or only ours if nobody else prices it
+    value: float  # average profit per dollar if only our own chance is right
+    realistic: float | None  # average profit per dollar at `chance`. None if it is only ours
     stake: float  # share of the bankroll
     parts: dict[str, float]
     broken: list[str]  # rules this bet breaks; empty for a recommended pick
-    worth_from: float  # the lowest price at which it pays enough, whatever the other rules say
+    worth_from: float | None  # the lowest price that returns enough, whatever other rules say
 
     @property
     def recommended(self) -> bool:
-        return not self.broken and self.grade != "D"
+        return not self.broken
 
     @property
     def tracked(self) -> bool:
-        """Logged for the record. Game lines are too, so the record can prove them or not."""
-        return self.grade != "D" and set(self.broken) <= {HELD_BACK}
+        """Logged for the record. Bets not picked for lack of proof are too, to get that proof."""
+        return set(self.broken) <= {HELD_BACK, UNTESTED}
 
     @property
     def held_back_by(self) -> str | None:
         """The rule on trial that is the only reason this bet is not a pick."""
-        if self.grade == "D":
-            return None
         rules = {
             next((name for words, name in RULES_ON_TRIAL.items() if words in problem), None)
             for problem in self.broken
         }
-        return rules.pop() if len(rules) == 1 else None
-
-
-def _worth_from(price: float, tie: float, least: float, values: list[float | None]) -> float:
-    """The price at which our return, the careful one and the realistic one are all high enough.
-
-    A return is chance x price + tie - 1, so each chance follows from the return at `price`.
-    """
-    needs = [least, 0.0, MIN_REALISTIC]
-    known = [(need, value) for need, value in zip(needs, values, strict=True) if value is not None]
-    return max(price * (1 - tie + need) / max(1e-6, value + 1 - tie) for need, value in known)
+        # Nearly every bet loses money. Only those that come close say something about the limit.
+        if len(rules) != 1 or (self.realistic or 0) < 0:
+            return None
+        return rules.pop()
 
 
 def _ramp(value: float, zero: float, full: float) -> float:
@@ -128,99 +113,66 @@ def value_of(chance: float, push: float, price: float) -> float:
     return chance * price + push - 1
 
 
-def realistic_chance(judgment: Judgment, offer: Offer) -> float | None:
-    """Between the sportsbooks' chance and ours, as far towards ours as the past supports."""
-    if offer.market_chance is None:
+def joint_chance(judgment: Judgment, offer: Offer) -> float | None:
+    """The average of the other sportsbooks, moved a little towards ours."""
+    if offer.others_chance is None:
         return None
     ours = judgment.chance / (1 - judgment.push)
-    a, b = (float(logit(min(0.999, max(0.001, each)))) for each in (offer.market_chance, ours))
-    return float(expit(a + offer.trust * (b - a))) * (1 - judgment.push)
+    a, b = (float(logit(min(0.999, max(0.001, each)))) for each in (offer.others_chance, ours))
+    return float(expit(a + OUR_SAY * (b - a))) * (1 - judgment.push)
 
 
-def _parts(
-    value: float, chance: float, support: float, doubt: float, payout_gap: float
-) -> dict[str, float]:
-    return {
-        "Reward": 35 * _ramp(value, 0.0, 0.15),
-        "Risk": 25 * _ramp(chance, 0.35, 0.70),
-        "Basketball factors": 15 * support,
-        "Confidence": 15 * (1 - _ramp(doubt, 0.0, 0.10)),
-        "Payout against other books": 10 * (1 - _ramp(payout_gap, 0.0, 0.02)),
+def _score(realistic: float | None, chance: float) -> tuple[int, str, dict[str, float]]:
+    """Mostly the return, because only that has told good bets from bad ones on past prices."""
+    parts = {
+        "Return": 70 * _ramp(-1.0 if realistic is None else realistic, -0.02, 0.06),
+        "Chance of winning": 30 * _ramp(chance, 0.35, 0.70),
     }
-
-
-def _support(judgment: Judgment) -> float:
-    """1 when every factor that matters helps the bet, 0 when they cancel out or oppose it."""
-    effects = [f.effect for f in judgment.factors if abs(f.effect) >= FACTOR]
-    size = sum(map(abs, effects))
-    return max(0.0, sum(effects) / size) if size else 0.0
-
-
-def _payout_gap(offer: Offer) -> float:
-    return 1 - offer.price / offer.best_price if offer.best_price else 0.0
-
-
-def _grade(parts: dict[str, float]) -> tuple[int, str]:
     score = round(sum(parts.values()))
-    return score, next((grade for least, grade in GRADES if score >= least), "D")
+    return score, next((grade for least, grade in GRADES if score >= least), "D"), parts
 
 
-def _leg_problems(market: Market, judgment: Judgment, offer: Offer) -> list[str]:
+def _problems(market: Market, judgment: Judgment, offer: Offer) -> list[str]:
     broken = list(judgment.problems)
-    if market in UNPROVEN:
+    if market not in PLAYER_MARKETS:
         broken.append(HELD_BACK)
-    helping = [f for f in judgment.factors if f.effect >= FACTOR]
-    against = [f for f in judgment.factors if f.effect <= -MAJOR]
-    if len(helping) < 2:
-        broken.append("fewer than two basketball reasons support it")
-    broken += [f"{factor.name.lower()} is strongly against it" for factor in against]
+    elif market not in PROVEN:
+        broken.append(UNTESTED)
     if offer.age_minutes is not None and offer.age_minutes > MAX_AGE_MINUTES:
         broken.append(f"the price is {offer.age_minutes:.0f} minutes old")
-    if offer.books < MIN_BOOKS:
-        broken.append("no second sportsbook has this exact bet")
-    # Comparing with the market only holds a bet back. It never changes the chance.
-    if offer.market_chance is None:
-        broken.append(ONE_SIDED)
-    else:
-        ours = judgment.chance / (1 - judgment.push)
-        if abs(ours - offer.market_chance) > MAX_MARKET_GAP:
-            broken.append(
-                "more than 12 points from the sportsbooks' average, so we may be missing news"
-            )
-        if offer.game_gap > MAX_GAME_GAP:
-            broken.append(
-                "the sportsbooks expect a very different game, so a key player may be out: "
-                "wait for the lineups"
-            )
-        if offer.age_minutes is not None and offer.price * offer.market_chance > MAX_PAYBACK:
-            broken.append(
-                "it pays far more than at every other sportsbook, so it looks like a mistake"
-            )
+    if offer.others_chance is None:
+        return [*broken, ONE_SIDED]
+    if offer.others < MIN_OTHERS:
+        broken.append("only one other sportsbook has a line close to this one")
+    if abs(judgment.chance / (1 - judgment.push) - offer.others_chance) > MAX_MARKET_GAP:
+        broken.append(
+            "more than 12 points from the sportsbooks' average, so we may be missing news"
+        )
+    if offer.game_gap > MAX_GAME_GAP:
+        broken.append(
+            "the sportsbooks expect a very different game, so a key player may be out: "
+            "wait for the lineups"
+        )
+    if offer.age_minutes is not None and offer.price * offer.others_chance > MAX_PAYBACK:
+        broken.append("it pays far more than at every other sportsbook, so it looks like a mistake")
     return broken
 
 
 def rate(market: Market, judgment: Judgment, offer: Offer) -> Rating:
-    value = value_of(judgment.chance, judgment.push, offer.price)
-    cautious = value_of(judgment.cautious, judgment.push, offer.price)
-    parts = _parts(
-        value, judgment.chance, _support(judgment), judgment.chance - judgment.cautious,
-        _payout_gap(offer),
-    )  # fmt: skip
-    broken = _leg_problems(market, judgment, offer)
-    if value < MIN_VALUE:
-        broken.append(f"expected return is {value:+.1%}, below +{MIN_VALUE:.0%}")
-    elif cautious < 0:
-        broken.append("it loses money if our chance is a little too high")
-    likely = realistic_chance(judgment, offer)
-    realistic = None if likely is None else value_of(likely, judgment.push, offer.price)
-    if realistic is not None and realistic < MIN_REALISTIC:
+    joint, push = joint_chance(judgment, offer), judgment.push
+    chance = judgment.chance if joint is None else joint
+    realistic = None if joint is None else value_of(joint, push, offer.price)
+    broken = _problems(market, judgment, offer)
+    if realistic is not None and realistic < MIN_RETURN:
         broken.append(TOO_SMALL)
-    if judgment.chance < MIN_CHANCE:
-        broken.append(f"it wins only {judgment.chance:.0%} of the time, below {MIN_CHANCE:.0%}")
-    score, grade = _grade(parts)
-    stake = 0.0 if broken or not likely else kelly_stake(likely / (1 - judgment.push), offer.price)
-    worth = _worth_from(offer.price, judgment.push, MIN_VALUE, [value, cautious, realistic])
-    return Rating(score, grade, value, cautious, realistic, stake, parts, broken, worth)
+    if chance < MIN_CHANCE:
+        broken.append(f"it wins only {chance:.0%} of the time, below {MIN_CHANCE:.0%}")
+    score, grade, parts = _score(realistic, chance)
+    stake = 0.0 if broken else kelly_stake(chance / (1 - push), offer.price)
+    return Rating(
+        score, grade, chance, value_of(judgment.chance, push, offer.price), realistic, stake,
+        parts, broken, None if joint is None else (1 - push + MIN_RETURN) / max(1e-6, joint),
+    )  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -229,13 +181,6 @@ class Leg:
     judgment: Judgment
     offer: Offer
     at_home: bool | None = None  # for a player: is it their team's home game?
-
-
-def parlay_chance(legs: list[Leg], cautious: bool = False) -> float:
-    """The chance that every leg wins, allowing for how legs in one game move together."""
-    homes = {leg.bet.player_id: bool(leg.at_home) for leg in legs if leg.bet.player_id}
-    chances = [leg.judgment.cautious if cautious else leg.judgment.chance for leg in legs]
-    return chance_together([leg.bet for leg in legs], chances, homes)
 
 
 def rate_parlay(legs: list[Leg], price: float | None = None) -> Rating:
@@ -249,50 +194,43 @@ def rate_parlay(legs: list[Leg], price: float | None = None) -> Rating:
     if len({leg.offer.book for leg in legs}) > 1:
         raise ValueError("all legs must be at the same sportsbook")
     same_game = len({leg.bet.game_id for leg in legs}) < len(legs)
-    chance, cautious = parlay_chance(legs), parlay_chance(legs, cautious=True)
     if same_game and any(leg.judgment.push for leg in legs):
         raise ValueError("a same-game parlay needs lines that cannot tie, such as 20.5")
     if same_game and price is None:
         raise ValueError("type the price your app shows for the whole same-game parlay")
     payout = price or prod(leg.offer.price for leg in legs)
-    # If one leg ties, the parlay is paid on the others, so a tie counts as winning at 1.0.
-    ties = [(leg.judgment.push, leg.offer.price) for leg in legs]
+    bets = [leg.bet for leg in legs]
+    homes = {leg.bet.player_id: bool(leg.at_home) for leg in legs if leg.bet.player_id}
 
-    def value_at(win: float, singles: list[float]) -> float:
-        if not any(push for push, _ in ties):
-            return win * payout - 1
-        shares = zip(singles, ties, strict=True)
-        return payout * prod(single + push / paid for single, (push, paid) in shares) - 1
+    def value_at(singles: list[float]) -> float:
+        if not any(leg.judgment.push for leg in legs):
+            return chance_together(bets, singles, homes) * payout - 1
+        # If one leg ties, the parlay is paid on the others, so a tie counts as winning at 1.0.
+        shares = (
+            single + leg.judgment.push / leg.offer.price
+            for single, leg in zip(singles, legs, strict=True)
+        )
+        return payout * prod(shares) - 1
 
-    value = value_at(chance, [leg.judgment.chance for leg in legs])
-    cautious_value = value_at(cautious, [leg.judgment.cautious for leg in legs])
-    support = sum(_support(leg.judgment) for leg in legs) / len(legs)
-    # Nobody else quotes the same same-game parlay, so it earns no points for its payout.
-    best = prod(leg.offer.best_price or leg.offer.price for leg in legs)
-    gap = 1.0 if same_game else 1 - payout / best
-    parts = _parts(value, chance, support, chance - cautious, gap)
+    ours = [leg.judgment.chance for leg in legs]
+    known = [each for leg in legs if (each := joint_chance(leg.judgment, leg.offer)) is not None]
+    joint = known if len(known) == len(legs) else None
+    chance = chance_together(bets, joint or ours, homes)
+    realistic = value_at(joint) if joint else None
     broken = [
         f"leg {number}: {problem}"
         for number, leg in enumerate(legs, start=1)
-        for problem in _leg_problems(leg.bet.market, leg.judgment, leg.offer)
+        for problem in _problems(leg.bet.market, leg.judgment, leg.offer)
     ]
     if len(legs) > MAX_LEGS:
         broken.append(f"more than {MAX_LEGS} legs")
-    if value < MIN_PARLAY_VALUE:
-        broken.append(f"expected return is {value:+.1%}, below +{MIN_PARLAY_VALUE:.0%}")
-    elif cautious_value < 0:
-        broken.append("it loses money if our chance is a little too high")
-    known = [each for leg in legs if (each := realistic_chance(leg.judgment, leg.offer))]
-    likely = None
-    if len(known) == len(legs):
-        homes = {leg.bet.player_id: bool(leg.at_home) for leg in legs if leg.bet.player_id}
-        likely = chance_together([leg.bet for leg in legs], known, homes)
-    realistic = None if likely is None else value_at(likely, known)
-    if realistic is not None and realistic < MIN_REALISTIC:
-        broken.append(TOO_SMALL)
-    if chance < MIN_CHANCE:
-        broken.append(f"it wins only {chance:.0%} of the time, below {MIN_CHANCE:.0%}")
-    score, grade = _grade(parts)
-    stake = 0.0 if broken or likely is None else kelly_stake(likely, payout)
-    worth = _worth_from(payout, 0.0, MIN_PARLAY_VALUE, [value, cautious_value, realistic])
-    return Rating(score, grade, value, cautious_value, realistic, stake, parts, broken, worth)
+    if realistic is not None and realistic < MIN_PARLAY_RETURN:
+        broken.append(f"it returns {realistic:+.1%} on average, below +{MIN_PARLAY_RETURN:.0%}")
+    if chance < MIN_PARLAY_CHANCE:
+        broken.append(f"it wins only {chance:.0%} of the time, below {MIN_PARLAY_CHANCE:.0%}")
+    score, grade, parts = _score(realistic, chance)
+    stake = 0.0 if broken else kelly_stake(chance, payout)
+    worth = None
+    if realistic is not None:
+        worth = payout * (1 + MIN_PARLAY_RETURN) / max(1e-6, realistic + 1)
+    return Rating(score, grade, chance, value_at(ours), realistic, stake, parts, broken, worth)

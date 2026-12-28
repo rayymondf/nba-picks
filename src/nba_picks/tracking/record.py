@@ -8,7 +8,7 @@ import polars as pl
 
 from nba_picks.odds.models import PLAYER_MARKETS, Market, Side
 from nba_picks.storage.database import Connection
-from nba_picks.tracking.log import HELD_BACK_BY, VERSION
+from nba_picks.tracking.log import HELD_BACK_BY, OLD_WAY, VERSION
 
 NEEDED = 300  # players, each on one night: several bets on one player win or lose together
 NEEDED_NIGHTS = 14
@@ -176,7 +176,7 @@ def every_pick(connection: Connection, day: str | None = None) -> dict[str, obje
 
 
 def report(connection: Connection) -> dict[str, Record]:
-    """Overall first, then parts of it, each sportsbook, and the game lines held back."""
+    """Overall first, the old way to pick, then parts, each sportsbook, and what is held back."""
     picks = load(connection)
     recommended = picks.filter(pl.col("recommended") == 1)
     each = distinct(recommended)
@@ -187,6 +187,7 @@ def report(connection: Connection) -> dict[str, Record]:
     late = tip - made <= FIVES_ARE_KNOWN
     records = {
         "All recommended picks": summarise(each),
+        "The old way to pick": summarise(distinct(load(connection, OLD_WAY))),
         "Only the best bet on each player": summarise(best_of_each(recommended)),
         "Overs": summarise(each.filter(over)),
         "Unders": summarise(each.filter(under)),
@@ -196,8 +197,11 @@ def report(connection: Connection) -> dict[str, Record]:
     for book in recommended["book"].unique().sort():
         records[book] = summarise(recommended.filter(pl.col("book") == book))
     held = picks.filter(pl.col("recommended") == 0)
-    if len(held):
-        records["Game lines, held back"] = summarise(distinct(held))
+    game_line = pl.col("market").is_in(GAME_LINES)
+    parts = {"Other stats, held back": ~game_line, "Game lines, held back": game_line}
+    for name, part in parts.items():
+        if len(rows := held.filter(part)):
+            records[name] = summarise(distinct(rows))
     return records
 
 

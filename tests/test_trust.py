@@ -5,9 +5,8 @@ import pytest
 from scipy.special import expit, logit
 
 from nba_picks.odds.models import Market
-from nba_picks.rating.score import TRUST
 from nba_picks.storage.database import stamp, transaction
-from nba_picks.tracking.trust import learn, shares
+from nba_picks.tracking.trust import START, learn
 
 NOW = stamp(datetime(2026, 1, 15, tzinfo=UTC))
 
@@ -33,12 +32,12 @@ def add(connection, market, right, lines, seed=1, per_game=10):
 
 
 def test_without_results_it_keeps_the_measured_share(connection):
-    assert shares(connection) == {None: TRUST}
+    assert learn(connection)[None].share == START
 
 
 def test_a_few_results_hardly_move_it(connection):
     add(connection, Market.POINTS, right=1.0, lines=60)
-    assert shares(connection)[None] == pytest.approx(TRUST, abs=0.05)
+    assert learn(connection)[None].share == pytest.approx(START, abs=0.05)
 
 
 def test_many_results_decide_it_for_each_stat(connection):
@@ -74,4 +73,4 @@ def test_ties_players_who_sat_out_and_unpriced_lines_do_not_count(connection):
         connection.execute("UPDATE forecasts SET actual = 10.5 WHERE player_id = 0")
         connection.execute("UPDATE forecasts SET actual = NULL WHERE player_id = 1")
         connection.execute("UPDATE forecasts SET market_chance = NULL WHERE player_id = 2")
-    assert shares(connection) == {None: TRUST}
+    assert learn(connection)[None].share == START

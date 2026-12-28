@@ -136,25 +136,27 @@ export async function buildScreen(status, games) {
   }
 
   // The answer first: bet or skip, where, and the one reason that matters most.
-  function verdict(book, result, chance, best) {
+  function verdict(book, result, own, best) {
     const rating = result && ratingOf(result);
     if (!rating) {
       return h("article", { class: "card verdict-card" }, h("h3", {}, "Type a price to rate it"),
-        h("p", { class: "quiet" }, result?.problem ? `${capital(result.problem)}.` : `We think it wins ${percent(chance)} of the time. Type what ${book ? names[book] : "your app"} pays below to see if that is worth it.`),
+        h("p", { class: "quiet" }, result?.problem ? `${capital(result.problem)}.` : `By our own numbers it wins ${percent(own)} of the time. Type what ${book ? names[book] : "your app"} pays below to see if that is worth it.`),
         !result?.problem && slip.length === 1 && STATS[slip[0].market] && h("p", { class: "quiet" }, "None of these apps has this exact line in our prices. Open “Recent games and other lines” to see the lines they do have."));
     }
     const { price } = answer(result);
+    const { chance } = rating;
+    const checked = rating.realistic !== null;
     const needed = 1 / price;
     const good = rating.recommended;
     const title = good ? `Good bet at ${names[book]}` : rating.realistic > 0 ? "Close, but not a pick" : "Skip this one";
-    const enough = price >= rating.worth_from;
+    const enough = checked && price >= rating.worth_from;
     return h("article", { class: `card verdict-card ${good ? "good" : ""}` },
       h("div", { class: "row" }, h("h3", {}, title), h("span", {}, grade(rating), help("score"))),
-      h("p", {}, `We think it wins ${percent(chance)} of the time. ${names[book]} pays ${odds(price)}, which has to win ${percent(needed)} to break even.`),
-      h("div", { class: "gauge", role: "img", "aria-label": `Our chance ${percent(chance)}, needed ${percent(needed)}` },
+      h("p", {}, `${checked ? "The other sportsbooks and our own numbers together say" : "By our own numbers"} it wins ${percent(chance)} of the time. ${names[book]} pays ${odds(price)}, which has to win ${percent(needed)} to break even.`),
+      h("div", { class: "gauge", role: "img", "aria-label": `Chance ${percent(chance)}, needed ${percent(needed)}` },
         h("span", { class: "track big-track" }, h("i", { style: { width: percent(chance, 1) } }), h("em", { style: { left: percent(needed, 1) } })),
-        h("p", { class: "ends" }, h("span", {}, `Our chance ${percent(chance)}`), h("span", {}, `The line marks ${percent(needed)}, break even`))),
-      h("p", {}, h("strong", {}, `Worth it from ${odds(rating.worth_from)}`), enough ? " and up, so this price is high enough." : ", and this price is lower than that.", help("worth")),
+        h("p", { class: "ends" }, h("span", {}, `Chance ${percent(chance)}`), h("span", {}, `The line marks ${percent(needed)}, break even`))),
+      checked && h("p", {}, h("strong", {}, `Worth it from ${odds(rating.worth_from)}`), enough ? " and up, so this price is high enough." : ", and this price is lower than that.", help("worth")),
       !good && best && h("p", {}, h("strong", {}, `It is a good bet at ${names[best[0]]}, `), `which pays ${odds(answer(best[1]).price)}.`),
       !good && h("div", {}, h("p", {}, h("strong", {}, "Why it is not a pick"), help("rules")), h("ul", { class: "bullets" }, rating.broken.map((rule) => h("li", {}, capital(rule))))));
   }
@@ -204,8 +206,8 @@ export async function buildScreen(status, games) {
     const share = (each) => percent(each, each < 0.1 ? 1 : 0);
     const apart = judged.reduce((total, leg) => total * leg.chance, 1);
     return h("div", { class: "together" },
-      h("p", {}, h("strong", {}, share(chance)), " chance that all of them win. ",
-        `The price has to pay more than ${odds(1 / chance)} to be worth it.`),
+      h("p", {}, h("strong", {}, share(chance)), " chance that all of them win, by our own numbers. ",
+        `At that chance the price has to pay more than ${odds(1 / chance)}.`),
       h("p", { class: "quiet" }, `Results in one game affect each other. If they didn't, the chance would be ${share(apart)}.`));
   }
 
@@ -231,14 +233,14 @@ export async function buildScreen(status, games) {
     }
     if (turn !== asked) return;
     // Picks first, then what returns most, then the apps without a price.
-    const worth = (result) => { const rating = ratingOf(result); return rating ? rating.value + (rating.recommended ? 100 : 0) : -Infinity; };
+    const worth = (result) => { const rating = ratingOf(result); return rating ? (rating.realistic ?? rating.value - 10) + (rating.recommended ? 100 : 0) : -Infinity; };
     const order = Object.entries(reply.books).sort(([, a], [, b]) => worth(b) - worth(a) || 0);
     const [book, result] = order.find(([key]) => key === form.book) || order[0] || [];
     const chance = reply.chance;
     const rating = result && ratingOf(result);
     const late = slip.filter((leg) => started(leg.game_id)).length;
     // In a parlay, the leg that costs the most at this app.
-    const costs = slip.length > 1 && result ? result.legs.map((leg) => leg?.rating.value ?? 0) : [];
+    const costs = slip.length > 1 && result ? result.legs.map((leg) => leg?.rating.realistic ?? 0) : [];
     const weakest = Math.min(0, ...costs);
     redraw(results,
       h("div", { class: "row" }, heading, h("button", { type: "button", class: "button text", onclick: () => { slip.length = 0; changed(); dispatchEvent(new Event("slip")); } }, "Clear")),
@@ -246,7 +248,7 @@ export async function buildScreen(status, games) {
         const judgment = reply.judged[at];
         return h("li", {}, h("div", { class: "row" },
           h("div", { class: "leg" }, dot(STATS[leg.market]?.color), h("div", {}, h("strong", {}, judgment?.label || leg.label || "Bet"),
-            judgment && h("p", { class: "quiet" }, started(leg.game_id) ? "This game has started" : `Wins ${percent(judgment.chance)} of the time`, rating && weakest < 0 && costs[at] === weakest && ". The weakest leg: it lowers the return"))),
+            judgment && h("p", { class: "quiet" }, started(leg.game_id) ? "This game has started" : `Wins ${percent(result?.legs[at]?.chance ?? judgment.chance)} of the time`, rating && weakest < 0 && costs[at] === weakest && ". The weakest leg: it lowers the return"))),
           h("button", { type: "button", class: "icon-button", "aria-label": `Remove ${judgment?.label || "bet"}`,
             onclick: () => { slip.splice(at, 1); changed(); dispatchEvent(new Event("slip")); } }, icon("delete"))));
       })),

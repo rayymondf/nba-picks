@@ -86,19 +86,19 @@ The small "?" beside a term explains it. Point at it, or tap it on a phone.
 
 | On the card | Meaning |
 | --- | --- |
-| Our chance | How often we expect this bet to win, from basketball only |
+| Chance | How often the bet should win: the average of the other sportsbooks, moved 20% towards our own number |
 | Needs to win | How often it must win for the price to break even |
-| Realistic return | Average profit per dollar, keeping only the part of our edge that held up in the past |
-| Score and grade | 0 to 100. A is 70 or more, B is 55, C is 40. Lower is not recommended |
-| Sportsbooks' chance | What the prices say. For reference only |
+| Realistic return | Average profit per dollar at that chance |
+| Score and grade | 0 to 100. A is 70 or more, B is 55, C is 35 |
+| Our own numbers | What we think from basketball only, without seeing a price |
 | Stake | A quarter of the Kelly formula, at most 1% of your bankroll |
 | Price age | How old the price is. Always check it in your app before betting |
 
 ## What makes a bet recommended
 
-The full list is in `docs/MODEL.md`. In short: at least a 3% return, a realistic return of
-at least 2%, at least a 40% chance, two basketball factors in favour and none strongly against, a fresh price that
-a second sportsbook confirms, and a player who is healthy and plays enough.
+The full list is in `docs/MODEL.md`. In short: a bet on points, rebounds or assists, a realistic
+return of at least 2%, at least a 40% chance, a fresh price that two other sportsbooks can confirm, and a player who is
+healthy and plays enough.
 
 ## Sportsbooks
 

@@ -934,7 +934,141 @@ minus means better than the sportsbooks.
 4. **News and other people's money.** From the first price to the last their mistakes shrink by 0.0020 ± 0.0011.
 
 **Ours and theirs together beat the last price**, by three margins. The realistic return already works this way, so
-it is the best forecast we have. It never changes our own chance, as Raymond asked.
+it is the best forecast we have. Our own chance stays free of prices.
+
+### Where the missed minutes come from
+
+6,588 player games since November 10, 304 games. How much of our misses each cause explains, in games not used to
+fit it:
+
+| Cause | On its own | Only through it |
+| --- | --- | --- |
+| Played well or badly | 27% | 13% |
+| Left early: did not play in the last quarter of a game that was close enough | 14% | 9% |
+| Fouls, his own and teammates' | 10% | 3% |
+| Blowout | 7% | 2% |
+| Overtime | 2% | 1% |
+| A teammate left early | 2% | 0% |
+| All together | 42% | |
+
+All of these happen during the game. The rest is mostly the coach and chance. A player's last miss says almost
+nothing about the next (correlation 0.05, the last five 0.08). So better minutes forecasts are not the way out.
+
+## Choosing picks with the sportsbooks' prices (2026-12-28)
+
+Raymond asked for a real change, because training and new factors gain so little. The idea: take the average
+chance of the *other* sportsbooks for a bet, mix in 20% of ours, and pick the prices that pay more than that. At
+least two others must have the same line. No other rule is used in this test. The weights 20% and 35% were set beforehand.
+
+Against the last price before tip-off, first price of the day, points, rebounds and assists:
+
+| Way to pick | Bets | All | First half | Second half |
+| --- | --- | --- | --- | --- |
+| Rules 6 (version 2.19) | 263 | +3.1% ± 0.5 | +3.5% ± 1.1 | +3.0% ± 0.6 |
+| Prices alone, 2% or more | 281 | +0.5% ± 0.4 | +0.2% ± 0.6 | +0.9% ± 0.7 |
+| Prices and 20% ours, 0% or more | 1,427 | +3.4% ± 0.4 | +3.1% ± 0.5 | +3.8% ± 0.5 |
+| **Prices and 20% ours, 2% or more** | 628 | **+5.7% ± 0.6** | +5.5% ± 0.8 | +6.1% ± 0.8 |
+| Prices and 35% ours, 2% or more | 1,249 | +3.9% ± 0.4 | +3.7% ± 0.6 | +4.3% ± 0.5 |
+
+**All of these are flattered,** because the test knew who would play and the first price did not. So only players whose
+team had the same five and the same regulars as the game before (37% of teams):
+
+| Way to pick | Bets | Against the last price | Bets | Real result at the last price |
+| --- | --- | --- | --- | --- |
+| Rules 6 (version 2.19) | 92 | +1.4% ± 0.6 | 160 | +9.3% ± 8.6 |
+| **Prices and 20% ours, 2% or more** | 209 | **+2.9% ± 0.4** | 414 | +9.0% ± 4.9 |
+
+This is the fairer number: about half of what the tables above and "Is each pass rule right?" show.
+
+**December 27, with the prices and forecasts the live app had:** 147 bets on points, rebounds and assists, +1.9% ± 9.2.
+On the other stats, such as threes, steals and combined ones, 180 bets lost 11.8% ± 6.5. Those stats were never
+tested on past prices. Prices must be from the same minutes: with older ones mixed in, the odd price is usually
+just an old one, and the bets lost 10%.
+
+### A second stage that learns the weights
+
+We let the data choose the weights day by day, as [Benter](https://www.gwern.net/doc/statistics/decision/1994-benter.pdf)
+did for horse races. No sportsbook was sharper than the average of the others, so they all count the same. The learned
+weight for our own chance was 27% for points, 47% for rebounds and 17% for assists at the last price, which was only
+0.0004 ± 0.0002 better than a flat 20%. The flat 20% stays.
+
+## The race of prototypes (2026-12-28)
+
+Raymond asked for a base and several different algorithms, all tested the same way, before choosing a final one.
+
+**The test.** 216,873 prices for points, rebounds and assists at 8 sportsbooks, 214 games on 32 days, each seen several
+times a day. A bet is taken the first time that it returns 2% or more, at FanDuel, DraftKings, BetMGM, Caesars, BetRivers
+or Fanatics. Prototypes that learn were trained on earlier days only. Days 8 to 21 were for choosing, days 22 to 32 for
+one final exam. Each has two scores: its value according to the last average of the other sportsbooks, and the real
+profit. Only teams with the same five and regulars as the game before count, because the test knew who would play.
+
+| Prototype, days 8 to 21 | Bets | Against the last price | Real profit |
+| --- | --- | --- | --- |
+| **Base:** same line at 2 others, 20% ours | 261 | +2.6% ± 0.3 | -2.4% ± 5.5 |
+| Same line, prices only | 132 | +1.6% ± 0.4 | -17.1% ± 7.4 |
+| Every line, prices only | 228 | +1.7% ± 0.3 | -14.0% ± 5.6 |
+| **Every line, 20% ours** | 359 | +2.9% ± 0.3 | +1.0% ± 4.1 |
+| Every line, 20% the last ten games instead of ours | 615 | -0.2% ± 0.3 | -0.0% ± 3.5 |
+| A sportsbook that is late to follow the others | 15 | +3.5% ± 1.6 | -21.5% ± 23.0 |
+| Sharper sportsbooks count more | 231 | +1.6% ± 0.3 | -13.8% ± 5.6 |
+| Forecast of the last price, with trees | 343 | +2.7% ± 0.3 | +4.8% ± 4.7 |
+| The same without our numbers | 182 | +2.0% ± 0.4 | -19.7% ± 7.5 |
+| The same with a simple formula | 372 | +2.5% ± 0.3 | +5.8% ± 4.4 |
+| Mistake hunter: learns where the prices are wrong | 904 | -1.2% ± 0.2 | +1.0% ± 2.9 |
+| Blend of "every line" and the forecast of the last price | 337 | +3.0% ± 0.3 | +3.5% ± 4.1 |
+| The blend, and all judges must agree | 217 | +3.2% ± 0.3 | +0.7% ± 5.5 |
+| The blend with 35% ours | 439 | +2.3% ± 0.3 | +3.3% ± 4.3 |
+
+One more, the blend together with the base, was like the blend: +3.0% ± 0.3 on 326 bets.
+
+| Final exam, days 22 to 32 | Bets | Against the last price | Real profit |
+| --- | --- | --- | --- |
+| Base | 176 | +2.3% ± 0.7 | +0.9% ± 7.0 |
+| **Every line, 20% ours** | 255 | +2.7% ± 0.4 | -0.6% ± 5.1 |
+| Blend | 256 | +2.8% ± 0.4 | +6.3% ± 6.0 |
+
+**What we learned**
+
+1. **Reading every line wins.** Its bets are as good as those of the base, and there are 40% more. On both parts together it earned
+   6.3 ± 1.1 stakes more against the last price, six margins. The app uses a quick way to do this that gives the same chances
+   within 0.1 point on average (+5.6 ± 1.0).
+2. **Our own forecast is what makes it work.** Every version that used prices alone lost money. Last prices moved 15.5% ± 1.0 of the way from
+   the sportsbooks' average towards our number, about the same for points, rebounds and assists. So 20% is about right.
+3. **The blend is not better than the simple version** (6.5 against 6.3 stakes), and it needs training. It is left out.
+4. **Real profit is not proven for any of them.** The version in the app made +2.1% ± 3.2 on 614 bets, days 8 to 32.
+
+**Can the last price be trusted as a judge?** Yes, as far as we can see. On 18,140 lines the last average said over 55.3% of
+the time and it happened 54.7%, a gap of 0.6 ± 0.6. The bets of the winner were worth +2.7% ± 0.2 by the last price, and
+really earned +2.1% ± 3.2: that fits, but the real number alone could still be luck. Rebounds went over less often than
+the last average said (-2.3 points ± 1.0), to be watched. The days for the final exam had been used before to choose the 20%, so it
+was not a fully fresh exam. Trying about 15 versions also makes a lucky winner more likely, but six margins is far more than that explains.
+
+### Prediction markets as extra judges
+
+Polymarket and Kalshi are in the free price feed. PropLine's [own test](https://prop-line.com/sportsbook-accuracy), on 50,448 NBA
+player bets in 30 days, calls Polymarket the only one clearly more accurate than the average of the others. That is the seller's own number, and we
+have no past prices to check it. For tonight's games their margin is about 3%, against 7% at sportsbooks, and none of 124
+lines is more than 8 points from the sportsbooks' average. Both count as extra judges since version 2.20, to be tested live.
+
+### Public methods we learned from
+
+| Source | What it shows | What we took |
+| --- | --- | --- |
+| [Benter, 1994](https://www.gwern.net/doc/statistics/decision/1994-benter.pdf) | Horse races: his model together with the public odds made money in 4 of 5 seasons | Mixing our chance with the prices |
+| [Kaunitz and others, 2017](https://arxiv.org/pdf/1710.02824) | Soccer: prices better than the average of all sportsbooks returned 3.5% in 56,435 simulated bets, until accounts were limited | The average of the others as a judge |
+| [Hubáček and Šír](https://arxiv.org/pdf/2010.12508) | A weaker model can still earn money if its mistakes differ from the sportsbooks' | The mistake hunter. It lost here |
+| [Prices of tennis matches](https://arxiv.org/pdf/2612.08019) | Most disagreement with a market is the model's own error | Only 20% for our own chance |
+| [Ways to turn odds into chances](https://arxiv.org/html/2604.17194) | Ways to take out the margin differ very little, on 90,014 matches | No change |
+
+### What paid data would add
+
+Not needed yet. Looked up on December 28, 2026:
+
+| Service | Price a month | What it adds |
+| --- | --- | --- |
+| [PropLine Pro](https://prop-line.com/pricing) | $19 | 90 days of finished player bets with closing prices, for every stat. Ask first if opening prices are included |
+| [PropLine Streaming Lite](https://prop-line.com/pricing) | $39 | A message when a price moves. Only for a test of speed after news |
+| [The Odds API](https://the-odds-api.com/) | from $30 | Older prices. Not known how far back its player bets go |
 
 ## How sportsbooks do it (2026-12-28)
 

@@ -44,7 +44,7 @@ export function explorer(data, start, changed = () => {}, fixed = false) {
       const hits = data.games.filter((game) => wins(game[key])).length;
       title.textContent = capital(statBet(now));
       big.textContent = percent(chance);
-      fair.textContent = `Worth it above ${odds(1 / Math.min(0.99, Math.max(0.01, chance)))}`;
+      fair.textContent = `By our own numbers, worth it above ${odds(1 / Math.min(0.99, Math.max(0.01, chance)))}`;
       outcomes.update((bar) => wins(bar.at), undefined, undefined, `We expect ${data.expected[key].toFixed(1)}. Colored bars win the bet.`);
       past.update((bar) => wins(bar.value), now.line, yesNo ? "" : now.line, `Would have won ${hits} of the last ${data.games.length} games.`);
       changed({ ...now, chance });
@@ -53,7 +53,7 @@ export function explorer(data, start, changed = () => {}, fixed = false) {
     fill(node,
       !fixed && chips("Stat", Object.entries(STATS).map(([market, stat]) => ({ key: market, name: stat.name, color: stat.color })),
         (market) => market === now.market, (market) => { now.market = market; now.line = undefined; draw(); }),
-      h("div", { class: "explorer-head" }, h("div", {}, title, fair), h("div", { class: "big" }, big, h("span", { class: "quiet" }, "our chance"))),
+      h("div", { class: "explorer-head" }, h("div", {}, title, fair), h("div", { class: "big" }, big, h("span", { class: "quiet" }, "our own chance"))),
       segments("Side", [{ key: "over", name: yesNo ? "Yes" : "Over" }, { key: "under", name: yesNo ? "No" : "Under" }], now.side, (side) => { now.side = side; paint(); }),
       !yesNo && line,
       !yesNo && offered.lines.length > 0 && h("div", { class: "row start wrap" }, h("span", { class: "quiet" }, "Lines at sportsbooks"),

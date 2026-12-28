@@ -14,15 +14,23 @@ from nba_picks.model import tonight
 from nba_picks.odds.models import YES_OR_NO, Market, Side
 from nba_picks.rating import judge as judging
 from nba_picks.rating import score as scoring
-from nba_picks.rating.board import OPPOSITE, Board, read_board
+from nba_picks.rating.before import was_a_pick
+from nba_picks.rating.board import OPPOSITE, Board, compare, read_board
 from nba_picks.rating.judge import STAT_OF, Bet, Factor, Judgment, judge
-from nba_picks.rating.picks import rate_board, rate_own, top_parlays, top_picks
+from nba_picks.rating.picks import (
+    check_against_others,
+    rate_board,
+    rate_own,
+    top_parlays,
+    top_picks,
+)
 from nba_picks.rating.score import (
     MAX_GAME_GAP,
-    MIN_REALISTIC,
-    MIN_VALUE,
+    MIN_RETURN,
+    OUR_SAY,
     Leg,
     Offer,
+    joint_chance,
     rate,
     rate_parlay,
 )
@@ -39,9 +47,10 @@ def judged(chance=0.62, cautious=0.60, push=0.0, factors=GOOD, problems=()):
     return Judgment(chance, push, cautious, 25.0, list(factors), list(problems))
 
 
-def offer(price=1.8, **changes):
-    values = {"book": "fanduel", "price": price, "age_minutes": 1, "books": 3,
-              "best_price": price, "market_chance": 0.55}  # fmt: skip
+def offer(price=1.8, others_chance=0.57, **changes):
+    values = {"book": "fanduel", "price": price, "age_minutes": 1, "others": 3,
+              "others_chance": others_chance, "best_price": price,
+              "market_chance": others_chance}  # fmt: skip
     return Offer(**{**values, **changes})
 
 
@@ -59,20 +68,22 @@ def test_judging_never_sees_a_price():
     assert set(inspect.signature(judge).parameters) == {"forecast", "bet"}
 
 
-def test_market_opinion_holds_a_bet_back_but_never_changes_its_numbers():
-    near = rate(Market.POINTS, judged(), offer(market_chance=0.55))
-    far = rate(Market.POINTS, judged(), offer(market_chance=0.40))
-    assert near.recommended and not far.recommended
-    assert (near.score, near.value, near.parts) == (far.score, far.value, far.parts)
+def test_the_other_sportsbooks_decide_most_of_the_chance():
+    rating = rate(Market.POINTS, judged(0.62), offer(others_chance=0.57))
+    assert 0.57 < rating.chance < 0.595  # a fifth of the way to ours
+    assert rating.realistic == pytest.approx(rating.chance * 1.8 - 1)
+    assert rating.value == pytest.approx(0.62 * 1.8 - 1)  # if only ours is right
+    assert joint_chance(judged(0.5), offer(others_chance=0.5)) == pytest.approx(0.5)
+    tied = joint_chance(judged(0.45, push=0.1), offer(others_chance=0.5))
+    assert tied == pytest.approx(0.45)
+    assert OUR_SAY == 0.2
 
 
-def test_only_part_of_an_edge_is_trusted():
-    rating = rate(Market.POINTS, judged(), offer())
-    assert rating.realistic is not None and 0 < rating.realistic < rating.value
-    small = rate(Market.POINTS, judged(0.58, 0.57), offer(market_chance=0.53))
-    assert not small.recommended and any("that small" in rule for rule in small.broken)
-    unchecked = rate(Market.POINTS, judged(), offer(market_chance=None))
-    assert unchecked.realistic is None and not unchecked.recommended and unchecked.stake == 0
+def test_a_bet_nobody_else_prices_is_never_a_pick():
+    rating = rate(Market.POINTS, judged(), offer(others_chance=None, others=0))
+    assert rating.realistic is None and rating.worth_from is None
+    assert rating.chance == 0.62 and rating.score < 30
+    assert not rating.recommended and rating.stake == 0
 
 
 def test_judging_many_bets_at_once_changes_nothing(forecast):
@@ -91,13 +102,14 @@ def test_judging_many_bets_at_once_changes_nothing(forecast):
 @pytest.mark.parametrize(
     ("judgment", "price", "words"),
     [
-        (judged(), offer(1.63), "expected return"),
-        (judged(cautious=0.54), offer(), "a little too high"),
-        (judged(chance=0.35, cautious=0.34), offer(3.2, market_chance=0.3), "it wins only 35%"),
+        (judged(), offer(1.71), "returns less than"),
+        (judged(0.33), offer(3.4, 0.31), "it wins only 31%"),
         (judged(), offer(age_minutes=6), "minutes old"),
-        (judged(), offer(books=1), "second sportsbook"),
-        (judged(factors=[Factor("Pace", 0.05)]), offer(), "fewer than two"),
-        (judged(factors=[*GOOD, Factor("Rest", -0.03)]), offer(), "strongly against"),
+        (judged(), offer(others=1), "only one other sportsbook"),
+        (judged(), offer(others_chance=None), "cannot be checked"),
+        (judged(0.70), offer(), "more than 12 points"),
+        (judged(), offer(game_gap=0.21), "wait for the lineups"),
+        (judged(), offer(2.3), "looks like a mistake"),
         (judged(problems=["listed as questionable"]), offer(), "questionable"),
     ],
 )
@@ -112,15 +124,12 @@ def test_each_broken_rule_blocks_the_pick(judgment, price, words):
     ("judgment", "price", "rule"),
     [
         (judged(), offer(), None),  # a pick, so no rule holds it back
-        (judged(factors=[Factor("Pace", 0.05)]), offer(), "Two reasons for it"),
-        (judged(factors=[*GOOD, Factor("Rest", -0.03)]), offer(), "Nothing strongly against it"),
-        (judged(factors=[*GOOD, Factor("Rest", -0.03), Factor("Pace", -0.04)]), offer(),
-         "Nothing strongly against it"),
-        (judged(factors=[Factor("Rest", -0.03)]), offer(), None),  # two rules
-        (judged(), offer(books=1), "A second sportsbook"),
+        (judged(), offer(others=1), "Two other sportsbooks"),
         (judged(), offer(game_gap=0.21), "Same view of the game"),
-        (judged(cautious=0.54), offer(), "Careful return"),
-        (judged(0.58, 0.57), offer(market_chance=0.53), "Realistic return"),
+        (judged(0.70), offer(), "Within 12 points"),
+        (judged(), offer(others=1, game_gap=0.21), None),  # two rules
+        (judged(), offer(1.74), "Realistic return"),
+        (judged(), offer(1.6), None),  # nearly every bet loses this much
         (judged(), offer(age_minutes=6), None),  # says nothing about the bet itself
     ],
 )  # fmt: skip
@@ -137,37 +146,50 @@ def test_every_rule_on_trial_is_a_real_message():
 def test_a_good_bet_is_recommended_with_a_small_stake():
     rating = rate(Market.POINTS, judged(), offer())
     assert rating.recommended
-    assert rating.value == pytest.approx(0.116)
     assert rating.stake == 0.01  # quarter Kelly would be more, so the cap applies
 
 
 @pytest.mark.parametrize("push", [0.0, 0.08])
 def test_the_lowest_price_worth_taking(push):
-    opinion = judged(0.55, 0.53, push=push)
+    opinion = judged(0.55, push=push)
     worth = rate(Market.POINTS, opinion, offer(1.5)).worth_from
     enough = rate(Market.POINTS, opinion, offer(worth + 0.001))
     too_low = rate(Market.POINTS, opinion, offer(worth - 0.001))
-    assert (
-        min(enough.value - MIN_VALUE, enough.cautious_value, enough.realistic - MIN_REALISTIC) >= 0
-    )
-    assert (
-        min(too_low.value - MIN_VALUE, too_low.cautious_value, too_low.realistic - MIN_REALISTIC)
-        < 0
-    )
+    assert enough.realistic > MIN_RETURN > too_low.realistic
+    assert enough.recommended and not too_low.recommended
     assert enough.worth_from == pytest.approx(worth)
 
 
-def test_spreads_are_not_recommended_while_unproven():
-    assert not rate(Market.SPREAD, judged(), offer()).recommended
+@pytest.mark.parametrize("market", [Market.SPREAD, Market.THREES, Market.POINTS_REBOUNDS])
+def test_bets_without_proof_are_followed_but_never_picked(market):
+    rating = rate(market, judged(), offer())
+    assert not rating.recommended and rating.tracked and rating.held_back_by is None
+    assert not rate(market, judged(), offer(1.71)).tracked
 
 
-def test_scores_reward_return_and_low_risk():
-    base = rate(Market.POINTS, judged(), offer()).score
-    assert rate(Market.POINTS, judged(), offer(1.9)).score > base
-    safer = rate(Market.POINTS, judged(0.70, 0.68), offer(1.116 / 0.62 * 0.62 / 0.70))
-    assert safer.parts["Risk"] > rate(Market.POINTS, judged(), offer()).parts["Risk"]
-    perfect = rate(Market.POINTS, judged(0.75, 0.75), offer(2.0))
-    assert perfect.score == 100
+def test_the_score_follows_the_return_first():
+    base = rate(Market.POINTS, judged(), offer())
+    assert rate(Market.POINTS, judged(), offer(1.75)).score < base.score
+    safer = rate(Market.POINTS, judged(0.72), offer(1.5, 0.69))
+    assert safer.parts["Chance of winning"] > base.parts["Chance of winning"]
+    assert rate(Market.POINTS, judged(0.75), offer(1.6, 0.72)).score == 100
+    worst = rate(Market.POINTS, judged(0.41), offer(2.52, 0.405))
+    assert worst.recommended and worst.grade != "D"  # nothing that passes is a D
+
+
+def test_the_old_way_to_pick_still_works():
+    assert was_a_pick(Market.POINTS, judged(), offer())
+    assert was_a_pick(Market.THREES, judged(), offer())  # it did not mind which stat
+    for judgment, price in (
+        (judged(factors=[Factor("Pace", 0.05)]), offer()),
+        (judged(factors=[*GOOD, Factor("Rest", -0.03)]), offer()),
+        (judged(cautious=0.54), offer()),
+        (judged(0.58, 0.57), offer(1.76, 0.55)),
+        (judged(), offer(others=0)),
+        (judged(), offer(game_gap=0.21)),
+    ):
+        assert not was_a_pick(Market.POINTS, judgment, price)
+    assert not was_a_pick(Market.SPREAD, judged(), offer())
 
 
 def test_a_tie_returns_the_stake():
@@ -181,23 +203,35 @@ def leg(
     return Leg(
         Bet(game, market, side, 20.5, player or game),
         judgment or judged(0.70, 0.68),
-        offer(1.6, market_chance=0.65, **changes),
+        offer(1.6, 0.65, **changes),
         home,
     )
 
 
 def test_parlay_multiplies_legs_from_different_games():
     rating = rate_parlay([leg(1), leg(2)])
+    single = rate(Market.POINTS, leg(1).judgment, leg(1).offer)
+    assert rating.chance == pytest.approx(single.chance**2)
+    assert rating.realistic == pytest.approx(single.chance**2 * 2.56 - 1)
     assert rating.value == pytest.approx(0.49 * 2.56 - 1)
     assert rating.recommended
     typed = rate_parlay([leg(1), leg(2)], price=2.0)
     assert typed.value == pytest.approx(0.49 * 2.0 - 1)
+    assert not typed.recommended
+    assert typed.worth_from == pytest.approx(1.05 / single.chance**2)
 
 
 def test_parlay_leg_that_ties_drops_out():
     tied = judged(0.5, 0.5, push=0.1)
     rating = rate_parlay([leg(1, tied), leg(2)])
     assert rating.value == pytest.approx((0.5 * 1.6 + 0.1) * (0.7 * 1.6) - 1)
+
+
+def test_a_parlay_needs_others_to_check_every_leg():
+    alone = Leg(leg(2).bet, judged(0.7), offer(1.6, None, others=0), True)
+    rating = rate_parlay([leg(1), alone])
+    assert rating.realistic is None and rating.worth_from is None and not rating.recommended
+    assert rating.chance == pytest.approx(0.49)
 
 
 def test_same_game_parlay_uses_the_link_and_the_whole_price():
@@ -207,7 +241,6 @@ def test_same_game_parlay_uses_the_link_and_the_whole_price():
     rating = rate_parlay([points, threes], price=2.0)
     assert rating.value > 0.49 * 2.0 - 1 + 0.1
     assert rating.value < 0.70 * 2.0 - 1  # never likelier than its least likely leg
-    assert rating.parts["Payout against other books"] == 0
     with pytest.raises(ValueError, match="cannot tie"):
         rate_parlay([leg(1, judged(push=0.1)), threes], price=2.0)
     with pytest.raises(ValueError, match="same sportsbook"):
@@ -376,8 +409,8 @@ def test_a_price_that_must_be_a_mistake_is_held_back(connection, forecast):
     assert offers["draftkings"].best_price == offers["draftkings"].price  # not 76.0
     mistake = "it pays far more than at every other sportsbook, so it looks like a mistake"
     ours = judged(chance=0.80, cautious=0.78)
-    assert rate(Market.POINTS, ours, offers["fanduel"]).broken == [mistake]
-    typed = Offer("bet365", 1.80, None, 3, 1.80, 0.77)
+    assert mistake in rate(Market.POINTS, ours, offers["fanduel"]).broken
+    typed = Offer("bet365", 1.80, others=3, others_chance=0.77)
     assert mistake not in rate(Market.POINTS, ours, typed).broken  # it could be a boosted price
 
 
@@ -390,7 +423,9 @@ def test_board_groups_books_and_removes_their_margin(connection, forecast):
     offers = board.offers[
         Bet(player["game_id"], Market.POINTS, Side.OVER, 9.5, player["player_id"])
     ]
-    assert offers["fanduel"].books == 2
+    # The other one has no price for the under, so its margin is not known.
+    assert (offers["fanduel"].others, offers["fanduel"].others_chance) == (0, None)
+    assert (offers["betmgm"].others, offers["betmgm"].others_chance) == (1, pytest.approx(0.5))
     assert offers["fanduel"].best_price == 2.0
     assert offers["fanduel"].market_chance == pytest.approx(0.5)
     assert offers["fanduel"].age_minutes == pytest.approx(2)
@@ -402,12 +437,58 @@ def test_board_groups_books_and_removes_their_margin(connection, forecast):
     assert top_parlays(best) == []
 
 
+def test_a_book_is_compared_with_the_average_of_the_others():
+    fair = {"a": (0.50, 1), "b": (0.54, 2), "c": (0.58, 1), "old": (0.90, 30)}
+    offers = {
+        book: Offer(book, 1.9, age_minutes=age, fair=chance) for book, (chance, age) in fair.items()
+    }
+    found = compare(offers["a"], [offers[book] for book in ("b", "c", "old")])
+    assert (found.others, found.others_chance) == (2, pytest.approx(0.56))
+    alone = compare(offers["a"], [Offer("d", 1.9, 1)])  # priced on one side only
+    assert (alone.others, alone.others_chance) == (0, None)
+
+
+def test_lines_close_by_count_too(connection, forecast):
+    game = forecast.schedule.item(0, "game_id")
+    row = forecast.players.filter(forecast.players["game_id"] == game).row(0, named=True)
+    near = int(row["expected_pts"]) + 0.5
+    even = [
+        (book, side, line, -110, None)
+        for book, line in (("fanduel", near + 1), ("betmgm", near), ("draftkings", near),
+                           ("betrivers", near + 5))
+        for side in (Side.OVER, Side.UNDER)
+    ]  # fmt: skip
+    player, board = board_with(connection, forecast, even)
+
+    def checked(book, side, line):
+        bet = Bet(player["game_id"], Market.POINTS, side, line, player["player_id"])
+        return check_against_others(forecast, board, bet, board.offers[bet])[book]
+
+    over, under = (checked("fanduel", side, near + 1) for side in (Side.OVER, Side.UNDER))
+    assert over.others == under.others == 2  # betrivers is too far away
+    # Even at one line is less than even at a higher one.
+    assert 0.3 < over.others_chance < 0.5
+    assert over.others_chance + under.others_chance == pytest.approx(1)
+    assert checked("betmgm", Side.OVER, near).others_chance > 0.5
+
+
+def test_the_same_line_is_taken_as_it_is(connection, forecast):
+    player, board = board_with(
+        connection, forecast,
+        [("fanduel", Side.OVER, 9.5, 100, None), ("betmgm", Side.OVER, 9.5, -150, None),
+         ("betmgm", Side.UNDER, 9.5, 120, None)],
+    )  # fmt: skip
+    bet = Bet(player["game_id"], Market.POINTS, Side.OVER, 9.5, player["player_id"])
+    [pick] = rate_board(forecast, board)["fanduel"]
+    assert pick.offer.others_chance == pytest.approx(board.offers[bet]["betmgm"].fair)
+
+
 def test_own_bet_uses_the_typed_price_or_the_feed(connection, forecast):
     player, board = board_with(connection, forecast, [("fanduel", Side.OVER, 9.5, -110, None)])
     bet = Bet(player["game_id"], Market.POINTS, Side.OVER, 9.5, player["player_id"])
     assert rate_own(forecast, board, bet, "fanduel").offer.price == pytest.approx(1.909, abs=0.001)
     typed = rate_own(forecast, board, bet, "bet365", price=2.1)
-    assert (typed.offer.price, typed.offer.best_price, typed.offer.books) == (2.1, 2.1, 2)
+    assert (typed.offer.price, typed.offer.best_price, typed.offer.others) == (2.1, 2.1, 0)
     assert typed.judgment == rate_own(forecast, board, bet, "fanduel").judgment
     with pytest.raises(ValueError, match="no current price"):
         rate_own(forecast, board, bet, "bet365")

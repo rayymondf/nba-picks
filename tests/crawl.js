@@ -48,6 +48,8 @@ window.agree = () => {
   const pane = document.querySelector(".pane .details");
   if (open && pane && chance(open) !== chance(pane)) found.push("the card and its details show different chances");
   const big = pane?.querySelector(".explorer .big strong");
-  if (open && big && !window.moved && Math.abs(number(big.textContent) / 100 - chance(open)) > 0.006) found.push(`the chart says ${big.textContent}, the bet says ${chance(open)}`);
+  const ours = [...pane?.querySelectorAll(".meter") ?? []].find((each) => each.textContent.startsWith("Our own numbers"));
+  const own = ours && number(ours.querySelector("b").textContent) / 100;
+  if (own && big && !window.moved && Math.abs(number(big.textContent) / 100 - own) > 0.006) found.push(`the chart says ${big.textContent}, our own chance is ${own}`);
   return found;
 };

@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 5:20 AM.
+Last updated: Monday, December 28, 2026, 6:15 AM.
 
 ## Where we are
 
@@ -16,47 +16,32 @@ Last updated: Monday, December 28, 2026, 5:20 AM.
 | --- | --- |
 | 1. Data | Works. Prices match FanDuel, DraftKings and theScore Bet in Ontario |
 | 2. Model | Model 9. Beats simple averages by 3% to 6%. Its player chances are within about 1 point of reality |
-| 3. Rating | Rules version 6. Every bet type in the free feed that a fair test was possible for |
-| 4. Paper trading | Night 1 of 14 was with model 6. The count starts again with model 9, because it makes other picks. **No proof yet that picks make money** |
+| 3. Rating | Rules version 7: other sportsbooks' prices and our own chance choose together. Picks on points, rebounds and assists only |
+| 4. Paper trading | Night 1 of 14 was with model 6. The count starts again with rules 7, because they make other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.19 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.20 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
-On 33 days of past prices, bets that passed the rules returned +2.5% to +4.7%, with a margin of error
-of 2 to 2.5. That could still be luck.
+The new way to pick beats the last price before tip-off by 2.7% ± 0.2 on past days. Its real profit there was
++2.1% ± 3.2 on 614 bets, which fits but could still be luck. So nobody knows yet if it makes money.
 
 ## The three days
 
-Raymond gives the model three more real nights. On **Thursday, December 31, in the morning**, we look at the
-results together and decide how to go on. This plan was rewritten after reading papers and other projects, and after
-measuring 6,750 past lines. The numbers are in `EXPERIMENTS.md`, "Where the sportsbooks beat us".
+On **Thursday, December 31, in the morning**, we look at the results together and decide how to go on.
 
-**What we learned first**
-
-1. **Another kind of model does not help.** We tried six, and the papers and projects say the same.
-2. **Knowing who starts matters far more than the model.** Not knowing the five costs about 0.35%. Weighing both
-   outcomes by each player's chance to start wins that back.
-3. **Assists are a weak spot of their own.** Sportsbooks are clearly better there.
-4. **Repairing minutes afterwards gains nothing**, although bench players do play a little more than we say.
-5. **We don't know yet if betting early is better.** The past test that suggested it already knew who would play.
+**New direction since 5:25 AM on December 28, chosen by Raymond.** Training and new factors gained almost nothing, so
+that work has stopped. We now compare whole algorithms with each other: one base, several prototypes built on different
+ideas, the same test for all, and a final exam on days kept apart. What wins goes into the app and has to prove itself live.
 
 | Day | Work | Games that night |
 | --- | --- | --- |
-| Mon, Dec 28 | Starting-five estimate, three causes of too many unders, and better assists: done, versions 2.14 to 2.17. Compare last night's live forecasts with the full stats | 4 |
-| Tue, Dec 29 | Test the winners once more on games kept apart. Install before the evening | 9 |
-| Wed, Dec 30 | Leave the model alone. Repair only faults. Prepare the review | 6 |
-| Thu, Dec 31 | Review: go on, change direction, or stop | |
+| Mon, Dec 28 | First race of 15 versions: done. The winner is version 2.20. Second round of prototypes. Collect Polymarket and Kalshi prices | 4 |
+| Tue, Dec 29 | New way against old way on last night's picks. Measure how long old prices stay up after news | 9 |
+| Wed, Dec 30 | Second look at the prediction markets, with two nights of results. Prepare the review | 6 |
+| Thu, Dec 31 | Review: go on, buy past prices, change direction, or stop | |
 
-**The targets**
-
-| Smaller is better | Now | Good result by December 31 |
-| --- | --- | --- |
-| Sportsbooks ahead of us at the last price, 6,750 past lines | 0.0014 ± 0.0018 | Zero or below |
-| The same, assists only | 0.0078 ± 0.0025 | Half of it |
-| Sportsbooks ahead of us on real nights, December 27 | 0.0094 ± 0.0037 | Under 0.004 over all nights |
-
-These are goals, not promises. **What we will not know by then:** whether the picks make a profit. Three nights are
-too few for that. The app keeps counting by itself, without any work.
+**How we judge a prototype:** first against the last price, where it must beat the one in use by three margins. Then
+live, side by side. Three nights are too few to prove a profit.
 
 ## What needs work
 
@@ -64,18 +49,19 @@ Most important first. Jobs move from here to `TODAY.md`.
 
 | Job | Why |
 | --- | --- |
-| Minutes: where do the misses of 4 minutes come from? | This is what holds us back most. Split them into blowouts, fouls, injuries and coaches, to see how much could be known before the game. Then work only on that part |
-| Assists, the rest of the gap | Version 2.17 closes about a tenth of it. Most of the books' lead in assists is still unexplained |
-| When to bet | The app counts picks made before and after the fives are known apart. If early picks keep doing worse, the app says so or waits |
-| What the live app loses | December 27 was worse than the past nights. That can be luck, or something past tests cannot show |
-| Watch unders and overs | The app counts them apart since 2.17. All causes found so far were real, but we don't know yet if that is all |
+| Prediction markets: are Polymarket and Kalshi closer to the results than the sportsbooks? | The seller of our feed says Polymarket is. If so, they should count for more |
+| Speed after news | Knowing the real minutes helps more than anything else we tried. Measure first how long a sportsbook keeps its old price after an injury or a starting five, and if the free feed is quick enough |
+| Rebounds go over less often than the last prices say | 2.3 points ± 1.0. If it holds on live nights, it is a mistake of the sportsbooks that we can use |
+| Threes, combined stats, steals and blocks | On December 27 these lost 11.8% ± 6.5. They need a few weeks of saved prices, or one month of PropLine Pro |
+| When to bet | The app counts picks made before and after the fives are known apart |
 
 ## Being tested
 
 | What | Since | Decided when |
 | --- | --- | --- |
-| Two rules that show no sign of helping: "two reasons for it" and "nothing strongly against it" | Dec 28 | First look on December 31. Dropped only if the bets they hold back keep doing as well as the picks |
-| Every other pass rule, on live results | Dec 28 | Results counts the bets that each rule alone held back |
+| The new way to pick against the old way, on the same nights | Dec 28 | First look on December 31 |
+| Every pass rule, on live results | Dec 28 | Results counts the bets that each rule alone held back |
+| Polymarket and Kalshi as extra judges | Dec 28 | After a few nights of results |
 | Do the picks beat the closing price? | Dec 27 | First look on December 31. Proof needs about 300 players on 14 nights, which the app counts by itself |
 | How much of our disagreement with sportsbooks is right, for each stat | Dec 27 | Learned a little every night |
 | Threes: 9 of 28 won on the first night | Dec 27 | After 100 threes picks |
@@ -124,6 +110,13 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 6:15 AM | Changed, 2.20 | A new way to pick, rules 7: the average of the other sportsbooks counts for 80%, our own chance for 20%. Lines close by count too. Only points, rebounds and assists are picks for now |
+| 6:15 AM | New, 2.20 | The old way to pick is still followed, so Results shows both on the same nights |
+| 6:15 AM | New, 2.20 | Polymarket and Kalshi, from the same free feed, are extra judges |
+| 5:45 AM | Test | A race of 15 versions of 7 ideas, asked by Raymond. Reading every line wins by six margins. Late sportsbooks, sharper sportsbooks, recent games and the mistake hunter did not help |
+| 5:42 AM | Answer | Paid data: nothing needed yet. If the race stays unclear, one month of PropLine Pro for $19. Raymond decides after a few days |
+| 5:25 AM | Decision | Raymond: prices of other sportsbooks may help to choose picks. Training and factor work stops |
+| 5:20 AM | Test | Missed minutes: 42% comes from things during the game. A player's last miss says nothing about the next. Not fixable beforehand |
 | 5:20 AM | Research | What holds us back, asked by Raymond: minutes nobody knows beforehand, luck, and the sportsbooks' cut of 6.6%. Ours and their chances mixed beat their last price by three margins |
 | 5:20 AM | Changed, 2.19 | Rules 6: the realistic return must be at least 2%, not 0%. On past prices, bets under 2% were worth nothing against the last price and those over it +3.1% ± 0.5, in both halves of the test. About 4 in 10 picks fall away |
 | 5:20 AM | New, 2.19 | The app follows every bet that a single rule held back. Results shows how they do, so each rule is tested every night |
@@ -177,7 +170,7 @@ Newest first.
 
 ## Decisions that stand
 
-1. Odds never influence the judgment of a bet. They are for the return and for reference.
+1. Our own chance never sees a price. Since December 28, 2026, the prices of other sportsbooks help to choose the picks.
 2. Recent games count more than old ones.
 3. Only free sources, and no scraping of NBA.com, Basketball-Reference or sportsbooks. One
    exception, Raymond's choice for himself only: files on who guarded whom, which NBA.com's terms do
