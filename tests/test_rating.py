@@ -471,6 +471,17 @@ def test_board_groups_books_and_removes_their_margin(connection, forecast):
     assert top_parlays(best) == []
 
 
+def test_two_prices_that_cannot_belong_together_say_nothing(connection, forecast):
+    player, board = board_with(
+        connection, forecast,
+        [("novig", Side.OVER, 9.5, -300, None), ("novig", Side.UNDER, 9.5, -300, None),
+         ("fanduel", Side.OVER, 9.5, 100, None)],
+    )  # fmt: skip
+    bet = Bet(player["game_id"], Market.POINTS, Side.OVER, 9.5, player["player_id"])
+    assert board.offers[bet]["novig"].fair is None
+    assert board.offers[bet]["fanduel"].others == 0
+
+
 def test_a_book_is_compared_with_the_average_of_the_others():
     fair = {"a": (0.50, 1), "b": (0.54, 2), "c": (0.58, 1), "old": (0.90, 30)}
     offers = {

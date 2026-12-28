@@ -16,14 +16,14 @@ Last updated: Monday, December 28, 2026, 7:05 AM.
 | --- | --- |
 | 1. Data | Works. Prices match FanDuel, DraftKings and theScore Bet in Ontario |
 | 2. Model | Model 9. Beats simple averages by 3% to 6%. Its player chances are within about 1 point of reality |
-| 3. Rating | Rules version 8: other sportsbooks, betting exchanges and our own chance choose together. Picks on points, rebounds and assists only |
-| 4. Paper trading | Night 1 of 14 was with model 6. The count starts again with rules 7, because they make other picks. **No proof yet that picks make money** |
+| 3. Rating | Rules version 9: other sportsbooks, betting exchanges and our own chance choose together. Picks on points, rebounds and assists only |
+| 4. Paper trading | Night 1 of 14 was with model 6. The count starts again tonight with rules 9, because they make other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.24 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.25 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
-The new way to pick beats the last price before tip-off by 2.7% ± 0.2 on past days. Its real profit there was
-+2.1% ± 3.2 on 614 bets, which fits but could still be luck. So nobody knows yet if it makes money.
+On 191 past games the way the app picks now returned +5.4% ± 1.2 on 11,376 bets, before our own 20% is added. Half of that comes from Hard Rock's
+extra lines, which still have to prove themselves. Past prices are not real bets, so nobody knows yet if it makes money.
 
 ## The three days
 
@@ -49,6 +49,8 @@ Most important first. Jobs move from here to `TODAY.md`.
 
 | Job | Why |
 | --- | --- |
+| **Are Hard Rock's extra lines real?** | On past prices they made +7.2% ± 1.7. Compare the feed with its live parlay prices in the hours before a game, and with its Ontario app |
+| Lines far from the middle | More than 0.6 spreads away the picks did not pay. Decide after December 31 whether to leave them out |
 | The first 30 minutes after a key player is ruled out | Overs of his teammates and unders of the opponents did well in 69 cases. Too few. More games come in every night |
 | Rebounds go over less often than the last prices say | 2.3 points ± 1.0. If it holds on live nights, it is a mistake of the sportsbooks that we can use |
 | Threes and steals | On past prices +2.8% ± 2.1 and +4.8% ± 3.2 in the last 6 hours. Better than blind bets, but not a proven profit. They are followed live and tested again once there are twice as many games |
@@ -109,8 +111,10 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
-| 7:46 AM | Repaired, 2.24 | A traded player counted for his old team until his first game for the new one was over. It happened in 14 games this season. Now the line-up list decides |
-| 7:46 AM | Faster | All tests now take under a minute instead of ten. They were waiting for each other |
+| 7:55 AM | Changed, 2.25 | Two prices that cannot belong together, mostly on exchanges, are no longer read. It made the past picks better: +5.4% instead of +4.0% |
+| 7:52 AM | Test | The app's exact way of picking on every line of 191 past games: 11,376 bets, +5.4% ± 1.2. Half of it comes from Hard Rock's extra lines, so those are checked again tonight |
+| 7:41 AM | Repaired, 2.24 | A traded player counted for his old team until his first game for the new one was over. It happened in 14 games this season. Now the line-up list decides |
+| 7:41 AM | Faster | All tests now take under a minute instead of ten. They were waiting for each other |
 | 7:35 AM | Changed, 2.23, rules 9 | A bet is only picked within 6 hours of the game. Earlier picks did not pay on 191 past games, and not on December 27 either. The 122 picks saved this morning under rules 8 are kept, but no longer count in the record |
 | 7:30 AM | Test | The exchanges on December 27, a night not used before: 203 bets, +10.4% ± 4.9, sportsbooks only +0.1% ± 5.0. Learned weights for every sportsbook: no gain |
 | 7:24 AM | Test | Same-game parlays: 323 prices at four sportsbooks return -19% on average, the best -2.3%. Not used |

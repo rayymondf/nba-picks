@@ -1317,6 +1317,33 @@ football matches, a [test of Betfair on 200,622 matches](https://mpra.ub.uni-mue
 **Learned weights.** How much each sportsbook and exchange should count, learned on one half of the games and used on the other: 6,471 bets,
 +2.7% ± 1.0, against +2.4% ± 1.0 as it is. No real gain. BET99 got a little more weight in both halves, FanDuel, DraftKings, Hard Rock and TonyBet less.
 
+**The app's exact way of picking, on every line.** Until here each sportsbook was tested on its middle line only. The app also reads the
+lines around it: "over 18.5" next to 24.5, or "20+ points". So we took every line of eight sportsbooks at six moments in the last 6 hours, and
+judged each with the prices closest to that line, as the app does. Our own 20% is not in it. 191 games, bets of 2% or more:
+
+| Bets | Number | Result | Older | Newer |
+| --- | --- | --- | --- | --- |
+| **All** | 11,376 | **+5.4% ± 1.2** | | |
+| Middle lines | 3,913 | +3.4% ± 1.6 | +1.9% ± 2.7 | +4.1% ± 2.0 |
+| Extra lines at Hard Rock, over and under | 5,798 | +7.2% ± 1.7 | +6.0% ± 2.3 | +8.4% ± 2.6 |
+| "20+" bets, everywhere | 1,665 | +3.9% ± 2.8 | -3.1% ± 3.9 | +9.1% ± 3.9 |
+| Blind: every price with a chance of 40% or more | | middle -6.6% ± 0.1, extra at Hard Rock -3.6% ± 0.2, "20+" -6.6% ± 0.7 | | |
+
+The way of picking promised +5.0%, so its promise was honest here. This is the best result so far, and the first above four margins. What to doubt:
+
+- **Half of it is Hard Rock.** It keeps only about 3% on its extra lines, against 6% to 7% elsewhere. Those prices could have been out of date in the
+  feed: bets on prices that had changed in the last 15 minutes made -0.6% ± 3.5 (905), older prices much more. On the morning of December 28 we
+  checked 48 of them against Hard Rock's own price for a parlay with that bet in it. All agreed, as well as its middle lines did. To be
+  checked again in the hours before a game.
+- **Nobody knows if Hard Rock pays the same in Ontario**, where it opened in July 2026. Raymond can see that in its app.
+- **Far from the middle it does not work:** "20+" bets more than 0.6 spreads away made about -2.4%, and Hard Rock's +1.6%.
+- FanDuel gave little: 171 middle lines +2.4% ± 8.4, 297 "20+" bets -1.7% ± 6.0. DraftKings +3.3% ± 4.5 (522) and +5.6% ± 4.3 (620).
+  theScore Bet +13.5% ± 5.6 (268).
+
+**Prices that cannot belong together.** At an exchange one side is sometimes a leftover: both sides together then cost far more than 1. With those
+read as real prices, as the app did until 2.24, the same test gave +4.0% ± 1.2 instead of +5.4%. Since 2.25 they are left out when both sides
+together cost more than 1.25. With 1.12 it was +4.9% and with 1.06 +5.5%, so the exact number does not matter.
+
 **What to keep in mind.** The value against the last price of the other sportsbooks is too kind: a sportsbook's own last price knows
 something too, about a third of the total. So results count more than that value from now on. First we had made a mistake: the easier and harder
 lines of PrizePicks all pay the same and were read as real lines. Every number here is from after that was fixed.

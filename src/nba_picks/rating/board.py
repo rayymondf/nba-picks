@@ -26,6 +26,9 @@ REFERENCE = {"pinnacle", "novig", "prophetx", "polymarket_us", "kalshi"}
 # At these people bet against each other. In the last hours before a game, the results sided with
 # them, not with the sportsbooks, see docs/EXPERIMENTS.md. Polymarket showed no such thing.
 EXCHANGES = {"novig", "prophetx", "kalshi"}
+# What both sides of a bet cost together, for one that pays 1. Outside of this one side is a
+# leftover, mostly at exchanges where nobody is trading, and says nothing about the chance.
+BOTH_SIDES_COST = (0.97, 1.25)
 # An extra line that has not come back in this long is taken to be gone.
 EXTRAS_FOR = timedelta(minutes=10)
 
@@ -173,6 +176,7 @@ def _offers(
         book: _fair(price, opposite[book][0])
         for book, (price, _) in here.items()
         if book in opposite
+        and BOTH_SIDES_COST[0] < 1 / price + 1 / opposite[book][0] < BOTH_SIDES_COST[1]
     }
     # The middle one, so that one strange price does not move it.
     market = median(fair.values()) if fair else None
