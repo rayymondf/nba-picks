@@ -53,6 +53,8 @@ def test_the_screens_use_the_real_limits():
     pairs = (WEB / "both.js").read_text(encoding="utf-8")
     assert f"const CLOSEST = {both.LEAST};" in pairs
     assert f"in the last {both.MAX_AGE_MINUTES:.0f} minutes" in text("both")
+    assert f"Only prices of {both.BOOST_FROM:.2f} or more" in text("boost")
+    assert f"pays {both.boosted(1.9, 0.3):.2f}" in text("boost")
     default = inspect.signature(newest).parameters["count"].default
     assert f"const LISTED = {default};" in (WEB / "app.js").read_text(encoding="utf-8")
 

@@ -184,7 +184,7 @@ def served(port: int) -> Iterator[None]:
     )
     # The made-up day is long past, and a game that has started cannot be bet on.
     api.starts_at = lambda *_: datetime.now(UTC) + timedelta(hours=2)
-    api.find_pairs = lambda board, _: find_pairs(board, board.now)
+    api.find_pairs = lambda board, _, *boost: find_pairs(board, board.now, *boost)
     app = api.create_app(made_up_app(folder), jobs=jobs)
     server = uvicorn.Server(uvicorn.Config(app, port=port, log_level="error"))
     thread = threading.Thread(target=server.run)
@@ -378,6 +378,11 @@ class Crawler:
             # A mouse opens the text on arrival, and on a phone a long one lies over its button.
             mark.tap() if self.where == "phone" else mark.click()
             take(f"{screen}-help")
+        self.open("both")
+        self.page.locator('[aria-label="Boost at"] button').nth(1).click()
+        self.page.wait_for_timeout(500)
+        take("both-boost")
+        self.page.locator('[aria-label="Boost at"] button').first.click()
         self.page.evaluate(
             "sessionStorage.slip = JSON.stringify(JSON.parse(sessionStorage.slip).slice(0, 1))"
         )

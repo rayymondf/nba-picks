@@ -37,7 +37,9 @@ window.agree = () => {
   const number = (text) => Number(text.replace("−", "-").replace(/[^-+.\d]/g, ""));
   for (const pair of document.querySelectorAll(".card.pair")) {
     const stakes = [...pair.querySelectorAll(".stake b")].map((each) => number(each.textContent));
-    if (Math.abs(stakes[0] + stakes[1] - (settings.pairStake ?? 100)) > 0.011) found.push(`the two bets cost ${stakes.join(" and ")}`);
+    const right = settings.boostAt ? stakes.some((stake) => Math.abs(stake - (settings.boostStake ?? 25)) < 0.011)
+      : Math.abs(stakes[0] + stakes[1] - (settings.pairStake ?? 100)) < 0.011;
+    if (!right) found.push(`the two bets cost ${stakes.join(" and ")}`);
     if (number(pair.querySelector(".return").textContent) / 100 < (settings.minProfit ?? 0.01) - 0.0006) found.push("a pair pays less than the slider asks for");
   }
   if (!cards.length) return found;

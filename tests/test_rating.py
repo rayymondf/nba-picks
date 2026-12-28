@@ -16,7 +16,7 @@ from nba_picks.rating import judge as judging
 from nba_picks.rating import score as scoring
 from nba_picks.rating.before import was_a_pick
 from nba_picks.rating.board import OPPOSITE, Board, compare, read_board
-from nba_picks.rating.both import MAX_AGE_MINUTES, find_pairs
+from nba_picks.rating.both import MAX_AGE_MINUTES, boosted, find_pairs, is_far_above
 from nba_picks.rating.judge import STAT_OF, Bet, Factor, Judgment, judge
 from nba_picks.rating.picks import (
     _together,
@@ -637,3 +637,30 @@ def test_an_old_price_or_a_started_game_is_no_pair(connection, forecast):
     assert not find_pairs(board, late + timedelta(seconds=1))
     starts = {key: replace(each, commence_time=late) for key, each in board.origins.items()}
     assert not find_pairs(replace(board, origins=starts), late)
+
+
+def test_a_profit_boost_makes_up_for_the_cut(connection, forecast):
+    prices = [
+        (book, side, 9.5, -110, None)
+        for book in ("fanduel", "draftkings", "bet99")
+        for side in (Side.OVER, Side.UNDER)
+    ]
+    _, board = board_with(connection, forecast, prices)
+    assert not find_pairs(board, NOW)
+    pairs = find_pairs(board, NOW, 0.3, "fanduel")
+    assert len(pairs) == 4  # either side at FanDuel, the other at one of the two others
+    price = 1 + 100 / 110
+    for pair in pairs:
+        assert "fanduel" in (pair.over.offer.book, pair.under.offer.book)
+        assert pair.profit == pytest.approx(1 / (1 / boosted(price, 0.3) + 1 / price) - 1)
+        assert pair.profit > 0.015
+
+
+def test_a_price_far_above_the_others_is_marked(connection, forecast):
+    prices = [
+        ("fanduel", Side.OVER, 9.5, 140, None), ("draftkings", Side.OVER, 9.5, 110, None),
+        ("betmgm", Side.OVER, 9.5, 105, None), ("bet99", Side.UNDER, 9.5, -110, None),
+    ]  # fmt: skip
+    _, board = board_with(connection, forecast, prices)
+    marked = {p.over.offer.book: is_far_above(board, p.over) for p in find_pairs(board, NOW)}
+    assert marked == {"fanduel": True, "draftkings": False, "betmgm": False}

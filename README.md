@@ -55,7 +55,8 @@ the rules it breaks. A day without a pick is a normal day. Do not force one.
 
 **Both sides**, at the top of Today, is another way to bet, and still a test. It shows players where one sportsbook pays enough on
 the over and another enough on the under that you can bet both, with the amount for each. Both can never lose. The profit is small,
-and the risk is that a price changes before both bets are placed.
+and the risk is that a price changes before both bets are placed. If a sportsbook gave you a profit boost, choose it there, and the
+page finds the best line to use it on.
 
 ### My bet
 
@@ -112,7 +113,8 @@ healthy and plays enough.
 | FanDuel | Yes | Yes | Yes |
 | theScore Bet | Yes | Yes | Yes |
 | DraftKings | Yes | Yes | Yes, checked against an Ontario account |
-| BetRivers, BET99 | Yes | Yes | Not stated by the feed |
+| BET99 | Yes | Yes | Yes, 12 prices compared on December 28 |
+| BetRivers | Yes | Yes | Not stated by the feed |
 | Hard Rock Bet, Bally Bet, TonyBet | Yes | Yes | Not stated by the feed |
 | BetMGM | Yes | Yes | No, New Jersey |
 | bet365 | Type it in | Type it in | Yes, you type it |

@@ -153,7 +153,7 @@ button.card { transition: border-radius .2s, background .2s; }
 .halves { display: grid; gap: .75rem; }
 .halves li { display: flex; justify-content: space-between; gap: 1rem; padding: .75rem 1rem; border-radius: 1rem; background: var(--surface-container-high); }
 .halves div { display: grid; gap: .125rem; align-content: start; min-width: 0; }
-.halves .stake { text-align: right; }
+.halves .stake { flex: none; text-align: right; }
 .halves .stake b { font-size: 1.25rem; line-height: 1.75rem; }
 .steps { display: grid; gap: .5rem; padding: 0; margin: 0; }
 .steps li { list-style: decimal; margin-left: 1.25rem; }

@@ -1626,12 +1626,48 @@ first, at whatever the price is by then. An independent check found the first ve
 - **Lines apart** ("middles", over 24.5 and under 25.5, where both can win) that cost up to 3%: +4.3% ± 1.8 on 183. Too few.
 
 **What past prices cannot tell:** if the Ontario apps show the same prices, how much they accept, and whether they cancel a bet. On
-December 28 three BET99 prices in Raymond's app matched the feed, all of them overs. An under was not on those pages.
+December 28 at 3:41 PM, 12 prices of six players on BET99's Ontario page, over and under, matched the feed within 0.01. The best pair
+of 3:35 PM, +5.7% on Ighodaro's rebounds, was down to +0.7% six minutes later, because BET99 went from 2.00 to 1.83.
+
+**How long they last,** read from every price the app itself saved for tonight's four games until 3:42 PM, pairs of 1% or more:
+
+| Sportsbooks | Times a pair stood | Middle | Gone within 5 minutes | Over an hour |
+| --- | --- | --- | --- | --- |
+| All nine | 155, on 48 player lines | 8 min | 46% | 14% |
+| FanDuel, DraftKings, theScore Bet, BET99 | 115 | 4 min | 52% | 12% |
+| Without BET99 | 2 | under a minute | 2 of 2 | none |
+
+Pairs of 3% or more lasted 2 minutes in the middle. At night prices come once an hour, so these times are rough.
 
 **What settles it:** the next 40 pairs, at least 20 with BET99 and 10 at his three. Open both apps within 2 minutes, note the line, the
 price and the highest stake, and again 5 minutes later. If fewer than 70% are there on both sides, the method fails.
 
 **Built in version 2.31** as its own page beside the picks, with this warning on top. It changes no pick.
+
+### A profit boost with the other side at another sportsbook (2026-12-28)
+
+**Question.** Sportsbooks hand out boosts, such as 30% more profit on one bet. Does that cover what the two sportsbooks keep, so that
+both sides together earn something whoever wins?
+
+**Test.** 28 nights, 8,519 player lines, a 30% boost on a price of at least 1.50, the other side at another of FanDuel, DraftKings
+and theScore Bet. Both prices had to be there twice, 5 minutes apart, and the worse one counts. Profit is on both bets together. The numbers are from an independent check.
+
+| Boost at | Best pair of a normal night | Fifth best | A typical line | Worst night, best pair |
+| --- | --- | --- | --- | --- |
+| Any of the three, 1 hour before | +6.5% | +4.8% | +1.3% | +5.1% |
+| Any of the three, 3 hours before | +6.3% | +4.8% | +1.4% | +4.5% |
+| FanDuel only | +5.9% to +6.1% | +4.6% | +1.3% to +1.4% | +4.5% |
+| DraftKings only | +6.1% to +6.4% | +4.7% | +1.2% to +1.3% | +4.5% |
+| theScore Bet only | +5.5% to +6.3% | +3.9% to +4.1% | +1.0% | +3.4% |
+
+- **It holds, and it is simple arithmetic**, not a forecast. With $25 on the boosted bet, the best pair locks in about $3.
+- The average of the best pairs was higher (7% to 8%), but odd prices pull it up: about half of the best pairs had a price more than 10%
+  above the other sportsbooks. Without those the best is +5.9%.
+- **The danger is again the second bet.** Placed 5 minutes later, its price was worse in 33 of 140 pairs, and the worst pair lost 13.9%.
+- A random pair loses a little, so the choice of the pair is what counts. That is what the page in the app does.
+- Unknown: which boosts Raymond gets, on which bets, and with what highest stake.
+
+**Built in version 2.32**, on the page "Both sides".
 
 ## How sportsbooks do it (2026-12-28)
 

@@ -404,16 +404,19 @@ def test_service_shows_both_sides(connection, forecast, folder, monkeypatch):
     live.snapshot = Snapshot(NOW, forecast, board, rate_board(forecast, board))
     web = TestClient(create_app(live))
     assert web.get("/api/both").json()["pairs"] == []  # these prices are from long ago
-    monkeypatch.setattr(api, "find_pairs", lambda board, _: find_pairs(board, NOW))
+    monkeypatch.setattr(api, "find_pairs", lambda board, _, *boost: find_pairs(board, NOW, *boost))
     pairs = web.get("/api/both").json()["pairs"]
     assert {(p["over"]["book"], p["under"]["book"]) for p in pairs} == {
         ("fanduel", "bet99"),
         ("bet99", "fanduel"),
     }
     [pair] = [each for each in pairs if each["under"]["book"] == "bet99"]
+    more = web.get("/api/both", params={"boost": 0.5, "at": "fanduel"}).json()["pairs"]
+    assert min(each["profit"] for each in more) > 0.1
+    assert web.get("/api/both", params={"boost": 5, "at": "fanduel"}).status_code == 422
     assert pair["player_name"] == star["player_name"]
     assert pair["profit"] == pytest.approx(0.025)
-    assert pair["over"]["ontario_price"] and not pair["under"]["seen_in_app"]
+    assert pair["over"]["ontario_price"] and not pair["over"]["far_above"]
 
 
 def test_new_picks_carry_the_time_they_were_found(connection, forecast, folder):

@@ -15,7 +15,7 @@ from threading import Lock
 from typing import Annotated, Any
 
 import polars as pl
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -25,7 +25,7 @@ from nba_picks import VERSION
 from nba_picks.model.features import DOUBLES, SMALL_STATS, STATS
 from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import decimal_to_american, read_price
-from nba_picks.rating.both import Half, find_pairs
+from nba_picks.rating.both import Half, find_pairs, is_far_above
 from nba_picks.rating.judge import Bet, judge
 from nba_picks.rating.picks import Pick, at_home, label, rate_own, top_parlays, top_picks
 from nba_picks.rating.score import Leg, Rating, rate_parlay
@@ -60,10 +60,9 @@ log = logging.getLogger(__name__)
 NAMES = {**BOOKS, **TYPED_ONLY}
 WEB = Path(__file__).parent / "web"
 # Prices known to be Ontario's. The feed says so for FanDuel and theScore Bet. DraftKings was
-# compared with an Ontario account on 2026-12-27. Others may differ from the app in Ontario.
-ONTARIO = {"fanduel", "thescorebet", "draftkings"}
-# The feed has unders here, but the app in Ontario showed only overs on 2026-12-28.
-UNSEEN_UNDER = {"bet99"}
+# compared with an Ontario account on 2026-12-27, BET99 with its Ontario site on 2026-12-28.
+# Others may differ from the app in Ontario.
+ONTARIO = {"fanduel", "thescorebet", "draftkings", "bet99"}
 
 
 class BetRequest(BaseModel):
@@ -278,21 +277,25 @@ def create_app(
         }
 
     @app.get("/api/both")
-    def both() -> dict[str, Any]:
-        """The over at one sportsbook and the under at another, the pairs that pay most first."""
+    def both(boost: Annotated[float, Query(ge=0, le=1)] = 0, at: str = "") -> dict[str, Any]:
+        """The over at one sportsbook and the under at another, the pairs that pay most first.
+
+        With a profit boost, such as 0.3 at "fanduel", one of the two sides is that boosted bet.
+        """
         snapshot, now = current(), datetime.now(UTC)
         waited = (now - snapshot.board.now).total_seconds() / 60
 
         def half(each: Half) -> dict[str, Any]:
-            book, side = each.offer.book, each.bet.side
+            book = each.offer.book
             return {
                 "book": book,
                 "line": each.bet.line,
                 "price": round(each.offer.price, 5),
                 "price_age_minutes": (each.offer.age_minutes or 0) + waited,
+                "price_without_boost": round(snapshot.board.offers[each.bet][book].price, 5),
+                "far_above": is_far_above(snapshot.board, each),
                 "since": each.since,
                 "ontario_price": book in ONTARIO,
-                "seen_in_app": not (side is Side.UNDER and book in UNSEEN_UNDER),
             }
 
         return {
@@ -309,7 +312,7 @@ def create_app(
                     "over": half(pair.over),
                     "under": half(pair.under),
                 }
-                for pair in find_pairs(snapshot.board, now)
+                for pair in find_pairs(snapshot.board, now, boost, at)
             ],
         }
 

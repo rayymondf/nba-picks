@@ -22,7 +22,8 @@ function between({ over, under }) {
 }
 
 export async function bothScreen(status, games) {
-  const page = await api("both");
+  const boostAt = settings.books.includes(settings.boostAt) ? settings.boostAt : "";
+  const page = await api(boostAt ? `both?at=${boostAt}&boost=${settings.boost}` : "both");
   const names = Object.fromEntries(status.books.map((book) => [book.key, book.name]));
   const matchups = new Map(games.map((game) => [game.game_id, matchup(game)]));
   const mine = settings.books.filter((key) => names[key] && !status.books.find((book) => book.key === key).typed_only);
@@ -33,19 +34,21 @@ export async function bothScreen(status, games) {
   function card(pair, others) {
     const { over, under, profit } = pair;
     // Split so that both pay back the same, and rounded to cents that add up.
-    const stake = settings.pairStake;
-    const first = Math.round((100 * stake * under.price) / (over.price + under.price)) / 100;
+    const share = under.price / (over.price + under.price); // of the money on the over
+    const stake = !boostAt ? settings.pairStake
+      : Math.round((100 * settings.boostStake) / (over.book === boostAt ? share : 1 - share)) / 100;
+    const first = Math.round(100 * stake * share) / 100;
     const back = Math.round(100 * Math.min(first * over.price, (stake - first) * under.price)) / 100;
     const gain = Math.round(100 * (back - stake)) / 100;
     const side = (each, name, bet) => h("li", {},
-      h("div", {}, h("strong", {}, `${name} ${each.line}`), h("span", {}, `${names[each.book]} pays `, h("b", {}, odds(each.price))),
+      h("div", {}, h("strong", {}, `${name} ${each.line}`), h("span", {}, `${names[each.book]} pays `, h("b", {}, odds(each.price)), each.book === boostAt && ` with your boost, ${odds(each.price_without_boost)} without`),
         h("span", { class: "quiet" }, `Price seen ${each.price_age_minutes < 1 ? "just now" : `${Math.round(each.price_age_minutes)} min ago`}`)),
       h("div", { class: "stake" }, h("span", { class: "quiet" }, "Bet"), h("b", {}, money(bet))));
-    const elsewhere = [over, under].filter((each) => !each.ontario_price && each.seen_in_app).map((each) => names[each.book]);
+    const elsewhere = [over, under].filter((each) => !each.ontario_price).map((each) => names[each.book]);
     const doubts = [
-      profit > TOO_GOOD && "This is unusually good, so one of the prices is probably a mistake or old.",
-      minutes(standsSince(pair)) < CONFIRMED && `One of these prices is less than ${CONFIRMED} minutes old. In our test, only pairs that were still there after ${CONFIRMED} minutes counted.`,
-      !under.seen_in_app && `We have not seen an under in ${names[under.book]}'s Ontario app yet. Look for it before you bet on the over.`,
+      profit > (boostAt ? settings.boost / 2 : 0) + TOO_GOOD && "This is unusually good, so one of the prices is probably a mistake or old.",
+      !boostAt && minutes(standsSince(pair)) < CONFIRMED && `One of these prices is less than ${CONFIRMED} minutes old. In our test, only pairs that were still there after ${CONFIRMED} minutes counted.`,
+      ...[over, under].filter((each) => each.far_above).map((each) => `${names[each.book]} pays far more than the others on this, so its price may be old or a mistake.`),
       elsewhere.length > 0 && `The ${elsewhere.length === 1 ? "price" : "prices"} of ${elsewhere.join(" and ")} may come from outside Ontario.`,
     ].filter(Boolean);
     return h("article", { class: "card pair" },
@@ -68,7 +71,7 @@ export async function bothScreen(status, games) {
     return h("div", { class: "empty" }, h("h3", {}, "No pair right now"),
       h("p", {}, nearest ? `The closest one is ${words}. It would ${nearest.profit >= 0 ? "earn" : "lose"} ${Math.abs(nearest.profit * 100).toFixed(1)}%.`
         : "No two of these sportsbooks come close to it."),
-      !settings.anyBook && h("p", {}, "That is normal. At FanDuel, DraftKings and theScore Bet together, a good pair came up about once in three games."),
+      !settings.anyBook && !boostAt && h("p", {}, "That is normal. At FanDuel, DraftKings and theScore Bet together, a good pair came up about once in three games."),
       !settings.anyBook && button("tonal", "Look at every sportsbook we follow", () => { saveSettings({ anyBook: true }); dispatchEvent(new Event("redraw")); }));
   }
 
@@ -90,20 +93,38 @@ export async function bothScreen(status, games) {
   const change = (key) => (value) => { saveSettings({ [key]: value }); show(); };
   show();
 
+  // A profit boost makes up for the sportsbooks' cut, so nearly every night has a pair that pays.
+  const redrawNow = () => dispatchEvent(new Event("redraw"));
+  let waiting;
+  const boosts = h("div", { class: "stack tight" }, h("div", {}, h("h3", {}, "Do you have a profit boost?", help("boost"))),
+    segments("Boost at", [{ key: "", name: "No boost" }, ...mine.map((key) => ({ key, name: names[key] }))], boostAt, (key) => { saveSettings({ boostAt: key }); redrawNow(); }),
+    boostAt && h("div", { class: "filter-grid" },
+      slider({ label: "Size of the boost", min: 0.05, max: 1, step: 0.05, value: settings.boost, show: (value) => `${Math.round(value * 100)}%`,
+        change: (value) => { saveSettings({ boost: value }); clearTimeout(waiting); waiting = setTimeout(redrawNow, 400); } }),
+      slider({ label: `The most you may bet with it at ${names[boostAt]}`, min: 5, max: 200, step: 5, value: settings.boostStake, show: (value) => money(value).replace(".00", ""), change: change("boostStake") })));
+
+  const tested = boostAt ? notice("plain", "info", h("strong", {}, "What the boost did on past prices"),
+    h("p", {}, "With a 30% boost at FanDuel, DraftKings or theScore Bet and the other side at another of the three, the best pair of a normal night locked in about 6% of both bets together (28 nights). The fifth best locked in 4% to 5%, a typical line only about 1%."),
+    h("p", {}, "It counts only if both bets are placed at once. About half of the best pairs had a price far above the other sportsbooks, so look at both in the apps first."),
+    h("p", {}, "It is small money, because a boost has a highest stake. Read its rules first: which bets count, the lowest price allowed, and how much you may bet. A boost for parlays only does not work here."))
+    : notice("plain", "info", h("strong", {}, "We are still testing this"),
+      h("p", {}, "On past prices of 191 games at eight sportsbooks, such pairs earned about 2%. At only FanDuel, DraftKings and theScore Bet it is not proven: there were 62 pairs, and without five lucky games they lost a little. Whether the prices are really there in the apps is what we check now."),
+      h("p", {}, "It is not free of risk. In that test about 1 pair in 14 lost money, because the second price had changed 5 minutes later. At those three sportsbooks it was 1 in 4."));
+
   return { title: "Both sides", subtitle: `${dayName(page.day)}. Bet the over at one sportsbook and the under at another, so that both can never lose.`,
     content: h("div", { class: "stack" }, ways("both"),
-      notice("plain", "info", h("strong", {}, "We are still testing this"),
-        h("p", {}, "On past prices of 191 games at eight sportsbooks, such pairs earned about 2%. At only FanDuel, DraftKings and theScore Bet it is not proven: there were 62 pairs, and without five lucky games they lost a little. Whether the prices are really there in the apps is what we check now."),
-        h("p", {}, "It is not free of risk. In that test about 1 pair in 14 lost money, because the second price had changed 5 minutes later. At those three sportsbooks it was 1 in 4.")),
+      tested,
       h("section", { class: "filters", "aria-label": "Filters" },
         h("div", { class: "filter-grid" },
-          slider({ label: "Money for both bets together", min: 10, max: 500, step: 10, value: settings.pairStake, show: (value) => money(value).replace(".00", ""), change: change("pairStake") }),
+          !boostAt && slider({ label: "Money for both bets together", min: 10, max: 500, step: 10, value: settings.pairStake, show: (value) => money(value).replace(".00", ""), change: change("pairStake") }),
           slider({ label: "Profit, at least", min: CLOSEST, max: 0.05, step: 0.005, value: settings.minProfit, show: (value) => `${signed(value)}%`, change: change("minProfit") })),
+        boosts,
         toggle("Only my betting apps", !settings.anyBook, (on) => { saveSettings({ anyBook: !on }); show(); })),
       heading, list, more,
       h("section", { class: "stack tight" }, h("h2", {}, "How to do it"),
         h("ol", { class: "steps" }, [
-          "Open both apps, find both bets, and put each in its bet slip with the amount shown here.",
+          "Open the game in both apps and go to the player props. Look for the list with both over and under, often called “O/U”. At BET99, for example: Player Props, Rebounds, then “Rebounds (O/U)”.",
+          "Put each bet in its bet slip with the amount shown here.",
           "Look at both prices again. If one is lower than here, or an amount is not accepted, place neither.",
           "Place both, one right after the other.",
         ].map((text) => h("li", {}, text))),

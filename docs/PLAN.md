@@ -19,7 +19,7 @@ Last updated: Monday, December 28, 2026, 8:15 AM.
 | 3. Rating | Rules version 10: other sportsbooks, betting exchanges and our own chance choose together. Picks on points, rebounds and assists only |
 | 4. Paper trading | Night 1 of 14 was with model 6. The count starts again tonight with rules 10, because they make other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.31 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.32 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 191 past games rules 9 returned about +4% ± 1.2 on 9,000 bets, before our own 20% is added. That is promising but fragile: +1.0% in the
@@ -81,7 +81,7 @@ Most important first. Jobs move from here to `TODAY.md`.
 **The app**
 
 1. **A diary of bets Raymond really placed**, with stake, result and profit, settled by itself.
-2. **Check BetRivers and BET99 prices** against the real apps, 15 bets each (`price-sheet`, then
+2. **Check BetRivers prices** against the real app, 15 bets (`price-sheet`, then
    `price-score`). A book passes with 90% on the same line and an average payout gap under 1%.
 3. **Use by others**, see the end of this page.
 
@@ -112,6 +112,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 3:41 PM | Check | BET99's Ontario page, opened once because Raymond asked: it does have unders, in a list called "(O/U)", and 12 of 12 prices matched our feed. The best pair of the moment shrank from +5.7% to +0.7% within six minutes |
+| 3:42 PM | **Test** | Profit boosts on 28 past nights: a 30% boost at one of Raymond's three sportsbooks and the other side at another locked in about +6% on the best pair of a normal night, +4% to +5% on the fifth. Checked independently. Built into the page "Both sides" (version 2.32). Open pages now refresh themselves after an update |
 | 3:35 PM | **Build** | Version 2.31: a page "Both sides" beside the picks, marked as a test, and clearer numbers. A bet we advise against no longer shows a score, and the page says which chance is ours and which is everyone's together. A second reader found six faults before the install, the main one that pairs from old prices stayed up at night. All repaired |
 | 3:18 PM | **Test** | Both sides of a bet at two sportsbooks, without any forecast: about +2% a pair at eight sportsbooks after an independent check, not proven at Raymond's three. BET99's overs in his app match the feed. No under was on those pages |
 | 3:00 PM | Test | Learning from hockey and football which good prices are traps: no gain, dropped |

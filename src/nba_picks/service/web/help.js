@@ -24,6 +24,10 @@ const TEXTS = {
     "The profit is small, and with the slider below 0 it is a loss. But it does not depend on who wins or on our forecast. The risk is in placing the bets: if the second price changes after you placed the first, you hold an ordinary bet.",
     "Only main lines are used, with prices seen in the last 10 minutes.",
   ]],
+  boost: ["Profit boost", [
+    "Sportsbooks sometimes give you a boost, for example 30% more profit on one bet. You find it in the app, often under promotions. At 1.90 you then win $11.70 instead of $9 on a $10 bet, so it pays 2.17.",
+    "Bet the boosted side there and the other side at another sportsbook. The boost makes up for what the two sportsbooks keep, and what is left is yours whoever wins. Only prices of 1.50 or more are used, because many boosts ask for something like that.",
+  ]],
   prices: ["Price in your app", ["The odds your app shows next to the bet, such as 1.91 or -110. We fill in the latest price we have, so you can usually leave it.", "Type over it if your app shows something else. bet365 has no free price feed, so there you always type it."]],
   worth: ["Worth it from", ["The lowest price at which this bet returns at least 4%, or 5% for a parlay. If your app pays less than this, skip it."]],
   needs: ["Needs to win", ["How often a bet at this price must win to break even. If the chance is higher, the price is in your favour."]],

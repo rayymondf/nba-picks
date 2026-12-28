@@ -60,6 +60,7 @@ export function report(text) {
 const defaults = {
   books: ["fanduel", "draftkings", "thescorebet", "betrivers", "bet365"], odds: "decimal", theme: "", bankroll: "",
   minChance: 0.4, minReturn: 0, sort: "score", stats: [], tell: false, minProfit: 0.01, pairStake: 100, anyBook: false,
+  boostAt: "", boost: 0.3, boostStake: 25,
 };
 export const settings = { ...defaults, ...JSON.parse(localStorage.getItem("settings") || "{}") };
 export function saveSettings(changes) {

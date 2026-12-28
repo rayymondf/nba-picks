@@ -96,6 +96,7 @@ export function pickDetails(pick, game, add) {
     h("div", { class: "details-head" }, h("div", {}, h("h2", {}, pick.label), h("p", { class: "quiet" }, game)), ring(pick.chance, 1 / pick.price)),
     h("dl", { class: "facts hero" }, fact("Price", odds(pick.price)), fact(["Needs to win", help("needs")], percent(1 / pick.price)), fact(["Realistic return", help("realistic")], rating.realistic === null ? "Unknown" : `${signed(rating.realistic)}%`), rating.recommended && fact(["Score", help("score")], `${rating.score} (${rating.grade})`)),
     button("filled", "Add to my bet", () => add(pick), "add"),
+    STATS[pick.market] && !STATS[pick.market].yesNo && h("p", { class: "quiet" }, `It wins with ${pick.side === "over" ? `${Math.floor(pick.line) + 1} or more` : `${Math.ceil(pick.line) - 1} or fewer`}. In your betting app, open the game, then the player props, and look for the list with both over and under, often called “O/U”.`),
     rules(rating),
     h("section", { class: "stack tight" }, h("h3", {}, "Where the chance comes from", help("chance")),
       h("ul", { class: "meters" },

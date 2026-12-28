@@ -151,6 +151,7 @@ async function refresh(first = false) {
     if (first) main.replaceChildren(notice("bad", "warning", error.message));
     return;
   }
+  if (status && next.version !== status.version) return location.reload(); // the app was updated
   const isNew = first || next.updated_at !== status.updated_at || next.problem !== status.problem;
   const newScores = !first && next.scores_at !== status.scores_at;
   status = next;
