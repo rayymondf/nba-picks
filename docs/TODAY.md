@@ -40,6 +40,7 @@ that had to wait can now be tested in hours.
 | 17c | **Are Hard Rock's extra lines real?** Compare the feed with its live parlay prices at about 3 PM and 6:30 PM | Agreement counted, and the picks there kept or held back | 4 in 10 were not: the feed keeps dead ones. Left out in 2.26. Look again in the afternoon, when lines have moved |
 | 17d | **Who moved, the sportsbook or the exchanges?** | Tested on past prices | Done: bets that became good because the sportsbook raised its own price did worse, but only by two margins. No new rule, looked at again with new games |
 | 17e | **Do the best picks stand first?** | Tested, and the better order installed | Done: they did not. Version 2.27 asks for 4% and ranks by return first |
+| 17l | **The last price before a game as a judge**, with less luck in it than results | Checked independently | Done: good for watching our picks as a whole, not for choosing rules |
 | 17k | **Bets right after news**, with the moment read from the prices | A clear yes or no | Done: no. 20 cases, -2.8% ± 10.3 and -2.5% ± 9.5 |
 | 17j | **Combined bets judged by the exchanges' single prices** added up | Tested on past prices, then added or dropped | Done: +2.3% ± 1.2 against +0.5% ± 1.1. Promising, followed every night, not picked yet |
 | 17i | **Winners, spreads and totals** against the exchanges | A clear yes or no | Done: no. About 2 good prices in every 5 games |

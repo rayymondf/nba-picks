@@ -1481,6 +1481,22 @@ same exam with the same program (`experiments/exam` in the project files).
 2.9 ± 2.3) and all new nights together. After these six games that gives **+0.7 ± 2.0**. If it is below zero on December 31, we go back to rules 9.
 Also fair to say: bets of 2% to 4% are not bad (+3.9% ± 1.4 on 5,973 bets of the 191 games). Rules 10 only aims at a better average for someone who places a few bets a day.
 
+**Is the last price a better judge than results?** Results are mostly luck, so we valued each bet by everybody's price one minute before the game, without its own
+sportsbook. Over 67,772 bets that value predicted the result almost one to one (0.99 ± 0.11), with a tenth of the noise. At first we thought this settles rules 10:
++6.9% ± 0.2 against +4.6% ± 0.1 for rules 9, and +5.1% ± 0.5 against +3.3% ± 0.3 on the six new games. **The independent check turned that down:**
+
+- A higher promise almost always stays higher at the last price, since many exchange prices do not change in between. The gap in value (2.3) is simply the gap in promise (2.3).
+  Rules 10 "won" in 188 of 191 games that way, but by results in only 112.
+- Within the bets of rules 10 the link is unproven: 0.65 ± 0.27, and 0.51 ± 0.30 for bets made 2 hours or more before the game.
+- **By results the gain of rules 10 comes late:** +4.0 ± 1.0 for all, but +0.8 ± 1.5 for bets 2 hours or more before, and +2.0 ± 1.2 when paid at the next look.
+- Some groups did worse than their last price said: chances above 70% (-5.4 ± 1.9), assists (-5.4 ± 2.4) and BET99 (-5.5 ± 2.9). With about 25 groups looked at, the last two may be luck.
+
+So the last price is used to see if our picks as a whole beat it, and to spot faults. It has **no vote** on limits, on the 70% rule or on how much the exchanges count.
+
+*Also tried with it:* a small model that learns which promises hold, from 18 facts about each bet. On 20 later days it chose bets worth 0.2 to 0.5 points more than simply taking the
+highest promise, and results did not differ. Dropped. *And the 6 hours:* middle lines of 4% or more 6 to 10 hours before a game made +3.3% ± 1.8 (2,295), as much as 3 to 6 hours before
+(+3.2% ± 1.9, 2,171), but those of 2% or more 6 to 15 hours before fell 2.6 ± 1.0 short of their last price. Not clear enough to change the 6 hours.
+
 So only new games can decide. The rules stay as they are now, and every night from December 28 on is a real test.
 
 - **Nobody knows if Hard Rock pays the same in Ontario**, where it opened in July 2026. Raymond can see that in its app.

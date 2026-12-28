@@ -112,6 +112,7 @@ Newest first.
 | Time | Kind | What |
 | --- | --- | --- |
 | 8:42 AM | Test | News again, timed by the prices themselves: 20 cases, no profit. Dropped. And how to choose between rules 9 and 10 is now fixed before tonight's games |
+| 8:50 AM | **Check** | The last price as a judge of bets: right on average (0.99 ± 0.11), but an independent check found it cannot choose between rules 9 and 10. Results alone decide on December 31, as fixed before. A small model on top gained too little and was dropped |
 | 8:41 AM | Test | Combined bets judged by the exchanges' single prices: +2.3% ± 1.2 against +0.5% ± 1.1, and better on 29 games kept apart. Not proven, so followed every night, not picked. The nightly exam now gives exactly the same numbers each time it runs |
 | 8:36 AM | Test | Winners, spreads, totals and team totals against ten exchanges on 197 games: 82 good prices in all. Too few, so they stay out of the picks |
 | 8:29 AM | **Exam** | Rules 10 on six games of December 27 that were in no test: 196 bets, -2.4% ± 7.9. Rules 9 on the same games: 359 bets, +5.2% ± 5.5. Too few games to decide, but no support for the new rules |
