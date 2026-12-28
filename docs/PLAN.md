@@ -1,6 +1,6 @@
 # Plan and work log
 
-A personal app that rates NBA bets and parlays for sportsbooks in Ontario. It must be free, light
+A personal app that rates NBA bets and parlays for sportsbooks in Ontario. It must be cheap, light
 and honest. Raymond uses it on a Windows PC, in `D:\sports-betting`. Other users are optional and
 come last.
 
@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 6:26 AM.
+Last updated: Monday, December 28, 2026, 6:35 AM.
 
 ## Where we are
 
@@ -19,7 +19,7 @@ Last updated: Monday, December 28, 2026, 6:26 AM.
 | 3. Rating | Rules version 7: other sportsbooks' prices and our own chance choose together. Picks on points, rebounds and assists only |
 | 4. Paper trading | Night 1 of 14 was with model 6. The count starts again with rules 7, because they make other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.20 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.21 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 The new way to pick beats the last price before tip-off by 2.7% ± 0.2 on past days. Its real profit there was
@@ -35,8 +35,8 @@ ideas, the same test for all, and a final exam on days kept apart. What wins goe
 
 | Day | Work | Games that night |
 | --- | --- | --- |
-| Mon, Dec 28 | First race of 15 versions: done. The winner is version 2.20. Second round of prototypes. Collect Polymarket and Kalshi prices | 4 |
-| Tue, Dec 29 | New way against old way on last night's picks. Measure how long old prices stay up after news | 9 |
+| Mon, Dec 28 | First race of 15 versions: done. The winner is version 2.20. Then new ideas tested on every price change of about 200 games, from PropLine Hobby | 4 |
+| Tue, Dec 29 | New way against old way on last night's picks, and Monday's winners on games nobody had seen | 9 |
 | Wed, Dec 30 | Second look at the prediction markets, with two nights of results. Prepare the review | 6 |
 | Thu, Dec 31 | Review: go on, buy past prices, change direction, or stop | |
 
@@ -51,9 +51,9 @@ Most important first. Jobs move from here to `TODAY.md`.
 | --- | --- |
 | Kalshi agrees or not: count it for each pick on live nights | Picks that Kalshi agreed with did better twice on past prices, by two margins. It takes three |
 | Polymarket: is it closer to the results than the sportsbooks? | The seller of our feed says so. Kalshi was not |
-| Speed after news | Knowing the real minutes helps more than anything else we tried. First count on 12 games is good: the slow sportsbook's old price was worth 5.2% ± 1.3 against the last price. Count again after each night |
+| Speed after news | Knowing the real minutes helps more than anything else we tried. First count on 12 games is good: the slow sportsbook's old price was worth 5.2% ± 1.3 against the last price. Now tested on about 200 games |
 | Rebounds go over less often than the last prices say | 2.3 points ± 1.0. If it holds on live nights, it is a mistake of the sportsbooks that we can use |
-| Threes, combined stats, steals and blocks | On December 27 these lost 11.8% ± 6.5. They need a few weeks of saved prices, or one month of PropLine Hobby |
+| Threes, combined stats, steals and blocks | On December 27 these lost 11.8% ± 6.5. PropLine Hobby now has the past prices to test them |
 | When to bet | On past prices, bets 9 hours or more ahead beat the last price by more. Profit does not show it. The app counts picks made before and after the fives are known apart |
 
 ## Being tested
@@ -90,8 +90,8 @@ Ideas that were tested and left out are in `EXPERIMENTS.md`, so nobody tests the
 
 | Problem | What it means |
 | --- | --- |
-| Live scores can be 2 minutes old | The free feed allows 1,000 requests a day. Live predictions are not picks |
-| bet365 is not in any free feed | Its prices are typed by hand |
+| Live scores can be 2 minutes old | Set for the old limit of 1,000 requests a day. Being changed. Live predictions are not picks |
+| bet365 is not in our feed | PropLine has it from $39 a month. Until then its prices are typed by hand |
 | The files on who guarded whom are for personal use only | `MATCHUPS=false` before anyone else uses the app |
 
 ## If something is interrupted
@@ -111,6 +111,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 6:35 AM | Changed | TODAY.md is now a list of jobs without times. Claude starts the next job as soon as one is done, asked by Raymond |
+| 6:31 AM | Bought by Raymond | PropLine Hobby, $9 a month: 5,000 requests a day, every past price change for 30 days. The app runs on it |
 | 6:26 AM | New, 2.21 | Every price change is kept in a small file for each day. Until now the app threw them away after three days, and the test of slow sportsbooks needs them |
 | 6:26 AM | Changed | Claude starts by itself every hour instead of every three, asked by Raymond |
 | 6:27 AM | Test | Fourth round: moved lines and "20 or more" bets cost as much as normal lines or more. Dropped |

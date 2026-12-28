@@ -1062,14 +1062,13 @@ lines is more than 8 points from the sportsbooks' average. Both count as extra j
 
 ### What paid data would add
 
-Not needed yet. Looked up on December 28, 2026, for PropLine on [a review](https://sportsapis.dev/apis/propline), so check its own
-page before paying:
+Raymond bought PropLine Hobby on December 28, 2026. The rest is not needed yet:
 
 | Service | Price a month | What it adds |
 | --- | --- | --- |
-| PropLine Hobby | $9 | 5,000 requests a day, last prices before the game, and 30 days of history. The first one to buy, if any |
+| PropLine Hobby | $9 | **In use.** 5,000 requests a day, last prices before the game, every price change of games up to 30 days old, results, and prices of same-game parlays |
 | PropLine Pro | $19 | 25,000 requests a day and 90 days of history |
-| PropLine Streaming Lite | $39 | A message when a price moves |
+| PropLine Streaming Lite | $39 | bet365, 180 days of history, and a message when a price moves |
 | [The Odds API](https://the-odds-api.com/) | from $30 | Older prices. Not known how far back its player bets go |
 
 ### Other free price feeds, and connecting to a sportsbook directly

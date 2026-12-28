@@ -1,36 +1,45 @@
 # Today: Monday, December 28, 2026
 
-Day 1 of 3. What gets done until 11:59 PM, Toronto time. This page is written again every morning. The
+Day 1 of 3. The list of jobs from 6:30 AM until midnight, Toronto time. This page is written again every morning. The
 three-day plan and the log of everything done are in `PLAN.md`.
 
-**The one goal for today:** replace the way picks are chosen by one that did better in a fair race, and start proving it
-on real nights. The reasons are in `PLAN.md`.
+**The one goal for today:** find a different way of picking that makes a real difference. Small repairs of our own
+forecast did not. Since this morning we have every price change of about 200 games at some 40 sportsbooks, so ideas
+that had to wait can now be tested in hours.
 
-## What runs side by side
+## How this list works
 
-| Track | Job | Finished when | State |
+- **From top to bottom, without waiting.** When a job is done, the next one starts at once. No job has a time.
+- A job that needs something from outside, such as tonight's results, says so. It is skipped until that is there.
+- When the list is empty, the top line of "What needs work" in `PLAN.md` is added and started.
+- Raymond gets a message for a result or a problem, not for every step.
+
+## To do, in this order
+
+| # | Job | Finished when | State |
 | --- | --- | --- | --- |
-| **1. New way to pick** | Other sportsbooks' prices and our own chance choose together | Installed before 6 PM | Version 2.20 |
-| **2. Race of prototypes** | One base and several different ideas, the same test for all | Every version has a result in `EXPERIMENTS.md` | First round done, 15 versions. Second round done: Kalshi's past prices, and slow sportsbooks after news. No change to the app yet |
-| **3. Old against new** | Follow the old way in the background | Results shows both after tonight | Built, version 2.20 |
-| **4. Prediction markets** | Polymarket and Kalshi as extra judges | Prices are saved for tonight's games | Built, version 2.20 |
-| **5. The live app** | After 7:30 AM, forecast December 27 again from the full stats and compare with what the app said that evening | Every gap is explained or fixed | Waits for the stats |
-| **6. Fresh right away** | After the last game: take in the stats, train, and rate the next day | First seen working after tonight's games | Built, version 2.13 |
+| 1 | Download the past price changes of all finished games of the last 30 days | Files saved, games counted | Running |
+| 2 | **Slow sportsbooks.** Does a book that has not followed the others yet pay more? Until now 12 games | Tested on about 200 games, the newest third kept apart | To do |
+| 3 | **Predict the price, not the player.** A model that learns where a line will go from all books together: who moves first, how far, how long ago | Compared with the way in use, on games it never saw | To do |
+| 4 | **Who leads, who follows.** Give each sportsbook its own weight instead of one plain average | Same test | To do |
+| 5 | **First prices of the day.** Are lines weakest right after a book opens them? | Same test, by hours since opening | To do |
+| 6 | **After injury news.** Which teammates' lines are too low or too high in the minutes after a player is ruled out? | Same test, with the feed's list of injury changes | To do |
+| 7 | **Other bets.** Threes, combined stats, steals and blocks with the same way of picking | A clear yes or no for each | To do |
+| 8 | **Together.** The winners of 2 to 7 in one way of picking, against the one in use | It wins by three margins, or nothing changes | To do |
+| 9 | Look for prices more often now that 5,000 requests a day are allowed | Installed, and enough requests left at midnight | To do |
+| 10 | Install what passed job 8 | Works on the PC. Not within 30 minutes before a game | To do |
+| 11 | Check that last night's prices were saved, and forecast December 27 again from the full stats | Every gap is explained or fixed | Needs the stats, about 7:30 AM |
+| 12 | Morning report | Sent | Needs job 11 |
+| 13 | **Parlays.** Does a sportsbook's own price for a same-game parlay leave room next to our chance? The Hobby plan shows those prices | Measured on tonight's games | To do |
+| 14 | Follow tonight's games: Pelicans at Raptors 7:30, Cavaliers at Celtics 8:00, Warriors at Suns 9:00, Timberwolves at Nuggets 10:30 | Prices, news and live scores arrive without errors | Needs the games |
+| 15 | Results of the night: new way against old way, and the winners of today's tests on games nobody had seen | Reported right after the last game, about 1 AM | Needs the results |
 
-Stopped today, because it gains too little: training for better settings, and new basketball factors.
-
-## At fixed times
-
-| When | What |
-| --- | --- |
-| 7:30 AM | Full stats of December 27 confirm the early ones. The app trains once more, about 5 minutes |
-| 8:20 AM | Report |
-| By 6 PM | Everything that passed its test is installed. After that no updates until the games are over |
-| 7:30 PM | Night 2: Pelicans at Raptors 7:30, Cavaliers at Celtics 8:00, Warriors at Suns 9:00, Timberwolves at Nuggets 10:30 |
-| About 1 AM | Results of the night, training, and the first picks for Tuesday |
+**What counts as a real difference:** at least three margins of error better than the way in use against the last price,
+on games kept apart. The profit is always shown too, also when it is bad.
 
 ## Done today
 
+- The app runs on PropLine Hobby, bought by Raymond: 5,000 requests a day and 30 days of past price changes.
 - Every price change is now kept in a small file a day (version 2.21). Moved lines tested and dropped.
 - Third round: early bets beat the last price by more. Nothing else held up twice, so no rule changes.
 - Kalshi's past prices: as accurate as the sportsbooks, and it moves first. Not enough proof to give it a bigger say.
@@ -54,9 +63,9 @@ Stopped today, because it gains too little: training for better settings, and ne
 
 ## Not today
 
-- Changing the model because of one night. A change must win on past seasons.
+- Training for better settings, and new basketball factors. They gained too little.
+- Changing the model because of one night. A change must win on past games.
 - Bets with real money. There is no proof yet that the picks make a profit.
-- Other wishes and ideas. They wait in `PLAN.md`.
 
 ## Rules
 
