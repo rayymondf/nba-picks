@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 5:42 PM.
+Last updated: Monday, December 28, 2026, 5:43 PM.
 
 ## Where we are
 
@@ -106,7 +106,7 @@ Ideas that were tested and left out are in `EXPERIMENTS.md`, so nobody tests the
 | Problem | What it means |
 | --- | --- |
 | No proof that the picks make money | The rules of today have no finished game yet. They were made on the same past games on which they returned about 6%, and broke even on other sports |
-| Most picks are unders, 21 of 26 at 5:40 PM on December 28 | They mostly win or lose together, so one night can go very well or very badly. Not yet known if the lean is right |
+| Most picks are unders, 21 of 26 at 5:40 PM on December 28 | Normal for these rules: on past games 70% were unders, and both sides returned about the same. But one night can go very well or very badly |
 | A chance more than 3 points above what others ask is too high | Such bets won 16 points less often than we said, on 900 past bets. None is a pick now. A rule for it waits for December 31 |
 | A wrong price counts in the record of December 27 | LaMelo Ball over 0.5 steals at +7500, one of 250 picks, made with the old rules. It stays, because nothing is changed afterwards |
 | Prices of five sportsbooks are not compared with Ontario | BetMGM, BetRivers, Hard Rock Bet, Bally Bet and TonyBet. FanDuel, DraftKings, theScore Bet and BET99 are |
@@ -132,7 +132,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
-| 5:42 PM | New, 2.39 | **One explanation of a bet, charts first**, chosen by Raymond: the answer, a chart with what each source thinks, his games and other lines, our forecast, then the rest folded. The same on My bet. Several picks on one player share a card, the filters fold away, Results has two parts, and Model is under Settings. Polymarket no longer decides a chance alone, which changed 222 bets and no pick |
+| 5:43 PM | Tested | **Why most picks are unders:** 70% were on past games too, and they did as well as overs. Sportsbooks charge a little more for overs. Nothing changed |
+| 5:40 PM | New, 2.39 | **One explanation of a bet, charts first**, chosen by Raymond: the answer, a chart with what each source thinks, his games and other lines, our forecast, then the rest folded. The same on My bet. Several picks on one player share a card, the filters fold away, Results has two parts, and Model is under Settings. Polymarket no longer decides a chance alone, which changed 222 bets and no pick |
 | 5:12 PM | **Review of the whole app** | Asked by Raymond, who found the explanation of a bet worse than before. He was right: 70% more words than this morning and the charts 590 pixels further down. All 27,880 bets of tonight were checked by program, every screen was read with real prices, and a draft was built, not installed. The plan is under "A stronger foundation first" |
 | 4:56 PM | New, 2.38 | **Results has a calendar of days**, as approved by Raymond: picks, wins, losses, money and chances of each day, totals of any month or year, and the picks of the day you press. The charts stand in equal pairs. **My bet now explains a bet like Today does**: the ring, the four main numbers, where the chance comes from, how to find it in the app, and how to take the risk out. Raymond saw that these were missing |
 | 4:40 PM | Changed, 2.37, **rules 11** | Raymond asked that every pick of today reflects the current algorithm. The 55 picks saved since 1:30 PM were partly made before the repair of the leftover prices. So the record starts again now, three hours before the first game, and all picks are saved anew. 20 picks were left at 4:41 PM. The earlier ones stay in the database, apart |

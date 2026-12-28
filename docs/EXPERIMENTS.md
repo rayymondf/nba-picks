@@ -671,6 +671,17 @@ not be far above it. On 590,754 past bets with a return of -6% or more:
 So a chance more than 3 points above what the others ask is not to be trusted. Leaving such bets out moves the return of the
 picks from +5.7% ± 1.8 to +6.3% ± 1.9, which is far too little to prove anything. The rules stay as they are until the review.
 
+**Why are most picks unders?** It is normal for these rules, not a fault of tonight. On 191 past games with rules 11:
+
+| Picks | Share | Chance we gave | Won more or less than that | Return |
+| --- | --- | --- | --- | --- |
+| Unders | 70% of 5,085 | 55.1% | -0.1 ± 1.2 points | +5.9% ± 2.4 |
+| Overs | 30% | 55.8% | -1.5 ± 1.7 points | +5.1% ± 3.5 |
+
+In a game with eight picks or more, typically 3 in 4 were unders. Among all bets with a return of -6% or more, before any rule,
+overs lost 3.3% ± 0.9 and unders 1.6% ± 1.0, so sportsbooks charge a little more for overs. Both sides did about equally well as picks,
+so nothing is changed. It does mean that the picks of one night win or lose together more than their number suggests.
+
 **One chance for the line slider.** The slider showed our forecast alone, so a bet had two chances. Since 2.39 it moves both
 together: what the others add at the bet's own line is added at the next lines too. Against the chances of lines that
 really have prices:
