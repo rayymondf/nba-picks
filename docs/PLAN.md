@@ -16,10 +16,10 @@ Last updated: Monday, December 28, 2026, 4:35 PM.
 | --- | --- |
 | 1. Data | Works. Prices match FanDuel, DraftKings and theScore Bet in Ontario |
 | 2. Model | Model 9. Beats simple averages by 3% to 6%. Its player chances are within about 1 point of reality |
-| 3. Rating | Rules version 10: other sportsbooks, betting exchanges and our own chance choose together. Picks on points, rebounds and assists only |
-| 4. Paper trading | Night 1 of 14 was with model 6. The count starts again tonight with rules 10, because they make other picks. **No proof yet that picks make money** |
+| 3. Rating | Rules version 11: other sportsbooks, betting exchanges and our own chance choose together. Picks on points, rebounds and assists only |
+| 4. Paper trading | Night 1 of 14 was with model 6. The count starts again tonight with rules 11, because they make other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.36 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.37 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 191 past games rules 9 returned about +4% ± 1.2 on 9,000 bets, before our own 20% is added. That is promising but fragile: +1.0% in the
@@ -62,7 +62,7 @@ Most important first. Jobs move from here to `TODAY.md`.
 | --- | --- | --- |
 | The new way to pick against the old way, on the same nights | Dec 28 | First look on December 31 |
 | Every pass rule, on live results | Dec 28 | Results counts the bets that each rule alone held back |
-| Rules 10 against rules 9, on the same nights | Dec 28 | So far 6 games, rules 9 ahead. Together with the 191 older games: rules 10 better by 0.7 ± 2.0. Below zero on December 31 means back to rules 9 |
+| Rules 10 and 11 against rules 9, on the same nights. Rules 11 only leave out leftover prices | Dec 28 | So far 6 games, rules 9 ahead. Together with the 191 older games: rules 10 better by 0.7 ± 2.0. Below zero on December 31 means back to rules 9 |
 | Exchanges with most of the say, against a plain average | Dec 28 | Counted after every night. First look on December 31 |
 | Do the picks beat the closing price? | Dec 27 | First look on December 31. Proof needs about 300 players on 14 nights, which the app counts by itself |
 | How much of our disagreement with sportsbooks is right, for each stat | Dec 27 | Learned a little every night |
@@ -112,6 +112,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 4:50 PM | Changed, 2.37, **rules 11** | Raymond asked that every pick of today reflects the current algorithm. The 53 picks saved since 1:30 PM were made before the repair of the leftover prices. So the record starts again now, three hours before the first game, and all picks are saved anew. The earlier ones stay in the database, apart |
+| 4:45 PM | Plan | Asked by Raymond: a new Results page with a calendar of days, like the one on GitHub, above "Every pick", and tidier charts. Plan sent for approval |
 | 4:35 PM | **Fixed, clearer**, 2.36 | Raymond asked why a 93% bet was no pick. The 93% was wrong: it came from a leftover price at an exchange. Tested on 1.3 million past prices, such prices are now left out. The filters were tested too: the chance is honest, the return and the rules do sort bets. Every reason now has a short title and an explanation, the sources are named, a bet that is no pick is grey, and Both sides and Games are worded more simply |
 | 4:15 PM | Build | Version 2.35: "Bets I placed", a diary of real bets with price and stake. The app settles them right after the game, adds up the money, and says when a bet can be covered at another sportsbook with a locked profit |
 | 4:10 PM | Test | Covering a pick later, when the price has moved our way: 22% of the picks instead of 12% at a locked profit of 1%, and a smaller deepest fall (16 bets instead of 27). Most picks can never be covered. Not built yet |

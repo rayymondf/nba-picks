@@ -1,6 +1,6 @@
 # The model and the rating rules
 
-Model 9 and rules 10, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
+Model 9 and rules 11, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
 
 ## In short
 
@@ -123,7 +123,7 @@ the price, so each bet is rated again at each sportsbook's own price.
 
 ## Rating rules
 
-Rules 10, used by `src/nba_picks/rating`. Raymond chose on December 28, 2026, that prices of other sportsbooks may help to
+Rules 11, used by `src/nba_picks/rating`. Raymond chose on December 28, 2026, that prices of other sportsbooks may help to
 choose picks. Our own chance still never sees a price.
 
 1. **Judge.** The model gives its own chance without seeing any price.

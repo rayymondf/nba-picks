@@ -11,7 +11,7 @@ from nba_picks.rating.picks import Pick
 from nba_picks.storage.database import Connection, stamp, transaction
 
 # Raise this whenever the model or the rules change, so records are never mixed.
-VERSION = "model 9, rules 10"
+VERSION = "model 9, rules 11"
 # Bets that one rule held back are kept under a version of their own, away from the record.
 HELD_BACK_BY = f"{VERSION}, held back by: "
 # What the old way to pick would have chosen, to see on the same nights which way is better.

@@ -1708,7 +1708,7 @@ sides together cost less than 1.09. For sportsbooks the limit stays 1.25.
 | 1.07 | 4,184 | +6.1% ± 1.8 | +1.5% ± 2.4 (697) |
 
 The rules already kept most of these bets out. So this repairs the chance on the screen, not the profit. On unseen games in other sports: hockey -5.9% ± 3.8 instead of
--5.0% ± 3.2, football +7.3% ± 4.3 instead of +5.8% ± 3.9. The 1.09 was chosen from the first table, not from the results of picks.
+-5.0% ± 3.2, football +7.3% ± 4.3 instead of +5.8% ± 3.9. Since 2.37 this is called rules 11, so that the record of picks starts clean. The 1.09 was chosen from the first table, not from the results of picks.
 
 **Do the filters on Today do what they say?** What a person sees at one sportsbook at six moments before a game, limit 1.09, without our own 20%:
 
