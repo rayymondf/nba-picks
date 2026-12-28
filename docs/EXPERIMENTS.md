@@ -1691,6 +1691,10 @@ so that both pay back the same. All per $100 on the pick itself. Both bets are a
 
 - **It gives up about half of what a pick promises, and takes away the risk.** The promise is not proven on new games, the cover is
   arithmetic. So for a quarter of the picks this is the better deal for "greater return for lower risk".
+- **Waiting for a better moment helps a little.** Looking until tip-off instead of only at once, and covering when 1% or more is locked in,
+  covers 22% of the picks at the four sportsbooks instead of 12%, for +4.7 per $100 (+2.2 alone). Over all picks: +3.5 ± 2.3 covered when
+  possible, +2.9 ± 2.7 never covered, and the deepest fall 16 bets instead of 27. Most picks can never be covered, so most of the risk
+  stays. Not built: it needs the price at which a bet was really placed.
 - Covering at a cost of up to 2% as well cut the deepest fall from 26 to 14 bets, but it gives the promised profit away. Not used.
 - The limits of "Both sides" hold here too: a price can change between the two bets, and a sportsbook can cancel one.
 
