@@ -1,6 +1,6 @@
 # The model and the rating rules
 
-Model 9 and rules 5, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
+Model 9 and rules 6, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
 
 ## In short
 
@@ -141,7 +141,7 @@ influence the judgment of a bet.
 | Supporting factors | At least two in favour and no major one against |
 | Expected value | At least +3% (parlays +5%) at the chosen book |
 | Cautious expected value | Zero or better |
-| Realistic value | Zero or better after keeping the learned share of our disagreement with the sportsbooks |
+| Realistic value | At least +2% after keeping the learned share of our disagreement with the sportsbooks |
 | Chance of winning | At least 40% |
 | Price | Under 5 minutes old, quoted by two or more books, and priced on both sides somewhere |
 | Player | Not questionable, doubtful or out; 15+ games; 15+ projected minutes; not the first game after 17 or more days out |
@@ -167,6 +167,12 @@ Grades: A 70+, B 55-69, C 40-54, lower is not recommended. Parlays have at most 
 app only suggests parlays with one leg per game. Your own parlay can use one game: legs are
 combined with measured links and rated at the whole price your app shows. Stakes are a quarter
 of Kelly on the realistic chance, at most 1% of the bankroll.
+
+**Which rules are proven?** Only the realistic value, on past prices. The bets it holds back did worse than
+the last price before tip-off, and the ones it lets through did better. The other rules are careful habits:
+they have not been shown to help or to harm. The numbers are in `EXPERIMENTS.md`, "Is each pass rule
+right?". Since version 2.19 the app follows every bet that a single rule held back, and Results shows how
+those bets do.
 
 The rules stay locked while picks are tracked, so the record means something. The 39% was
 measured on 6,881 real lines with version 2 of the model. Version 3 gave 36% ± 10 at closing

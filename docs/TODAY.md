@@ -17,6 +17,8 @@ so is a better forecast for assists, our weakest stat. The reasons are in `PLAN.
 | **D. The live app** | After 7:30 AM, forecast December 27 again from the full stats and compare with what the app said that evening | Every gap is explained or fixed | Waits for the stats |
 | **F. Fresh right away** | After the last game: take in the stats, train, and rate the next day | First seen working after tonight's games | Built, version 2.13. Training on the night's stats worked at 2:09 AM |
 | **E. The screens** | Today shows only bets that pass every rule | Tested on phone, tablet and computer, and installed | Done, version 2.12 |
+| **I. The pass rules** | Test each rule on past prices, and change only what is proven | Every rule has a verdict in `EXPERIMENTS.md` | Done, version 2.19. One limit changed, realistic return from 0% to 2%. Live results now test every rule |
+| **J. Minutes** | Find out how much of our 4-minute misses could be known before the game | A table of causes in `EXPERIMENTS.md`, and one idea to test or none | Next |
 | **H. As a new user** | Go through every screen as someone who has never seen the app | Every unclear word or number is fixed | Done, version 2.18. Four things changed |
 
 Tracks run at the same time. Within a track, one job at a time.
@@ -33,6 +35,7 @@ Tracks run at the same time. Within a track, one job at a time.
 
 ## Done today
 
+- Pass rules: each one tested on 44 days of past prices. One changed. Two show no sign of helping and are followed on live results.
 - Assists: slower averages, and how often tonight's teammates score from a pass. About a tenth of the books' lead is gone.
 - Too many unders: two causes found and cured. One in the shape of points, one in who counts as available. And a player ruled out overnight no longer counts as playing.
 - Starting-five estimate built. Bets show the chance to start.

@@ -8,7 +8,7 @@ import polars as pl
 
 from nba_picks.odds.models import PLAYER_MARKETS, Market, Side
 from nba_picks.storage.database import Connection
-from nba_picks.tracking.log import VERSION
+from nba_picks.tracking.log import HELD_BACK_BY, VERSION
 
 NEEDED = 300  # players, each on one night: several bets on one player win or lose together
 NEEDED_NIGHTS = 14
@@ -199,3 +199,16 @@ def report(connection: Connection) -> dict[str, Record]:
     if len(held):
         records["Game lines, held back"] = summarise(distinct(held))
     return records
+
+
+def rules_on_trial(connection: Connection) -> dict[str, Record]:
+    """For each rule, the bets that it alone held back. A useful rule holds back worse bets."""
+    versions = connection.execute(
+        "SELECT version, count(*) FROM picks WHERE substr(version, 1, ?) = ? "
+        "GROUP BY version ORDER BY count(*) DESC, version",
+        [len(HELD_BACK_BY), HELD_BACK_BY],
+    ).fetchall()
+    return {
+        version.removeprefix(HELD_BACK_BY): summarise(distinct(load(connection, version)))
+        for version, _ in versions
+    }

@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 3:32 AM.
+Last updated: Monday, December 28, 2026, 5:20 AM.
 
 ## Where we are
 
@@ -16,10 +16,10 @@ Last updated: Monday, December 28, 2026, 3:32 AM.
 | --- | --- |
 | 1. Data | Works. Prices match FanDuel, DraftKings and theScore Bet in Ontario |
 | 2. Model | Model 9. Beats simple averages by 3% to 6%. Its player chances are within about 1 point of reality |
-| 3. Rating | Rules version 5. Every bet type in the free feed that a fair test was possible for |
+| 3. Rating | Rules version 6. Every bet type in the free feed that a fair test was possible for |
 | 4. Paper trading | Night 1 of 14 was with model 6. The count starts again with model 9, because it makes other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.18 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.19 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 33 days of past prices, bets that passed the rules returned +2.5% to +4.7%, with a margin of error
@@ -64,6 +64,7 @@ Most important first. Jobs move from here to `TODAY.md`.
 
 | Job | Why |
 | --- | --- |
+| Minutes: where do the misses of 4 minutes come from? | This is what holds us back most. Split them into blowouts, fouls, injuries and coaches, to see how much could be known before the game. Then work only on that part |
 | Assists, the rest of the gap | Version 2.17 closes about a tenth of it. Most of the books' lead in assists is still unexplained |
 | When to bet | The app counts picks made before and after the fives are known apart. If early picks keep doing worse, the app says so or waits |
 | What the live app loses | December 27 was worse than the past nights. That can be luck, or something past tests cannot show |
@@ -73,6 +74,8 @@ Most important first. Jobs move from here to `TODAY.md`.
 
 | What | Since | Decided when |
 | --- | --- | --- |
+| Two rules that show no sign of helping: "two reasons for it" and "nothing strongly against it" | Dec 28 | First look on December 31. Dropped only if the bets they hold back keep doing as well as the picks |
+| Every other pass rule, on live results | Dec 28 | Results counts the bets that each rule alone held back |
 | Do the picks beat the closing price? | Dec 27 | First look on December 31. Proof needs about 300 players on 14 nights, which the app counts by itself |
 | How much of our disagreement with sportsbooks is right, for each stat | Dec 27 | Learned a little every night |
 | Threes: 9 of 28 won on the first night | Dec 27 | After 100 threes picks |
@@ -121,6 +124,10 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 5:20 AM | Research | What holds us back, asked by Raymond: minutes nobody knows beforehand, luck, and the sportsbooks' cut of 6.6%. Ours and their chances mixed beat their last price by three margins |
+| 5:20 AM | Changed, 2.19 | Rules 6: the realistic return must be at least 2%, not 0%. On past prices, bets under 2% were worth nothing against the last price and those over it +3.1% ± 0.5, in both halves of the test. About 4 in 10 picks fall away |
+| 5:20 AM | New, 2.19 | The app follows every bet that a single rule held back. Results shows how they do, so each rule is tested every night |
+| 5:20 AM | Test | Every pass rule on 44 days of past prices, asked by Raymond. Only the realistic return is proven to help. Dropping rules or ranking differently: not proven better |
 | 4:35 AM | Changed, 2.18 | Went through every screen as a new user. Reasons say "+3%" instead of "+3 points", which looked like points scored. Results shows overs, unders, early and late picks and every sportsbook in one table. One sentence about nightly training was out of date |
 | 4:10 AM | New, 2.17 | Better assists: slower averages, and how often tonight's teammates score from a pass. +0.147% ± 0.036 on five past stretches. Other stats unchanged. On 1,993 past lines the sportsbooks' lead goes from 0.0078 to 0.0069 |
 | 4:10 AM | New, 2.17 | Results counts overs and unders apart, and picks made before and after the starting fives are known |

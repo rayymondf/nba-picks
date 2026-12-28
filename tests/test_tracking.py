@@ -24,7 +24,15 @@ from nba_picks.storage import database
 from nba_picks.tracking.forecasts import grade_forecasts, log_forecasts, morning
 from nba_picks.tracking.grade import closing, grade, settle
 from nba_picks.tracking.log import log_picks
-from nba_picks.tracking.record import best_of_each, distinct, every_pick, load, report, summarise
+from nba_picks.tracking.record import (
+    best_of_each,
+    distinct,
+    every_pick,
+    load,
+    report,
+    rules_on_trial,
+    summarise,
+)  # fmt: skip
 from nba_picks.tracking.tonight import Finals, final_box
 
 
@@ -198,6 +206,18 @@ def test_grading_waits_for_the_box_score(connection, forecast, monkeypatch):
     assert every_pick(connection, "1999-01-01") == listed  # no such night
 
 
+def test_a_bet_one_rule_held_back_is_followed_apart(connection, forecast, monkeypatch):
+    monkeypatch.setattr("nba_picks.rating.score.MAX_MARKET_GAP", 1.0)
+    monkeypatch.setattr("nba_picks.rating.score.FACTOR", 1.0)  # no reason is ever enough
+    offer_star(connection, forecast)
+    assert log_day(connection, forecast)[2] == 0
+    [(rule, record)] = rules_on_trial(connection).items()
+    assert (rule, record.picks, record.waiting) == ("Two reasons for it", 1, 1)
+    assert load(connection).is_empty()
+    assert report(connection)["All recommended picks"].picks == 0
+    assert every_pick(connection)["picks"] == []
+
+
 def test_a_night_lists_the_picks_of_the_version_last_in_use(connection, forecast, monkeypatch):
     monkeypatch.setattr("nba_picks.rating.score.MAX_MARKET_GAP", 1.0)
     monkeypatch.setattr("nba_picks.rating.score.FACTOR", 0.0)
@@ -364,6 +384,7 @@ def test_service_shows_picks_and_games(client):
     assert star["player_name"] in names
     assert "All recommended picks" in web.get("/api/record").json()
     assert web.get("/api/night").json()["picks"] == []
+    assert web.get("/api/rules").json() == {}
 
 
 def test_every_sportsbook_can_be_chosen_at_once(client):

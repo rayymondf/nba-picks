@@ -855,6 +855,87 @@ trained again on two stretches to look for harm: assists +0.167% ± 0.048, point
 0.0069, a gain of 0.0009 ± 0.0008. So this closes a small part of the gap, about a tenth, and that part could still be
 luck. Most of their lead in assists is still unexplained.
 
+## Is each pass rule right? (2026-12-28)
+
+Asked by Raymond. Today's model and the app's own rating code were run on real past prices: 44 days (Nov 11
+to Dec 27, 2026), 298 games, 8 US sportsbooks, points, rebounds and assists. The model had only seen
+games before November 10. Each rule was judged by the bets that it alone held back.
+
+There are two measures. **Against the last price** takes the first price of the day and asks what the bet
+was worth at the price just before tip-off (214 games). **Result** is the real return at the last
+price. Results are honest but very noisy, so the first measure decides. Every player and stat counts once.
+
+| Held back only by this rule | Bets | Against the last price | Bets | Result |
+| --- | --- | --- | --- | --- |
+| *Nothing: bets that pass every rule* | 447 | +1.9% ± 0.4 | 680 | +4.2% ± 3.9 |
+| **Realistic value** | 392 | **-1.6% ± 0.4** | 502 | 0.0% ± 4.4 |
+| Careful value | 76 | +0.3% ± 0.7 | 183 | -2.5% ± 6.9 |
+| Two reasons for it | 189 | +1.3% ± 0.4 | 343 | +10.6% ± 4.9 |
+| Nothing strongly against it | 154 | +2.2% ± 1.3 | 303 | +2.0% ± 6.4 |
+| A second sportsbook | 165 | +2.1% ± 0.8 | 217 | +3.3% ± 6.0 |
+| 15 games this season | 362 | +1.5% ± 0.5 | 601 | +0.1% ± 4.3 |
+| Within 12 points of the market | 123 | +8.4% ± 1.4 | 80 | +16.2% ± 11.4 |
+
+Too few bets to judge: 40% chance (1), 15 minutes (10), first game back (2). The rules on questionable
+players, the 20 points on who wins, fresh stats and price mistakes could not be tested this way.
+
+**The realistic value is the one that works.** The higher it is, the better the bet did against the last price:
+
+| Realistic value | Bets | Against the last price | First half | Second half |
+| --- | --- | --- | --- | --- |
+| -2% to 0% | 360 | -1.5% ± 0.4 | -1.6% ± 0.8 | -1.5% ± 0.5 |
+| 0% to 1% | 263 | -0.4% ± 0.4 | -0.3% ± 0.8 | -0.5% ± 0.5 |
+| 1% to 2% | 203 | +0.9% ± 0.5 | +1.0% ± 1.4 | +0.8% ± 0.6 |
+| 2% to 3% | 144 | +1.3% ± 0.6 | +2.9% ± 1.5 | +0.6% ± 0.7 |
+| 3% to 5% | 128 | +3.2% ± 0.7 | +3.6% ± 1.2 | +3.0% ± 0.8 |
+| Over 5% | 78 | +4.5% ± 0.9 | too few | +4.7% ± 1.1 |
+
+- **Changed: it must be at least 2% instead of 0%** (rules 6). Bets over 2% were worth +3.1% ± 0.5, those from
+  0% to 2% nothing. Against the old limit: +1.2% ± 0.3, and +1.1% ± 0.3 in the second half alone. Most
+  picks for tonight are unders, and there it is clearest: unders from 0% to 2% -0.9% ± 0.3, over 2% +2.1% ± 0.4.
+- About 4 in 10 picks fall away. In real results the change does not show: +3.1% ± 4.9 after it, against
+  +4.2% ± 3.9 before.
+- **Two reasons for it, and nothing strongly against it: no sign that they help.** On 196,000 past cases
+  without prices, our chances were just as honest outside these rules as inside (all within 0.6 points).
+  Next to the realistic value, the number of reasons says nothing about a bet. Dropping both would give
+  more picks, not proven better ones, so they stay until live results are in.
+- **15 minutes** has some support: under 12 minutes our chances were 2 to 4 points too high (overs from 8 to 12
+  minutes, unders below 8).
+- **Within 12 points** looks too strict here, but do not trust that number. See the next point.
+- **The score** puts bets in a fair order: A picks +2.7% ± 0.5, B picks -0.3% ± 0.4 against the last price. Ranking by
+  realistic value instead was not proven better: +0.7% ± 0.4 for the ten best of a night.
+
+**What makes these numbers too good.** The test knew who played and who started, and the first price of
+the day did not. That flatters overs and large gaps most. Many rules
+and limits were tried on the same prices, so luck had many chances. The live app is the real test: it now records every
+bet that one rule alone held back.
+
+## What holds us back (2026-12-28)
+
+Asked by Raymond: what is the limiting factor? Measured on the same past prices: 7,228 lines at the first price
+of the day and 8,139 at the last one, all with two or more sportsbooks. Smaller mistakes are better, and a
+minus means better than the sportsbooks.
+
+| Forecast | First price | Last price |
+| --- | --- | --- |
+| Ours against the sportsbooks | -0.0014 ± 0.0019 | +0.0010 ± 0.0015 |
+| Ours, when his minutes ended within 4 of our forecast (about 60%) | -0.0056 ± 0.0024 | -0.0037 ± 0.0018 |
+| Ours, when we missed his minutes by more than 4 | +0.0047 ± 0.0029 | +0.0078 ± 0.0025 |
+| Ours, if we had been told his real minutes | -0.0570 ± 0.0037 | -0.0558 ± 0.0032 |
+| 80% sportsbooks and 20% ours | -0.0020 ± 0.0004 | **-0.0010 ± 0.0003** |
+
+1. **Minutes.** We miss them by 4.0 on average. Knowing them would help about 50 times as much as better
+   assists did. Nobody knows them beforehand, and part of the gain is hindsight: who plays well stays on. The
+   sportsbooks beat us exactly in the games where the minutes surprise us.
+2. **Luck.** Sportsbooks themselves are only 0.006 better than a coin toss (0.6871 against 0.6931). There is
+   little left to win for anyone.
+3. **The sportsbooks' cut.** 6.6% on player bets (5.7% at FanDuel, 7.1% at BetRivers), 5.8% with the best price of
+   eight. Being as good as they are loses that much. We must be clearly better, on the bets we choose.
+4. **News and other people's money.** From the first price to the last their mistakes shrink by 0.0020 ± 0.0011.
+
+**Ours and theirs together beat the last price**, by three margins. The realistic return already works this way, so
+it is the best forecast we have. It never changes our own chance, as Raymond asked.
+
 ## How sportsbooks do it (2026-12-28)
 
 Their models are not public. What suppliers and interviews say:

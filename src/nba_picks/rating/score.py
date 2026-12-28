@@ -37,7 +37,27 @@ GRADES = ((70, "A"), (55, "B"), (40, "C"))
 # final test, see docs/EXPERIMENTS.md. They are rated but not recommended for now.
 HELD_BACK = "our model has not shown it can beat sportsbooks on game lines"
 ONE_SIDED = "no sportsbook prices both sides of it, so its price cannot be checked"
-TOO_SMALL = "at real prices, an edge this small has lost money"
+# Past picks with less than this did not beat the last price before tip-off. Those with more did.
+MIN_REALISTIC = 0.02
+TOO_SMALL = (
+    f"its realistic return is under +{MIN_REALISTIC:.0%}, and an edge that small is not proven"
+)
+# Words that tell which rule a problem comes from. A bet that only one of these rules holds back
+# is followed too, so its results show whether the rule is worth keeping.
+RULES_ON_TRIAL = {
+    "fewer than two basketball reasons": "Two reasons for it",
+    "is strongly against it": "Nothing strongly against it",
+    "no second sportsbook": "A second sportsbook",
+    "from the sportsbooks' average": "Within 12 points",
+    "expect a very different game": "Same view of the game",
+    "if our chance is a little too high": "Careful return",
+    TOO_SMALL: "Realistic return",
+    "it wins only": "40% chance",
+    "minutes expected": "15 minutes",
+    "games this season": "15 games",
+    "after a long absence": "Not his first game back",
+    "listed as questionable": "Not questionable",
+}
 UNPROVEN = {Market.SPREAD, Market.MONEYLINE, *POINT_TOTALS}
 
 
@@ -78,13 +98,24 @@ class Rating:
         """Logged for the record. Game lines are too, so the record can prove them or not."""
         return self.grade != "D" and set(self.broken) <= {HELD_BACK}
 
+    @property
+    def held_back_by(self) -> str | None:
+        """The rule on trial that is the only reason this bet is not a pick."""
+        if self.grade == "D":
+            return None
+        rules = {
+            next((name for words, name in RULES_ON_TRIAL.items() if words in problem), None)
+            for problem in self.broken
+        }
+        return rules.pop() if len(rules) == 1 else None
+
 
 def _worth_from(price: float, tie: float, least: float, values: list[float | None]) -> float:
-    """The price at which our return reaches `least` and the careful ones do not lose money.
+    """The price at which our return, the careful one and the realistic one are all high enough.
 
     A return is chance x price + tie - 1, so each chance follows from the return at `price`.
     """
-    needs = [least, *[0.0] * (len(values) - 1)]
+    needs = [least, 0.0, MIN_REALISTIC]
     known = [(need, value) for need, value in zip(needs, values, strict=True) if value is not None]
     return max(price * (1 - tie + need) / max(1e-6, value + 1 - tie) for need, value in known)
 
@@ -182,7 +213,7 @@ def rate(market: Market, judgment: Judgment, offer: Offer) -> Rating:
         broken.append("it loses money if our chance is a little too high")
     likely = realistic_chance(judgment, offer)
     realistic = None if likely is None else value_of(likely, judgment.push, offer.price)
-    if realistic is not None and realistic < 0:
+    if realistic is not None and realistic < MIN_REALISTIC:
         broken.append(TOO_SMALL)
     if judgment.chance < MIN_CHANCE:
         broken.append(f"it wins only {judgment.chance:.0%} of the time, below {MIN_CHANCE:.0%}")
@@ -257,7 +288,7 @@ def rate_parlay(legs: list[Leg], price: float | None = None) -> Rating:
         homes = {leg.bet.player_id: bool(leg.at_home) for leg in legs if leg.bet.player_id}
         likely = chance_together([leg.bet for leg in legs], known, homes)
     realistic = None if likely is None else value_at(likely, known)
-    if realistic is not None and realistic < 0:
+    if realistic is not None and realistic < MIN_REALISTIC:
         broken.append(TOO_SMALL)
     if chance < MIN_CHANCE:
         broken.append(f"it wins only {chance:.0%} of the time, below {MIN_CHANCE:.0%}")

@@ -96,8 +96,8 @@ The small "?" beside a term explains it. Point at it, or tap it on a phone.
 
 ## What makes a bet recommended
 
-The full list is in `docs/MODEL.md`. In short: at least a 3% return, a realistic return above
-zero, at least a 40% chance, two basketball factors in favour and none strongly against, a fresh price that
+The full list is in `docs/MODEL.md`. In short: at least a 3% return, a realistic return of
+at least 2%, at least a 40% chance, two basketball factors in favour and none strongly against, a fresh price that
 a second sportsbook confirms, and a player who is healthy and plays enough.
 
 ## Sportsbooks

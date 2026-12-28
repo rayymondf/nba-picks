@@ -5,15 +5,17 @@ import { h } from "./ui.js";
 const TEXTS = {
   rules: ["Passes every rule", [
     "The injury report is fresh, and the player is not listed as questionable.",
-    "The player has at least 15 games this season, and we expect at least 15 minutes tonight.",
+    "The player has at least 15 games this season, and we expect at least 15 minutes tonight. It is not his first game back after 17 days or more.",
     "At least 2 basketball factors help the bet, and none is strongly against it.",
     "The price is under 5 minutes old, and another sportsbook has the same bet.",
     "We expect to get back at least 3% more than you put in, and it still doesn't lose money when we are more careful.",
+    "Its realistic return is at least 2%. That is our edge cut to the share that has held up against real prices.",
     "It wins at least 40% of the time.",
     "Our chance is within 12 points of the sportsbooks' chance. A bigger gap usually means there is news we missed.",
     "Our chance for who wins his game is within 20 points of the sportsbooks' chance. If not, a key player may be out.",
     "It is not a game line, because we have not shown we can beat those yet.",
   ], "Passing makes it a pick. It does not make it a sure win."],
+  trial: ["Testing the rules", ["Each row is a rule. It counts the bets that passed every other rule and failed only this one.", "Compare its return with the return of our picks. One night says little: a rule is changed only after enough games show the same thing."]],
   checked: ["Prices checked", ["Every price this sportsbook has for these games: each player, stat, line, over and under. All of them go through the same rules each time prices are fetched. The list shows the best line for each player and stat."]],
   chance: ["Chance of winning", ["How often we think this bet wins, from basketball stats and injury news only. Prices are never used."]],
   realistic: ["Realistic return", ["What you would get back on average for each dollar, after cutting our edge to the share that has held up against real prices so far.", "+3% means about 3 cents of profit for each dollar bet, over many bets."]],

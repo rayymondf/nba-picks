@@ -13,10 +13,19 @@ from test_model import DAYS, START, league, save
 from nba_picks.model import tonight
 from nba_picks.odds.models import YES_OR_NO, Market, Side
 from nba_picks.rating import judge as judging
+from nba_picks.rating import score as scoring
 from nba_picks.rating.board import OPPOSITE, Board, read_board
 from nba_picks.rating.judge import STAT_OF, Bet, Factor, Judgment, judge
 from nba_picks.rating.picks import rate_board, rate_own, top_parlays, top_picks
-from nba_picks.rating.score import MAX_GAME_GAP, MIN_VALUE, Leg, Offer, rate, rate_parlay
+from nba_picks.rating.score import (
+    MAX_GAME_GAP,
+    MIN_REALISTIC,
+    MIN_VALUE,
+    Leg,
+    Offer,
+    rate,
+    rate_parlay,
+)
 from nba_picks.rating.together import chance_together, link
 from nba_picks.stats.names import nickname
 from nba_picks.storage import database
@@ -61,7 +70,7 @@ def test_only_part_of_an_edge_is_trusted():
     rating = rate(Market.POINTS, judged(), offer())
     assert rating.realistic is not None and 0 < rating.realistic < rating.value
     small = rate(Market.POINTS, judged(0.58, 0.57), offer(market_chance=0.53))
-    assert not small.recommended and any("this small" in rule for rule in small.broken)
+    assert not small.recommended and any("that small" in rule for rule in small.broken)
     unchecked = rate(Market.POINTS, judged(), offer(market_chance=None))
     assert unchecked.realistic is None and not unchecked.recommended and unchecked.stake == 0
 
@@ -99,6 +108,32 @@ def test_each_broken_rule_blocks_the_pick(judgment, price, words):
     assert rating.stake == 0
 
 
+@pytest.mark.parametrize(
+    ("judgment", "price", "rule"),
+    [
+        (judged(), offer(), None),  # a pick, so no rule holds it back
+        (judged(factors=[Factor("Pace", 0.05)]), offer(), "Two reasons for it"),
+        (judged(factors=[*GOOD, Factor("Rest", -0.03)]), offer(), "Nothing strongly against it"),
+        (judged(factors=[*GOOD, Factor("Rest", -0.03), Factor("Pace", -0.04)]), offer(),
+         "Nothing strongly against it"),
+        (judged(factors=[Factor("Rest", -0.03)]), offer(), None),  # two rules
+        (judged(), offer(books=1), "A second sportsbook"),
+        (judged(), offer(game_gap=0.21), "Same view of the game"),
+        (judged(cautious=0.54), offer(), "Careful return"),
+        (judged(0.58, 0.57), offer(market_chance=0.53), "Realistic return"),
+        (judged(), offer(age_minutes=6), None),  # says nothing about the bet itself
+    ],
+)  # fmt: skip
+def test_a_bet_held_back_by_one_rule_names_it(judgment, price, rule):
+    assert rate(Market.POINTS, judgment, price).held_back_by == rule
+
+
+def test_every_rule_on_trial_is_a_real_message():
+    code = "".join(inspect.getsource(module) for module in (judging, scoring))
+    for words in scoring.RULES_ON_TRIAL.keys() - {scoring.TOO_SMALL}:
+        assert code.count(words) >= 2  # in the list, and where the problem is written
+
+
 def test_a_good_bet_is_recommended_with_a_small_stake():
     rating = rate(Market.POINTS, judged(), offer())
     assert rating.recommended
@@ -112,8 +147,13 @@ def test_the_lowest_price_worth_taking(push):
     worth = rate(Market.POINTS, opinion, offer(1.5)).worth_from
     enough = rate(Market.POINTS, opinion, offer(worth + 0.001))
     too_low = rate(Market.POINTS, opinion, offer(worth - 0.001))
-    assert min(enough.value - MIN_VALUE, enough.cautious_value, enough.realistic) >= 0
-    assert min(too_low.value - MIN_VALUE, too_low.cautious_value, too_low.realistic) < 0
+    assert (
+        min(enough.value - MIN_VALUE, enough.cautious_value, enough.realistic - MIN_REALISTIC) >= 0
+    )
+    assert (
+        min(too_low.value - MIN_VALUE, too_low.cautious_value, too_low.realistic - MIN_REALISTIC)
+        < 0
+    )
     assert enough.worth_from == pytest.approx(worth)
 
 

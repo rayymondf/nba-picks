@@ -136,9 +136,9 @@ function everyPick(first, books) {
 }
 
 // The same picks in parts, side by side, so that a weak part stands out.
-function groups(records, names) {
-  return h("table", { class: "groups" }, h("caption", {}, "The same picks in parts"),
-    h("thead", {}, h("tr", {}, ["Picks", "Won", "Expected", "Return"].map((title) => h("th", { scope: "col" }, title)))),
+function groups(caption, kind, records, names) {
+  return h("table", { class: "groups" }, h("caption", {}, caption),
+    h("thead", {}, h("tr", {}, [kind, "Won", "Expected", "Return"].map((title) => h("th", { scope: "col" }, title)))),
     h("tbody", {}, records.map(([name, each]) => h("tr", {}, h("th", { scope: "row" }, names[name] || name),
       each.settled ? [h("td", {}, `${each.won} of ${each.settled}`), h("td", {}, each.expected_wins.toFixed(1)), h("td", {}, range(each.roi, each.roi_error))]
         : h("td", { colspan: 3, class: "quiet" }, each.waiting ? `${each.waiting} waiting for a result` : "None yet")))));
@@ -146,7 +146,7 @@ function groups(records, names) {
 
 export async function resultsScreen(status) {
   const names = Object.fromEntries(status.books.map((book) => [book.key, book.name]));
-  const [results, record, latest] = await Promise.all([api("results"), api("record"), api("night")]);
+  const [results, record, latest, trial] = await Promise.all([api("results"), api("record"), api("night"), api("rules")]);
   const records = Object.entries(record);
   const [, all] = records[0];
   const content = h("div", { class: "dashboard" }, forecasts(results),
@@ -160,7 +160,10 @@ export async function resultsScreen(status) {
         h("dl", { class: "facts" }, fact("Saved", all.picks), fact("Waiting for a result", all.waiting), fact("Won", `${all.won} of ${all.settled}`), fact("Wins we expected", all.expected_wins.toFixed(1)),
           fact("Return at equal stakes", range(all.roi, all.roi_error)), fact("Return at the closing price", range(all.closing_value, all.closing_value_error)),
           fact(["Took a better price than the close", help("close")], all.beat_close === null ? "Not yet" : percent(all.beat_close)), fact("Ties and cancelled", all.ties_and_voids)),
-        groups(records.slice(1), names)]),
+        groups("The same picks in parts", "Picks", records.slice(1), names)]),
+    Object.keys(trial).length > 0 && h("section", { class: "card wide" }, h("h2", {}, "Is each rule worth having?", help("trial")),
+      h("p", {}, "These bets are not picks, because one rule held them back. We follow them to test that rule: if they keep doing as well as our picks, it is not helping."),
+      groups("Bets held back by one rule", "Rule", Object.entries(trial), names)),
     notice("plain", "info", "Forecasts and picks are saved only while the app is running. Keep it open on game days until the last tip-off."));
   return { title: "Results", subtitle: "Saved before tip-off, checked when the game ends", content };
 }

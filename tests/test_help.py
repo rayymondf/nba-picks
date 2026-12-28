@@ -6,7 +6,7 @@ from pathlib import Path
 import nba_picks.service
 from nba_picks.model.factors import GROUPS
 from nba_picks.rating import score
-from nba_picks.rating.judge import GAME_FACTORS, MIN_GAMES, MIN_MINUTES
+from nba_picks.rating.judge import GAME_FACTORS, LONG_ABSENCE, MIN_GAMES, MIN_MINUTES
 
 WEB = Path(nba_picks.service.__file__).parent / "web"
 HELP = (WEB / "help.js").read_text(encoding="utf-8")
@@ -23,6 +23,8 @@ def test_the_rules_are_the_real_ones():
     assert f"under {score.MAX_AGE_MINUTES:.0f} minutes" in rules
     assert f"at least {score.MIN_VALUE:.0%} more" in rules
     assert f"at least {score.MIN_CHANCE:.0%} of the time" in rules
+    assert f"realistic return is at least {score.MIN_REALISTIC:.0%}" in rules
+    assert f"after {LONG_ABSENCE} days or more" in rules
     assert f"within {100 * score.MAX_MARKET_GAP:.0f} points" in rules
     assert f"at least {MIN_GAMES} games" in rules
     assert f"at least {MIN_MINUTES:.0f} minutes" in rules
