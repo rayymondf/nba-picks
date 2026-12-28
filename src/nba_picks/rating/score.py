@@ -149,7 +149,9 @@ def _leg_problems(market: Market, judgment: Judgment, offer: Offer) -> list[str]
     else:
         ours = judgment.chance / (1 - judgment.push)
         if abs(ours - offer.market_chance) > MAX_MARKET_GAP:
-            broken.append("far from every sportsbook, so check the news first")
+            broken.append(
+                "more than 12 points from the sportsbooks' average, so we may be missing news"
+            )
         if offer.age_minutes is not None and offer.price * offer.market_chance > MAX_PAYBACK:
             broken.append(
                 "it pays far more than at every other sportsbook, so it looks like a mistake"

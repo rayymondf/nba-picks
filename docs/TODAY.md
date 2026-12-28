@@ -14,6 +14,7 @@ time it takes. The reasons are in `PLAN.md`.
 | **B. Assists** | Who passes when the usual passer is out, and how his teammates shoot | It wins on past seasons by 3 margins of error, or is dropped | Next |
 | **C. Early or late picks** | Count picks made with a wrong, a right and a confirmed five | It is in the nightly report | First night counted, not enough yet |
 | **D. The live app** | After 7:30 AM, forecast December 27 again from the full stats and compare with what the app said that evening | Every gap is explained or fixed | Waits for the stats |
+| **F. Fresh right away** | After the last game: take in the stats, train, and rate the next day | First seen working after tonight's games | Built, version 2.13 |
 | **E. The screens** | Today shows only bets that pass every rule | Tested on phone, tablet and computer, and installed | Done, version 2.12 |
 
 Tracks run at the same time. Within a track, one job at a time.
@@ -22,11 +23,11 @@ Tracks run at the same time. Within a track, one job at a time.
 
 | When | What |
 | --- | --- |
-| 7:30 AM | Full stats of December 27 arrive. The app trains on them, about 5 minutes |
+| 7:30 AM | Full stats of December 27 confirm the early ones. The app trains once more, about 5 minutes |
 | 8:20 AM | Report |
 | By 6 PM | Everything that passed its test is installed. After that no updates until the games are over |
 | 7:30 PM | Night 2: Pelicans at Raptors 7:30, Cavaliers at Celtics 8:00, Warriors at Suns 9:00, Timberwolves at Nuggets 10:30 |
-| 1:05 AM | Results of the night |
+| About 1 AM | Results of the night, training, and the first picks for Tuesday |
 
 ## Done today
 

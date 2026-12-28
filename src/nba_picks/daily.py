@@ -10,7 +10,7 @@ import polars as pl
 
 from nba_picks.config import Settings
 from nba_picks.model.tonight import Forecast, News, forecast
-from nba_picks.stats import hoopr, quality, tables
+from nba_picks.stats import early, hoopr, quality, tables
 from nba_picks.stats.hoopr import current_season
 from nba_picks.stats.names import plain_name
 from nba_picks.stats.refresh import refresh_stats
@@ -58,7 +58,8 @@ def make_forecast(settings: Settings, day: date, news: News | None = None) -> Fo
     """Refuses to predict from old stats, so a missed update cannot pass unnoticed."""
     seasons = list(range(settings.first_season, current_season(day) + 1))
     schedule = tables.load(settings.data_dir, "schedule", seasons[-1:])
-    behind = quality.stale_days(schedule, day)
+    box = tables.load(settings.data_dir, "player_games", seasons[-1:])
+    behind = quality.stale_days(early.add(settings.data_dir, box, schedule)[1], day)
     if behind > 1:
         raise ValueError(f"stats are {behind} days behind, run `nba-picks stats` first")
     if behind == 1:
@@ -67,7 +68,7 @@ def make_forecast(settings: Settings, day: date, news: News | None = None) -> Fo
 
 
 def days_behind(settings: Settings) -> int:
-    """How many days of finished games the stats are still missing."""
+    """How many days of finished games the full stats are still missing."""
     day = today()
     path = tables.table_path(settings.data_dir, "schedule", current_season(day))
     if not path.exists():

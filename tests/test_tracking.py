@@ -217,14 +217,14 @@ class Feed:
 
 
 def test_picks_are_settled_the_same_night_and_corrected_in_the_morning(
-    connection, forecast, monkeypatch
+    connection, forecast, monkeypatch, tmp_path
 ):
     monkeypatch.setattr("nba_picks.rating.score.MAX_MARKET_GAP", 1.0)
     monkeypatch.setattr("nba_picks.rating.score.FACTOR", 0.0)
     star = offer_star(connection, forecast)
     log_day(connection, forecast)
     feed = Feed(night(star, status="in_progress"), night(star))
-    finals = Finals(feed)
+    finals = Finals(feed, tmp_path)
     assert finals.check(connection, TIP + timedelta(hours=1)) == 0
     assert feed.asked == 0  # it cannot be over yet
     later = TIP + timedelta(hours=2, minutes=30)

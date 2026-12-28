@@ -1,18 +1,21 @@
 """Settle picks within minutes of the final whistle.
 
 The full box scores, which the model learns from, are published the next morning. PropLine has
-the main numbers of a finished game right away. They settle tonight's bets, and the morning's
-files then confirm or correct them.
+nearly every number of a finished game right away. They settle tonight's bets and go into the
+forecasts of the next day. The morning's files then confirm or correct them.
 """
 
 import logging
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from pathlib import Path
 from typing import Any, Protocol
 
 import polars as pl
 
 from nba_picks.odds.feed import FeedError
+from nba_picks.stats import early, tables
+from nba_picks.stats.hoopr import current_season
 from nba_picks.stats.names import plain_name
 from nba_picks.storage.database import Connection, stamp
 from nba_picks.tracking.forecasts import grade_forecasts
@@ -21,7 +24,7 @@ from nba_picks.tracking.grade import grade
 log = logging.getLogger(__name__)
 
 SHORTEST_GAME = timedelta(hours=2)
-GIVE_UP = timedelta(hours=12)  # by then the morning's files are there
+GIVE_UP = timedelta(hours=20)  # by then the morning's files are there
 STATS = {
     "minutes": "minutes",
     "points": "pts",
@@ -42,8 +45,9 @@ class Results(Protocol):
 
 
 class Finals:
-    def __init__(self, feed: Results) -> None:
+    def __init__(self, feed: Results, data_dir: Path) -> None:
         self._feed = feed
+        self._data_dir = data_dir
         self._done: set[str] = set()
 
     def check(self, connection: Connection, now: datetime, over: Over = lambda *_: True) -> int:
@@ -52,15 +56,18 @@ class Finals:
         `over` can rule a game out, which saves a request.
         """
         settled = 0
-        for event, game, start in connection.execute(
-            "SELECT event_id, game_id, min(commence_time) FROM picks "
-            "WHERE graded_at IS NULL AND commence_time BETWEEN ? AND ? GROUP BY 1, 2",
+        for event, game, day, start, waiting in connection.execute(
+            "SELECT event_id, game_id, day, min(commence_time), sum(graded_at IS NULL) FROM picks "
+            "WHERE commence_time BETWEEN ? AND ? GROUP BY 1, 2, 3",
             [stamp(now - GIVE_UP), stamp(now - SHORTEST_GAME)],
         ).fetchall():
-            if event in self._done or not over(event, datetime.fromisoformat(start), now):
+            if event in self._done or not (waiting or self._new(game, day)):
+                continue
+            if not over(event, datetime.fromisoformat(start), now):
                 continue
             try:
-                box = final_box(self._feed.result(event), game, _players(connection, game))
+                payload = self._feed.result(event)
+                box = final_box(payload, game, _players(connection, game))
             except (FeedError, KeyError, TypeError, ValueError) as error:
                 # One odd reply must not keep the other games from being settled.
                 log.warning("no result yet for game %s: %s: %s", game, type(error).__name__, error)
@@ -70,9 +77,47 @@ class Finals:
             picks = grade(connection, box, now, early=True)
             forecasts = grade_forecasts(connection, box, now, early=True)
             log.info("game %s is over: %s picks and %s forecasts settled", game, picks, forecasts)
+            self._keep(connection, payload, game, day)
             self._done.add(event)
             settled += 1
         return settled
+
+    def _schedule(self, day: str) -> pl.DataFrame:
+        season = current_season(date.fromisoformat(day))
+        path = tables.table_path(self._data_dir, "schedule", season)
+        return pl.read_parquet(path) if path.exists() else pl.DataFrame()
+
+    def _new(self, game: int, day: str) -> bool:
+        """Whether the stats behind the forecasts do not have this game yet."""
+        schedule = self._schedule(day)
+        return (
+            not schedule.is_empty()
+            and not early.known(self._data_dir, game)
+            and schedule.filter((pl.col("game_id") == game) & ~pl.col("completed")).height == 1
+        )
+
+    def _keep(self, connection: Connection, payload: Any, game: int, day: str) -> None:
+        """Save the whole box score, for the forecasts of the next day."""
+        if not self._new(game, day):
+            return
+        [row] = self._schedule(day).filter(pl.col("game_id") == game).to_dicts()
+        lineup: dict[str, set[str]] = {"starter": set(), "bench": set()}
+        for player, role in connection.execute(
+            "SELECT player, role FROM lineup_history WHERE is_current AND game_date = ? "
+            "AND status = 'confirmed' AND role IN ('starter', 'bench')",
+            [day],
+        ):
+            lineup[role].add(plain_name(player))
+        try:
+            box = tables.load(self._data_dir, "player_games", [row["season"]])
+            rows = early.build(payload, row, box, lineup["starter"], lineup["bench"])
+        except (KeyError, TypeError, ValueError, pl.exceptions.PolarsError) as error:
+            log.warning("game %s waits for the full stats: %s", game, type(error).__name__)
+            return
+        if rows is None:
+            log.warning("game %s waits for the full stats: its numbers don't add up", game)
+        else:
+            early.save(self._data_dir, game, rows)
 
 
 def _players(connection: Connection, game: int) -> dict[str, int]:

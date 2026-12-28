@@ -21,7 +21,7 @@ from nba_picks.model.deflections import recent_deflections
 from nba_picks.model.features import ALL_STATS, Features, build
 from nba_picks.model.history import Floats
 from nba_picks.model.recipe import Recipe
-from nba_picks.stats import details, matchups, tables
+from nba_picks.stats import details, early, matchups, tables
 from nba_picks.stats.names import plain_name
 
 log = logging.getLogger(__name__)
@@ -186,9 +186,11 @@ def forecast(
     data_dir: Path, seasons: list[int], day: date, news: News, days_behind: int = 0
 ) -> Forecast:
     """`days_behind` is how many days of finished games the stats are still missing."""
-    box = tables.load_box(data_dir, seasons).filter(pl.col("game_date") < day)
-    shots = tables.load(data_dir, "shots", seasons).filter(pl.col("game_date") < day)
     schedule = tables.load(data_dir, "schedule", seasons)
+    nights = early.nights(data_dir, schedule)
+    box, schedule = early.add(data_dir, tables.load_box(data_dir, seasons), schedule)
+    box = box.filter(pl.col("game_date") < day)
+    shots = tables.load(data_dir, "shots", seasons).filter(pl.col("game_date") < day)
     coming = expected_box(box, schedule, day, news)
     if coming.is_empty():
         raise ValueError(f"no NBA games on {day}")
@@ -198,7 +200,9 @@ def forecast(
         features.games.filter(pl.col("game_date") < day),
     )
     newest: date = box["game_date"].max()  # type: ignore[assignment]
-    models = _saved_or_trained(data_dir / "models" / f"{newest}.pkl", past, recipes.load(data_dir))
+    # The full stats of a night have small corrections, so the morning trains again.
+    name = f"{newest} early.pkl" if newest in nights else f"{newest}.pkl"
+    models = _saved_or_trained(data_dir / "models" / name, past, recipes.load(data_dir))
     rows = (
         features.players.filter(pl.col("game_date") == day)
         .with_columns(plain=pl.col("player_name").map_elements(plain_name, return_dtype=pl.String))

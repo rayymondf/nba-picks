@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+import polars as pl
+
 from nba_picks import daily
 from nba_picks.config import Settings
 from nba_picks.model import recipe as recipes
@@ -15,7 +17,7 @@ from nba_picks.model.tonight import Forecast, News
 from nba_picks.rating.board import Board, read_board
 from nba_picks.rating.picks import Pick, rate_board
 from nba_picks.service.scoreboard import Scoreboard
-from nba_picks.stats import tables
+from nba_picks.stats import early, tables
 from nba_picks.stats.hoopr import current_season
 from nba_picks.storage import database
 from nba_picks.tracking.forecasts import log_forecasts
@@ -52,7 +54,7 @@ class Live:
         self.problem: str | None = "getting ready"
         self.scores = Scoreboard(settings.data_dir)
         self._lock = threading.Lock()
-        self._basis: tuple[date, News, float, Recipe] | None = None
+        self._basis: tuple[date, News, tuple[float, tuple[date, ...]], Recipe] | None = None
         self._forecast: Forecast | None = None
 
     def refresh(self) -> None:
@@ -89,7 +91,9 @@ class Live:
     def _current_forecast(self, day: date, schedule: Path) -> Forecast:
         """The forecast takes seconds, so it is redone only for new stats, news or recipe."""
         news = daily.read_news(self.settings, day)
-        basis = (day, news, schedule.stat().st_mtime, recipes.load(self.settings.data_dir))
+        nights = tuple(early.nights(self.settings.data_dir, pl.read_parquet(schedule)))
+        stats = (schedule.stat().st_mtime, nights)
+        basis = (day, news, stats, recipes.load(self.settings.data_dir))
         if self._forecast is None or basis != self._basis:
             started = time.monotonic()
             self._forecast = _in_own_process(self.settings, day, news)

@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 1:52 AM.
+Last updated: Monday, December 28, 2026, 2:05 AM.
 
 ## Where we are
 
@@ -19,7 +19,7 @@ Last updated: Monday, December 28, 2026, 1:52 AM.
 | 3. Rating | Rules version 4. Every bet type in the free feed that a fair test was possible for |
 | 4. Paper trading | Night 1 of 14, 84 of 300 players on the present version. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.12 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.13 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 33 days of past prices, bets that passed the rules returned +2.5% to +4.7%, with a margin of error
@@ -69,7 +69,6 @@ Most important first. Jobs move from here to `TODAY.md`.
 | When to bet | Count picks made before and after the five is confirmed, every night. If early picks keep doing worse, the app says so or waits |
 | What the live app loses | December 27 was worse than the past nights. That can be luck, or something past tests cannot show |
 | Go through every screen as a new user | It must be clear without explanations |
-| Use the night's stats right after the last game | Asked by Raymond. Results are settled minutes after each game already, but the stats behind the forecasts wait for the full files at about 7:30 AM. First test how much a forecast loses with only the night's main stats |
 | Bring the three shared documents up to the newest version | They describe 2.9 |
 
 ## Being tested
@@ -124,6 +123,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 2:05 AM | New, 2.13 | Right after the last game the app takes in the night's stats, trains and rates the next day. Asked by Raymond. Test on 42 past nights: nothing lost against waiting for the morning |
+| 2:05 AM | Changed | Clearer words for two warnings: few minutes, and far from the sportsbooks |
 | 1:52 AM | New, 2.12 | Today never shows bets that break a rule as if they were picks. The overnight search is off on the PC too |
 | 1:52 AM | Test, wins | An estimate of the starting five, weighing both outcomes: +0.34% ± 0.11 on 49 past days. To be built next |
 | 1:52 AM | Test, left out | Four ways to repair the minutes afterwards: no real gain |

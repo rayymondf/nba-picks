@@ -187,7 +187,9 @@ def _judge_player(forecast: Forecast, bet: Bet) -> Judgment:
     if row["x_games"] < MIN_GAMES:
         problems.append(f"only {row['x_games']:.0f} games this season")
     if row["expected_minutes"] < MIN_MINUTES:
-        problems.append(f"only {row['expected_minutes']:.0f} minutes expected")
+        problems.append(
+            f"only {row['expected_minutes']:.0f} minutes expected, and that can change quickly"
+        )
     return _finish(
         forecast, bet, over, tie, list(forecast.without), float(row[f"expected_{stat}"]), problems
     )

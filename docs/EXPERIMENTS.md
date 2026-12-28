@@ -736,6 +736,20 @@ with only the injuries known.
 - That night, picks made while the expected five was wrong won 52.8% of 653, against 57.4% of 896 when it was right.
   Counted by game, the difference is 5 points ± 7. That is no proof yet, so it is counted again every night.
 
+## Updating right after the last game (2026-12-28)
+
+3,634 player games on 42 past days, each forecast three times. Only shot locations and plus-minus of the last night
+were missing from the early stats.
+
+| Forecast made with | Compared with the full stats of the morning |
+| --- | --- |
+| The early stats, minutes after the last game | 0.000% ± 0.002 |
+| Nothing of the last night | -0.05% ± 0.03 |
+| Nothing of the last night, for players who played in it | -0.39% ± 0.27 |
+
+**Built in version 2.13.** Nothing is lost by not waiting until 7:30 AM. The gain is mostly speed: picks for the next
+day are there at about 1 AM.
+
 ## What other projects do
 
 Checked on 2026-12-27, starting from the "sports-betting" topic on GitHub. The code was read,
