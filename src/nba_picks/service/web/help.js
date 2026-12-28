@@ -10,7 +10,7 @@ const TEXTS = {
     "It is a bet on points, rebounds or assists. Only for those do past prices suggest that it pays. The others are rated and followed, but are not picks.",
     "The price was under 5 minutes old when we checked it, and at least 2 other sportsbooks have a line close to this one.",
     "Its realistic return is at least 4%, at the chance the other sportsbooks and our own numbers give together.",
-    "It wins at least 40% of the time.",
+    "It wins at least 40% of the time, and at most 70%. On past prices, a good price on a more likely bet was mostly a sign that the sportsbook knew something.",
     "Our own chance is within 12 points of the other sportsbooks' chance. A bigger gap usually means there is news we missed.",
     "Our chance for who wins his game is within 20 points of the sportsbooks' chance. If not, a key player may be out.",
   ], "Passing makes it a pick. It does not make it a sure win."],

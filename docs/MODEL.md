@@ -142,7 +142,7 @@ choose picks. Our own chance still never sees a price.
 | Kind of bet | Points, rebounds and assists. Other stats and game lines are rated and followed, not picked |
 | Others | At least two other sportsbooks with a line close by, seen at about the same time |
 | Price | Under 5 minutes old |
-| Chance of winning | At least 40%, parlays 25% |
+| Chance of winning | 40% to 70%, parlays at least 25%. A good price on a more likely bet was mostly a trap |
 | Player | Not questionable, doubtful or out; 15+ games; 15+ projected minutes; not the first game after 17 or more days out |
 | Missed news | Our own chance is within 12 percentage points of the others |
 | Different game | Within 20 percentage points of the market on who wins the game, or held until the lineups are known |

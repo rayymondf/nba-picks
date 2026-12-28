@@ -1399,8 +1399,22 @@ now fixed, and get compared on every new night. Rules 9 can be worked out from t
 
 So it held on earlier games for the three stats we pick, and not for the others. No reason yet to pick threes, steals or blocks at a higher promise.
 
-Not changed: leaving out chances above 70%, or lines more than 0.6 spreads from the middle (+0.7% ± 2.0 against +4.8% ± 1.4). The two are mostly the same bets,
-the limit was chosen after looking, and the gap for the lines is under two margins. That is decided on December 31.
+**Why did likely bets not pay?** We compared how often every bet won with the chance we gave it, in points:
+
+| Chance we gave | All prices | Prices that promise 2% or more |
+| --- | --- | --- |
+| 40% to 50% | -0.2 ± 0.3 | +1.6 ± 1.2 |
+| 50% to 60% | +0.2 ± 0.3 | +0.5 ± 0.9 |
+| 60% to 70% | +1.3 ± 0.4 | +1.8 ± 1.2 |
+| **70% to 80%** | +1.9 ± 0.4 | **-6.7 ± 2.0** (1,731) |
+| **80% to 90%** | +1.4 ± 0.4 | **-4.4 ± 2.9** (818) |
+
+Likely bets as a whole won a little more often than we say. But when one sportsbook pays well for such a bet, it lost far more often. The worst were
+overs (-7.9 ± 2.5) and points (-8.2 ± 2.2): "10 or more points" for someone who then plays little. Our reading: that sportsbook knows of a problem
+before the others. That is a guess, the numbers are not. The older games say the same as the newer ones: 4.5 ± 3.2 and 7.6 ± 3.0 lower returns than other picks.
+
+So **since 2.28 a pick may have a chance of 70% at most**, as part of rules 10. The limit was chosen after looking at four, so it can be off. Such bets are
+followed apart, and Results will show if the rule is wrong. Lines more than 0.6 spreads from the middle (+0.7% ± 2.0 against +4.8% ± 1.4) are mostly the same bets, so they get no rule of their own.
 
 So only new games can decide. The rules stay as they are now, and every night from December 28 on is a real test.
 

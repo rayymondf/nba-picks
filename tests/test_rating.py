@@ -169,6 +169,13 @@ def test_bets_without_proof_are_followed_but_never_picked(market):
     assert not rate(market, judged(), offer(1.71)).tracked
 
 
+def test_a_good_price_on_a_very_likely_bet_is_followed_but_not_picked():
+    likely = rate(Market.POINTS, judged(0.74), offer(1.5, 0.73))
+    assert likely.realistic > MIN_RETURN and not likely.recommended
+    assert likely.held_back_by == "70% chance"
+    assert rate(Market.POINTS, judged(0.69), offer(1.55, 0.69)).recommended
+
+
 def test_the_score_follows_the_return_first():
     base = rate(Market.POINTS, judged(), offer())
     assert rate(Market.POINTS, judged(), offer(1.75)).score < base.score

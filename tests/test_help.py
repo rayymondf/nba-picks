@@ -24,6 +24,7 @@ def test_the_rules_are_the_real_ones():
     assert f"within {score.PICK_WITHIN.total_seconds() / 3600:.0f} hours" in rules
     assert f"under {score.MAX_AGE_MINUTES:.0f} minutes" in rules
     assert f"at least {score.MIN_CHANCE:.0%} of the time" in rules
+    assert f"at most {score.MAX_CHANCE:.0%}" in rules
     assert f"realistic return is at least {score.MIN_RETURN:.0%}" in rules
     assert f"at least {score.MIN_OTHERS} other sportsbooks have a line close" in rules
     assert {market.value for market in score.PROVEN} == {

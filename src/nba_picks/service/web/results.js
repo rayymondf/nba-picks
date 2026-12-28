@@ -20,6 +20,7 @@ const BROKEN = {
   "Last 6 hours": "Chosen more than 6 hours before the game",
   "Realistic return": "Returns less than 4%",
   "40% chance": "Wins less than 40% of the time",
+  "70% chance": "Wins more than 70% of the time, which was mostly a trap",
   "Two other sportsbooks": "Only one other price source",
   "Within 12 points": "More than 12 points from the others' chance",
   "Same view of the game": "We see the whole game very differently",

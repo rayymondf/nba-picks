@@ -25,6 +25,9 @@ MIN_RETURN = 0.04
 BEST_RETURN = 0.10
 MIN_PARLAY_RETURN = 0.05
 MIN_CHANCE = 0.40
+# A price that looks good on a bet this likely was mostly a warning: on past prices these bets won
+# 6 points less often than expected, while the same bets at ordinary prices won a little more often.
+MAX_CHANCE = 0.70
 MIN_PARLAY_CHANCE = 0.25
 MIN_OTHERS = 2
 MAX_AGE_MINUTES = 5.0
@@ -60,6 +63,7 @@ RULES_ON_TRIAL = {
     EARLY: "Last 6 hours",
     TOO_SMALL: "Realistic return",
     "it wins only": "40% chance",
+    "a good price on such a likely bet": "70% chance",
     "minutes expected": "15 minutes",
     "games this season": "15 games",
     "after a long absence": "Not his first game back",
@@ -181,6 +185,11 @@ def rate(market: Market, judgment: Judgment, offer: Offer) -> Rating:
         broken.append(TOO_SMALL)
     if chance < MIN_CHANCE:
         broken.append(f"it wins only {chance:.0%} of the time, below {MIN_CHANCE:.0%}")
+    if joint is not None and chance > MAX_CHANCE:
+        broken.append(
+            f"it should win {chance:.0%} of the time, and on past prices "
+            "a good price on such a likely bet was mostly a sign that the sportsbook knew something"
+        )
     score, grade, parts = _score(realistic, chance)
     stake = 0.0 if broken else kelly_stake(chance / (1 - push), offer.price)
     return Rating(

@@ -97,7 +97,7 @@ The small "?" beside a term explains it. Point at it, or tap it on a phone.
 ## What makes a bet recommended
 
 The full list is in `docs/MODEL.md`. In short: a game that starts within 6 hours, a bet on points, rebounds or assists, a realistic
-return of at least 4%, at least a 40% chance, a fresh price that two other sportsbooks can confirm, and a player who is
+return of at least 4%, a chance of 40% to 70%, a fresh price that two other sportsbooks can confirm, and a player who is
 healthy and plays enough.
 
 ## Sportsbooks

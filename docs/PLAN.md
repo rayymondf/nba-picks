@@ -19,7 +19,7 @@ Last updated: Monday, December 28, 2026, 8:15 AM.
 | 3. Rating | Rules version 10: other sportsbooks, betting exchanges and our own chance choose together. Picks on points, rebounds and assists only |
 | 4. Paper trading | Night 1 of 14 was with model 6. The count starts again tonight with rules 10, because they make other picks. **No proof yet that picks make money** |
 | 5. Screens | Live games, "?" explanations and a new My bet. Raymond is trying them |
-| Running it | Version 2.27 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Running it | Version 2.28 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 191 past games the way the app picks now returned about +4% ± 1.2 on 9,000 bets, before our own 20% is added. That is promising but fragile: +1.0% in the
@@ -50,7 +50,6 @@ Most important first. Jobs move from here to `TODAY.md`.
 | Job | Why |
 | --- | --- |
 | **Are Hard Rock's extra lines real?** | 4 in 10 were dead lines, left out since 2.26. The others made +5.8% ± 2.2 on past prices. Compare the feed with its live parlay prices in the hours before a game, and with its Ontario app |
-| Lines far from the middle, and chances above 70% | On past prices these picks did not pay. Decide after December 31 whether to leave them out |
 | The first 30 minutes after a key player is ruled out | Overs of his teammates and unders of the opponents did well in 69 cases. Too few. More games come in every night |
 | Rebounds go over less often than the last prices say | 2.3 points ± 1.0. If it holds on live nights, it is a mistake of the sportsbooks that we can use |
 | Threes and steals | On past prices +2.8% ± 2.1 and +4.8% ± 3.2 in the last 6 hours. Better than blind bets, but not a proven profit. They are followed live and tested again once there are twice as many games |
@@ -112,7 +111,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
-| 8:25 AM | Test | Is 4% also better on games that played no part in it? Yes for points, rebounds and assists in November: +8.6% ± 5.3 against +1.3% ± 3.8. No for threes, steals and blocks |
+| 8:25 AM | Changed, 2.28, rules 10 | No picks above a 70% chance. When one sportsbook paid well for such a likely bet, it won 6 to 7 points less often than expected on past prices. Followed apart |
+| 8:17 AM | Test | Is 4% also better on games that played no part in it? Yes for points, rebounds and assists in November: +8.6% ± 5.3 against +1.3% ± 3.8. No for threes, steals and blocks |
 | 8:15 AM | Changed, 2.27, **rules 10** | A pick must promise 4% instead of 2%, and the score counts returns up to 10% instead of 6%. On past games the old score put picks in an order no better than chance. About half as many picks |
 | 8:15 AM | Repaired, 2.27 | Players traded to Golden State, New Orleans, New York, San Antonio, Utah or Washington still counted for the old team, because the price feed writes those teams differently. Found by the checking thread |
 | 8:15 AM | Faster, 2.27 | Results asks the database one question at a time. In the checking thread's test of a 12-game night: 0.3 seconds instead of 1.3 to 1.7 |

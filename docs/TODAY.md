@@ -40,6 +40,7 @@ that had to wait can now be tested in hours.
 | 17c | **Are Hard Rock's extra lines real?** Compare the feed with its live parlay prices at about 3 PM and 6:30 PM | Agreement counted, and the picks there kept or held back | 4 in 10 were not: the feed keeps dead ones. Left out in 2.26. Look again in the afternoon, when lines have moved |
 | 17d | **Who moved, the sportsbook or the exchanges?** | Tested on past prices | Done: bets that became good because the sportsbook raised its own price did worse, but only by two margins. No new rule, looked at again with new games |
 | 17e | **Do the best picks stand first?** | Tested, and the better order installed | Done: they did not. Version 2.27 asks for 4% and ranks by return first |
+| 17g | **Why do lines far from the middle not pay?** | Cause found | Done: a good price on a bet above 70% was mostly a trap. Left out in 2.28, and followed |
 | 17f | Repair what the checking thread found: trades to six teams, slow Results, two texts | Installed | In version 2.27 |
 | 18 | Follow tonight's games: Pelicans at Raptors 7:30, Cavaliers at Celtics 8:00, Warriors at Suns 9:00, Timberwolves at Nuggets 10:30 | Prices, news and live scores arrive without errors | Needs the games |
 | 19 | Results of the night: every way of picking on the same games | Reported right after the last game, about 1 AM | Needs the results |

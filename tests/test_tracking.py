@@ -85,7 +85,8 @@ def tracked(connection, columns):
 
 def pass_easily(monkeypatch):
     """The two books of `offer_star` agree, so only our own chance can make a bet look good."""
-    for name, value in {"OUR_SAY": 1.0, "MAX_MARKET_GAP": 1.0, "MIN_OTHERS": 1}.items():
+    easy = {"OUR_SAY": 1.0, "MAX_CHANCE": 1.0, "MAX_MARKET_GAP": 1.0, "MIN_OTHERS": 1}
+    for name, value in easy.items():
         monkeypatch.setattr(f"nba_picks.rating.score.{name}", value)
 
 
