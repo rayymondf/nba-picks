@@ -247,6 +247,8 @@ def test_forecast_drops_players_who_are_out(tmp_path, data):
     day = START + timedelta(days=2 * DAYS)
     save(tmp_path, data, day)
     normal = tonight.forecast(tmp_path, [2026], day, tonight.News(known=True))
+    [saved] = (tmp_path / "models").iterdir()
+    saved.write_bytes(saved.read_bytes()[:1000])  # as if the power went out while saving
     out = tonight.News(known=True, out=frozenset({"player 11"}))
     changed = tonight.forecast(tmp_path, [2026], day, out)
     assert len(normal.players) == 48

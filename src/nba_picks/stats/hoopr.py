@@ -13,6 +13,8 @@ from pathlib import Path
 import httpx
 import polars as pl
 
+from nba_picks.files import replacing
+
 log = logging.getLogger(__name__)
 
 BASE_URL = "https://github.com/sportsdataverse/sportsdataverse-data/releases/download"
@@ -61,18 +63,15 @@ def download(client: httpx.Client, data_dir: Path, dataset: str, season: int) ->
         temporary.unlink()
         raise ValueError(f"{dataset} {season} downloaded with no rows")
     os.replace(temporary, path)
-    path.with_suffix(".json").write_text(
-        json.dumps(
-            {
-                "url": url,
-                "etag": edition,
-                "fetched_at": datetime.now(UTC).isoformat(),
-                "sha256": digest.hexdigest(),
-                "rows": rows,
-            },
-            indent=2,
-        )
-    )
+    about = {
+        "url": url,
+        "etag": edition,
+        "fetched_at": datetime.now(UTC).isoformat(),
+        "sha256": digest.hexdigest(),
+        "rows": rows,
+    }
+    with replacing(path.with_suffix(".json")) as draft:
+        draft.write_text(json.dumps(about, indent=2))
     log.info("downloaded %s %s (%s rows)", dataset, season, rows)
     return path
 

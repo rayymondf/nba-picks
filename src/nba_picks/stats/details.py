@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 import polars as pl
 
+from nba_picks.files import replacing
 from nba_picks.stats.names import nickname, plain_name
 from nba_picks.stats.tables import load, table_path
 
@@ -36,11 +37,8 @@ def read(data_dir: Path, season: int) -> pl.DataFrame:
 
 
 def add(data_dir: Path, season: int, game: int, rows: pl.DataFrame) -> None:
-    place = folder(data_dir, season)
-    place.mkdir(parents=True, exist_ok=True)
-    unfinished = place / f"{game}.new"
-    rows.write_parquet(unfinished)
-    unfinished.replace(place / f"{game}.parquet")
+    with replacing(folder(data_dir, season) / f"{game}.parquet") as draft:
+        rows.write_parquet(draft)
 
 
 def missing(data_dir: Path, season: int) -> pl.DataFrame:

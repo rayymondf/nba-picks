@@ -4,6 +4,7 @@ from pathlib import Path
 
 import polars as pl
 
+from nba_picks.files import replacing
 from nba_picks.stats.hoopr import raw_path
 
 # ESPN season types: 2 regular season, 3 playoffs, 5 play-in.
@@ -210,9 +211,8 @@ def build_season(data_dir: Path, season: int) -> dict[str, pl.DataFrame]:
 
 def save_season(data_dir: Path, season: int, tables: dict[str, pl.DataFrame]) -> None:
     for table, frame in tables.items():
-        path = table_path(data_dir, table, season)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        frame.write_parquet(path)
+        with replacing(table_path(data_dir, table, season)) as draft:
+            frame.write_parquet(draft)
 
 
 def load(data_dir: Path, table: str, seasons: list[int]) -> pl.DataFrame:

@@ -13,6 +13,7 @@ from pathlib import Path
 import httpx
 import polars as pl
 
+from nba_picks.files import replacing
 from nba_picks.stats import hoopr
 from nba_picks.stats.names import plain_name
 from nba_picks.stats.tables import table_path
@@ -46,8 +47,8 @@ def refresh(data_dir: Path, seasons: list[int], current: int) -> None:
             except (httpx.HTTPError, pl.exceptions.PolarsError, OSError, ValueError) as error:
                 log.warning("no matchups for season %s: %s", season, type(error).__name__)
                 continue
-            path.parent.mkdir(parents=True, exist_ok=True)
-            table.write_parquet(path)
+            with replacing(path) as draft:
+                table.write_parquet(draft)
 
 
 def remove(data_dir: Path) -> None:

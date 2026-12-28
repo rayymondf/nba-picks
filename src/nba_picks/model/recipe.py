@@ -5,6 +5,8 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from nba_picks.files import replacing
+
 
 @dataclass(frozen=True)
 class Trees:
@@ -132,7 +134,5 @@ def read_json(source: Path) -> dict[str, Any]:
 
 def write_json(target: Path, content: object) -> None:
     """Replace a file in one step, so a reader never sees half of it."""
-    target.parent.mkdir(parents=True, exist_ok=True)
-    draft = target.with_suffix(".tmp")
-    draft.write_text(json.dumps(content, indent=1, default=str), encoding="utf-8")
-    draft.replace(target)
+    with replacing(target) as draft:
+        draft.write_text(json.dumps(content, indent=1, default=str), encoding="utf-8")

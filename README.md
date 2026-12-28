@@ -20,6 +20,9 @@ minutes. Keep the black window open while you want prices collected; close it to
 Picks are saved and graded only while it is running. It keeps the computer awake while open,
 starts again by itself after a crash, and writes what it does to `data/app.log`.
 
+**To stop the app, close the black window.** You can do that or switch the PC off at any moment:
+nothing is damaged, and the app catches up at the next start.
+
 Changing the text in `control.txt` restarts the app without touching the window: `run 2` starts
 it again, for example after an update, and `stop 3` pauses it. Any new text works, as long as it
 begins with `run` or `stop`.
@@ -170,7 +173,7 @@ free help at 1-866-531-2600.
 
 | Read | For |
 | --- | --- |
-| `docs/PLAN.md` | Where the project is, what was decided and what comes next |
+| `docs/PLAN.md` | The plan for today, what is done, being tested or broken, and a log of every change |
 | `docs/MODEL.md` | How a chance is made and trained, and the exact rating rules |
 | `docs/EXPERIMENTS.md` | Every test and training result, including the failures |
 | `docs/ARCHITECTURE.md` | The parts, data sources, software, database and safety |

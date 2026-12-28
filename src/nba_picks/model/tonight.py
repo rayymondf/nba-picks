@@ -13,6 +13,7 @@ import numpy as np
 import polars as pl
 
 from nba_picks import TRAINED_BY
+from nba_picks.files import replacing
 from nba_picks.model import factors, players
 from nba_picks.model import games as game_model
 from nba_picks.model import recipe as recipes
@@ -235,18 +236,24 @@ def _saved_or_trained(path: Path, past: Features, recipe: Recipe) -> Models:
     on who guarded whom were turned on or off."""
     guarded = bool((past.players["defender_threes"] != 0).any())
     if path.exists():
-        saved: Models = pickle.loads(path.read_bytes())
+        saved: Models | None = None
+        try:
+            saved = pickle.loads(path.read_bytes())
+        except Exception as error:  # damaged files fail in many ways, and training again is safe
+            log.warning("the saved model could not be read: %s", type(error).__name__)
         if (
-            getattr(saved, "app", None) == TRAINED_BY
+            saved is not None
+            and getattr(saved, "app", None) == TRAINED_BY
             and saved.recipe == recipe
             and (saved.players.defender_effect != 0) == guarded
             and len(saved.halves) == HALVES
         ):
             return saved
     models = train(past, recipe)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    with replacing(path) as draft:
+        draft.write_bytes(pickle.dumps(models))
     for old in path.parent.glob("*.pkl"):
-        old.unlink()
-    path.write_bytes(pickle.dumps(models))
+        if old != path:
+            old.unlink()
     log.info("trained on games through %s", models.trained_through)
     return models

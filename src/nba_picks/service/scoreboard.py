@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 import polars as pl
 from pydantic import BaseModel, Field, ValidationError
 
+from nba_picks.files import replacing
 from nba_picks.model.features import SMALL_STATS, STATS
 from nba_picks.model.live import GAME, Outlook, final_numbers, outlook
 from nba_picks.model.tonight import Forecast
@@ -133,9 +134,8 @@ class Scoreboard:
         """Readers always see a complete set, since cards are swapped and never changed."""
         self._cards = cards
         saved = Saved(cards=self.cards).model_dump_json()
-        partial = self._path.with_suffix(".partial")
-        partial.write_text(saved, encoding="utf-8")
-        partial.replace(self._path)
+        with replacing(self._path) as draft:
+            draft.write_text(saved, encoding="utf-8")
 
     def remember(self, forecast: Forecast, now: datetime) -> None:
         """Keep the newest prediction made before each game starts."""
