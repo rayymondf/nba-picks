@@ -30,7 +30,7 @@ The other documents are listed at the end of `README.md`.
 | 2. Model | Model 6. Beats simple averages; its player chances are within about 1 point of reality |
 | 3. Rating | Rules version 4. Every bet type in the free feed that a fair test was possible for |
 | 4. Paper trading | Running since 2026-12-27. **Open:** 300 graded picks |
-| 5. Screens | Rebuilt in version 2.0. **Open:** Raymond uses them for a week |
+| 5. Screens | Live games, "?" explanations and a new My bet since version 2.9. **Open:** Raymond uses them for a week |
 | 6. Others using it | Not started, and optional |
 
 **Not proven yet:** that the picks make money. On 33 days of past prices, bets that passed the

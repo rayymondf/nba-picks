@@ -1,6 +1,6 @@
 # Architecture
 
-Version 2.7, written 2026-12-27.
+Version 2.9, written 2026-12-27.
 
 ## In short
 
@@ -12,8 +12,10 @@ rent, no account and no monthly cost.
 hoopR files ──> stats ──> model ──> judge ──┐
 (once a day)            (chances)           ├─> rate at each book ─> screens
 PropLine ────> odds ──> database ───────────┘          │
-(every 3 min)                                          v
+(2 to 5 min)                                           v
                              forecasts and picks ─> graded next morning ─> Results
+
+PropLine scores ─> model/live.py ─> Games (every 1 to 2 min while games are on)
 ```
 
 ## Software
@@ -25,8 +27,8 @@ PropLine ────> odds ──> database ───────────�
 | Model | LightGBM, NumPy, SciPy | The best results on this kind of data, without a graphics card |
 | Service | FastAPI, uvicorn, APScheduler | Small, checked inputs, timetable in the same process |
 | Database | SQLite | One file, no server, safe against crashes |
-| Screens | Plain HTML, CSS and JavaScript, Material Design 3 | Nothing to build or update, about 110 KB |
-| Checks | pytest, ruff, mypy | 275 tests in about 40 seconds, and a crawler that uses every screen, see the README |
+| Screens | Plain HTML, CSS and JavaScript, Material Design 3 | Nothing to build or update, about 145 KB |
+| Checks | pytest, ruff, mypy | 300 tests in about 40 seconds, and a crawler that uses every screen, see the README |
 
 ## The parts
 
@@ -48,7 +50,8 @@ Each part may only use the ones above it. A test fails if somebody breaks that.
 | Source | Gives | How often |
 | --- | --- | --- |
 | hoopR files on GitHub | Box scores, every shot, schedule | Published once a day, about 7:30 AM. From 6 AM we ask every 2 minutes whether they changed, and download them only then. Again at 3 PM for corrections |
-| PropLine | Prices, injuries, lineups, final scores | Every 3 minutes until midnight: prices from 10 AM and injuries from 9 AM. Lineups every 20. A game's result every 10 minutes from two hours after tip-off until it is final. About 660 of 1,000 free requests a day |
+| PropLine | Prices, injuries, lineups | Until midnight, prices from 10 AM and injuries from 9 AM: every 5 minutes while the next game is more than 5 hours away, then every 3, and every 2 in the last hour before a tip-off. Lineups every 20 |
+| PropLine, scores | Live scores and clock, players' numbers | One request for all games every 2 minutes while any is on, and every minute when the end is close. Players' numbers once after each quarter and at the end. A game's bets are settled as soon as it is final |
 | PropLine, player details | Deflections, passes, touches and more for each player and game | Once a day at 6:45 PM (23:45 UTC), with the requests that would expire 15 minutes later. Newest games first, one request per game. The app works without them |
 | Matchup files on GitHub | Who guarded whom in each past game | With the stats. The app works without them |
 
@@ -61,6 +64,28 @@ them, which takes about five minutes. `MATCHUPS=true` brings both back. Settings
 **Is updating stats once a day enough?** Yes. A player's stats change only when he plays, and
 everything is in before the next day's first game. What changes during the day is injuries,
 lineups and prices, and those are checked all day.
+
+### The 1,000 free requests a day
+
+They start again at midnight UTC, 7 PM in Toronto in winter. A weekday is expected to use about 820
+and a busy Sunday about 910. `service/pace.py` decides how often to ask. If too few are left for
+prices and injuries, live scores slow down to every 5 minutes first, because prices matter for
+picks and scores do not.
+
+## Live games
+
+`service/scoreboard.py` keeps tonight's games in `data/tonight.json`, so a restart loses nothing.
+It holds the last prediction made before each tip-off and never changes it afterwards. The score,
+the clock and that prediction give the current one, see `docs/MODEL.md`. The Games screen asks for
+news every 20 seconds.
+
+**Live predictions are not picks.** Today's bets and the track record use only predictions made
+before tip-off. Live odds move within seconds and our scores can be two minutes old, so a live
+"pick" would often be a price that is already gone.
+
+**Other ways we looked at.** A paid feed would be faster but costs money. Reading ESPN's or
+NBA.com's pages is against their terms. Training a separate live model on every play was not
+needed: the simple update is well calibrated on games it had not seen.
 
 ## How every bet goes through the model
 

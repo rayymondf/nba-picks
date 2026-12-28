@@ -5,6 +5,7 @@ import { h } from "./ui.js";
 const TEXTS = {
   rules: ["Passes every rule", [
     "The injury report is fresh, and the player is not listed as questionable.",
+    "The player has at least 15 games this season, and we expect at least 15 minutes tonight.",
     "At least 2 basketball factors help the bet, and none is strongly against it.",
     "The price is under 5 minutes old, and another sportsbook has the same bet.",
     "We expect to get back at least 3% more than you put in, and it still doesn't lose money when we are more careful.",

@@ -136,11 +136,12 @@ export async function buildScreen(status, games) {
   }
 
   // The answer first: bet or skip, where, and the one reason that matters most.
-  function verdict(book, result, chance) {
+  function verdict(book, result, chance, best) {
     const rating = result && ratingOf(result);
     if (!rating) {
       return h("article", { class: "card verdict-card" }, h("h3", {}, "Type a price to rate it"),
-        h("p", { class: "quiet" }, result?.problem ? `${capital(result.problem)}.` : `We think it wins ${percent(chance)} of the time. Type what ${book ? names[book] : "your app"} pays below to see if that is worth it.`));
+        h("p", { class: "quiet" }, result?.problem ? `${capital(result.problem)}.` : `We think it wins ${percent(chance)} of the time. Type what ${book ? names[book] : "your app"} pays below to see if that is worth it.`),
+        !result?.problem && slip.length === 1 && STATS[slip[0].market] && h("p", { class: "quiet" }, "None of these apps has this exact line in our prices. Open “Recent games and other lines” to see the lines they do have."));
     }
     const { price } = answer(result);
     const needed = 1 / price;
@@ -154,6 +155,7 @@ export async function buildScreen(status, games) {
         h("span", { class: "track big-track" }, h("i", { style: { width: percent(chance, 1) } }), h("em", { style: { left: percent(needed, 1) } })),
         h("p", { class: "ends" }, h("span", {}, `Our chance ${percent(chance)}`), h("span", {}, `The line marks ${percent(needed)}, break even`))),
       h("p", {}, h("strong", {}, `Worth it from ${odds(rating.worth_from)}`), enough ? " and up, so this price is high enough." : ", and this price is lower than that.", help("worth")),
+      !good && best && h("p", {}, h("strong", {}, `It is a good bet at ${names[best[0]]}, `), `which pays ${odds(answer(best[1]).price)}.`),
       !good && h("div", {}, h("p", {}, h("strong", {}, "Why it is not a pick"), help("rules")), h("ul", { class: "bullets" }, rating.broken.map((rule) => h("li", {}, capital(rule))))));
   }
 
@@ -252,7 +254,7 @@ export async function buildScreen(status, games) {
       late > 0 && h("article", { class: "card verdict-card" }, h("h3", {}, "Too late for this one"),
         h("p", {}, late < slip.length ? "At least one of these games has started. Remove it to rate the rest." : "The game has started, and our chances only count before tip-off. Follow it on Games."),
         late < slip.length && button("tonal", "Remove started games", () => { slip.splice(0, slip.length, ...slip.filter((leg) => !started(leg.game_id))); changed(); dispatchEvent(new Event("slip")); }, "delete")),
-      late === 0 && reply.judged.length > 0 && verdict(book, result, chance),
+      late === 0 && reply.judged.length > 0 && verdict(book, result, chance, order.find(([, each]) => ratingOf(each)?.recommended)),
       late === 0 && reply.same_game && together(reply),
       late === 0 && reply.judged.length > 0 && h("section", { class: "card" },
         h("div", { class: "app-row app-head" }, h("h3", {}, "Your apps"), h("span", { class: "quiet" }, "Price", help("prices")), h("span", { class: "quiet" }, "Return", help("realistic"))),

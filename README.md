@@ -51,17 +51,33 @@ a pick is a normal day. Do not force one.
 
 ### My bet
 
-Search for a player, choose the stat and the line, and press Rate. Add more bets to make a
-parlay. Where the feed has no price, as with bet365, type the price your app shows. For a
-parlay from one game, always type the price of the whole parlay.
+Search for a player, choose the stat and the line, and press Add. The answer comes first: a good
+bet, close, or skip it, and at which app. Below it are your apps with their prices, the best
+first. The prices are filled in for you. Type over one only if your app shows something else, or
+for bet365, which has no free feed. Then come the reasons for and against, recent games and other
+lines, and what you could win.
+
+Add more bets to make a parlay. For a parlay from one game, always type the price of the whole
+parlay. Bets on a game that has started are not rated, because our chances are for a whole game.
+
+### Games
+
+- **Live now:** the score and clock, the chance to win now and the final score we expect. Players'
+  numbers and where they should end are updated after each quarter.
+- **Coming up:** time until tip-off and our prediction. Choose a player to try any line.
+- **Final:** the score next to what we predicted before the game.
+
+Scores can be up to two minutes old. Live predictions are for following a game, not for live bets.
 
 ### Results
 
-Each morning the app compares every forecast it made with the box score: how often it was right,
+Minutes after a game ends the app compares every forecast it made with the result: how often it was right,
 how far off it was, and whether we or the sportsbooks were closer. Good and bad nights are both
 shown. The record of recommended picks says "too early" until there are enough of them.
 
 ## How to read a card
+
+The small "?" beside a term explains it. Point at it, or tap it on a phone.
 
 | On the card | Meaning |
 | --- | --- |
@@ -76,7 +92,7 @@ shown. The record of recommended picks says "too early" until there are enough o
 ## What makes a bet recommended
 
 The full list is in `docs/MODEL.md`. In short: at least a 3% return, a realistic return above
-zero, at least a 40% chance, two factors in favour and none strongly against, a fresh price that
+zero, at least a 40% chance, two basketball factors in favour and none strongly against, a fresh price that
 a second sportsbook confirms, and a player who is healthy and plays enough.
 
 ## Sportsbooks

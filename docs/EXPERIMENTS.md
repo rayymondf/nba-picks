@@ -578,6 +578,34 @@ collecting them, so this can be tested again on more games.
 | Unders pay when a big blowout is expected | Lost 7.9% ± 2.3 on 33 days of real prices. Left out |
 | The numbers right after the final whistle | 1,195 of 1,197 equal the next morning's files, so picks are settled the same night |
 
+## Predictions during a game (2026-12-27)
+
+Learned from play-by-play of earlier seasons and tested on seasons it had not seen. The numbers
+are typical misses, 2025-26 first and this season so far second.
+
+| Known at | Winning margin | Total points | Error of the chance to win |
+| --- | --- | --- | --- |
+| Before the game | 14.4 | 18.6 / 18.2 | 0.593 |
+| After the 1st quarter | 12.8 / 12.9 | 16.0 / 16.0 | 0.554 / 0.586 |
+| Halftime | 10.8 / 10.6 | 13.9 / 13.4 | 0.470 / 0.483 |
+| After the 3rd quarter | 8.0 / 7.6 | 10.6 / 10.0 | 0.364 / 0.357 |
+| 6 minutes left | 5.8 / 5.5 | 8.3 / 8.1 | 0.268 / 0.264 |
+
+For a player's points, on two stretches it had not seen: 6.1 and 6.0 before the game, 5.3 and 5.4
+after the 1st quarter, 4.2 and 4.3 at halftime, 3.0 and 3.1 after the 3rd.
+
+- Simply adding what we expected for the time left is nearly as good. The extra rules gain 1% to 4%.
+- Following a player's pace tonight is much worse: a miss of 10.2 points after one quarter.
+- The final constants use all 5,367 games and 44,808 player games since 2022.
+
+## Do the rules do what they say? (2026-12-27)
+
+At 6:51 PM the app had 34,349 prices from 9 sportsbooks, for about 12,000 different bets. The rules
+were written a second time, apart from the app, and gave the same answer for every price. 230
+prices passed, for 129 different bets. The two sides of a bet always added up to 100% (6,364
+pairs), and a higher line was never rated more likely (8,000 pairs). This shows the rules work as
+written. It does not show that the picks win.
+
 ## Nightly training
 
 Every night the app tests changed settings from 2 to 7 AM. A version is used only if it wins on four

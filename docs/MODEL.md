@@ -59,6 +59,19 @@ what a bet pays.
 The settings are a small "recipe" file, so the nightly training can change them without
 touching any code.
 
+## While a game is on
+
+`model/live.py` updates the prediction made before the game. It uses the score, the clock, and
+after each quarter the players' minutes, numbers and fouls.
+
+- **Score.** The points so far count in full. The rest of the game goes about as we expected
+  before it, and big leads shrink a little on average.
+- **Players.** A hot start says almost nothing about the rest of a game, so what is still to come
+  is our usual expectation for the minutes left. Those minutes fall with foul trouble, and for
+  starters in a blowout.
+
+It is not used for picks. The tests are in `EXPERIMENTS.md`.
+
 ## How it is trained
 
 - **Every day:** the model learns again as soon as last night's box scores are published. It
