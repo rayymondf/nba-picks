@@ -77,7 +77,7 @@ Most important first. Jobs move from here to `TODAY.md`.
 | --- | --- | --- |
 | The new way to pick against the old way, on the same nights | Dec 28 | First look on December 31 |
 | Every pass rule, on live results | Dec 28 | Results counts the bets that each rule alone held back |
-| Rules 10 and 11 against rules 9, on the same nights. Rules 11 only leave out leftover prices | Dec 28 | So far 6 games, rules 9 ahead. Together with the 191 older games: rules 10 better by 0.7 ± 2.0. Below zero on December 31 means back to rules 9 |
+| Rules 10 and 11 against rules 9, on the same nights. Rules 11 only leave out leftover prices | Dec 28 | So far 10 games, rules 9 ahead by 4.5 ± 3.7. Together with the 191 older games: rules 10 better by 0.9 ± 2.0. Below zero on December 31 means back to rules 9 |
 | Exchanges with most of the say, against a plain average | Dec 28 | Counted after every night. First look on December 31 |
 | Do the picks beat the closing price? | Dec 27 | First look on December 31. Proof needs about 300 players on 14 nights, which the app counts by itself |
 | How much of our disagreement with sportsbooks is right, for each stat | Dec 27 | Learned a little every night |
@@ -129,6 +129,13 @@ Ideas that were tested and left out are in `EXPERIMENTS.md`, so nobody tests the
 ## Work log
 
 Newest first.
+
+### Tuesday, December 29, 2026
+
+| Time | Kind | What |
+| --- | --- | --- |
+| 1:15 AM | **Results** | December 28: 39 of 79 picks won, 43 expected, -$46 at $10 each. Our forecast had 474 of 808 right. Combined stats lost 9.8% ± 16.7 on their first night. Nothing changed after one night. In `EXPERIMENTS.md` |
+| 1:10 AM | Plan | **Both sides and the bet details**, asked by Raymond with a plan first. Pairs did exist but the page hid them at night. Six steps wait for his answer, see `TODAY.md`, rows 20 to 25. Nothing is built before it |
 
 ### Monday, December 28, 2026
 

@@ -1875,6 +1875,41 @@ so that both pay back the same. All per $100 on the pick itself. Both bets are a
 
 **Built in version 2.34:** the details of a bet say when it can be covered at a profit at another of your apps, and with how much.
 
+### Both sides, looked at again (2026-12-29)
+
+**Question.** Raymond saw no pairs at 1 AM. Did none exist? Is there a better way to search, for later days too, and do game analytics help?
+
+**Why the page was empty.** At night prices come once an hour, but a pair needs prices of at most 10 minutes old. In the prices of
+12:40 AM there were 9 pairs of 1% or more at FanDuel, DraftKings, theScore Bet and BET99, the best +4.8%. All 9 needed BET99.
+
+**Test.** About 200 past games. Points, rebounds and assists from 24 hours before the game, the other stats from 7 hours before. A pair is
+1% or more and stood 5 minutes. The second bet comes 5 minutes after the first, at the price of then, averaged over both orders. "20+" means the
+lists where a sportsbook sells only the over. Paid out with the real box scores. **Not checked independently yet.**
+
+| Sportsbooks | Lines searched | Pairs a game | Return | Lost money |
+| --- | --- | --- | --- | --- |
+| FanDuel, DraftKings, theScore Bet, BET99 | Middle lines, as in the app | 5.9 | +2.3% ± 0.3 on 1,065 | 7% |
+| The same | Also "20+" | 11.4 | +3.0% ± 0.5 on 2,049 | 10% |
+| FanDuel, DraftKings, theScore Bet | Middle lines, as in the app | 0.8 | +1.7% ± 1.6 on 152 | 38% |
+| The same | Also "20+" | 2.7 | +3.7% ± 1.4 on 509 | 31% |
+
+- What both bets lock in with a "20+" over was positive in both halves of the games: +2.6 and +2.7 at the four, +2.3 and +1.8 at the three.
+- **When they appear.** Player lines open about 20 hours before a game (30 games). Pairs stand at all hours, and those of 9 hours or more
+  before last longer: 97% still paid 5 minutes later, against 80% in the last hour. So the next day's games are worth watching.
+- **How often to look at night.** Every 60 minutes finds 1.7 of 2.4 pairs a game that stand 10 to 24 hours before, every 15 minutes 2.1.
+- **Only the better side,** by the prices of the others, on 1,054 pairs at eight sportsbooks: +4.1% ± 3.2, against +2.4% ± 0.3 for both
+  sides. Not proven better, and far riskier. Our own forecast was not tried here. The pair itself needs no forecast.
+- **Lines apart, hoping both win,** at a cost of up to 2%: +0.5% ± 2.0 at the four (175), -0.6% ± 3.2 at the three (78). Dropped.
+- **Winner, spread, totals and team totals,** last 7 hours of 49 games: no pairs on the main lines of the four. On extra lines a pair in 12%
+  to 20% of cases. Not worth a page now.
+- **Bonus bets.** With the other side at another of the four, the best at 12:40 AM kept 58% to 64% of the bonus as cash, a typical line 40%.
+- **Live.** Not tested. Others found gaps between two sportsbooks of about 13 seconds (Neely, Princeton thesis, 2025), and 16 seconds on Polymarket
+  (arXiv 2605.00864). Too short for two apps by hand.
+- **How long they lasted on December 28,** with all prices the app saved: 203 times at the four, half gone after 5 minutes, one in nine over an hour.
+
+Limits: sportsbooks may cut the stakes of accounts that win, and a Canadian tax firm says that regular betting on both sides is taxed as a
+business. What each app accepts is unknown.
+
 ### A profit boost with the other side at another sportsbook (2026-12-28)
 
 **Question.** Sportsbooks hand out boosts, such as 30% more profit on one bet. Does that cover what the two sportsbooks keep, so that
@@ -1934,6 +1969,25 @@ Bets of the same kinds picked blindly lost 3% to 5%.
 
 **Decision:** no new picks yet. Combined stats come first at the review of December 31, with the results of the new nights, on which the app already follows them. The prices of
 steals + blocks, double-doubles and triple-doubles of all 208 games are saved too, before the 30 days run out.
+
+### The first full night of rules 11 (2026-12-28)
+
+Four games: Pelicans at Raptors, Cavaliers at Celtics, Warriors at Suns, Timberwolves at Nuggets.
+
+| What | Result |
+| --- | --- |
+| Our own forecast, over or under | 474 of 808 right, 59%. It expected 61% |
+| Closer to the truth than the sportsbooks' chance? | A little, 0.6 hundredths. One night of four games proves nothing. Both nights together: 0.9 ± 0.6 behind |
+| Picks in the record of the app | 39 of 79 won, 43 expected. $10 on each lost $46 |
+| Every sportsbook's version of a pick | 131 bets, -4.7% ± 10.3 |
+| Combined stats, followed but not picked, their first real night | 142 bets, 63 won, -9.8% ± 16.7 |
+| Threes, steals, blocks | 17, 3 and 4 bets. Too few to say anything |
+
+**Exam on ten games no rule has seen** (December 27's last six and these four), with past prices: rules 10 -5.0% ± 6.3 on 279 bets, rules 9
+-0.5% ± 5.2 on 551. Rules 10 minus rules 9 is -4.5 ± 3.7 on them, and +0.9 ± 2.0 together with the 191 older games. The bets did beat the last
+price by 5.5% ± 0.5, but the results have not followed.
+
+**Does the app judge like the test?** Yes. On 131 saved picks of rules 11 the typical difference was 1.6 points, 8 differed by more than 5.
 
 ## How sportsbooks do it (2026-12-28)
 

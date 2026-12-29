@@ -59,7 +59,7 @@ that had to wait can now be tested in hours.
 | 17v | **A page for it in the app** (Raymond, 3:10 PM), with the split of the money and what can go wrong | Installed and checked on phone and computer | In version 2.31 |
 | 17w | **Clearer numbers** (Raymond, 3:05 PM): a bet we advise against showed a score of 100, and 93% and 69% were not explained | Installed | In version 2.31 |
 | 17x | **Does BET99 in Ontario offer unders?** Its page showed only overs | Both sides seen on its page | Done: yes, in its own list "Rebounds (O/U)" under Player Props. 12 of 12 prices on the page matched the feed. The app now says where to look |
-| 17y | **How long do such pairs last tonight?** Counted from the saved prices of tonight's four games | Added to `EXPERIMENTS.md` | Until 3:42 PM: about half were gone within 5 minutes. Counted again after the games |
+| 17y | **How long do such pairs last tonight?** Counted from the saved prices of tonight's four games | Added to `EXPERIMENTS.md` | Done: at the four sportsbooks half were gone within 5 minutes, one in nine stood over an hour |
 | 17z | **More ways to a higher return at a lower risk**, each compared with the picks by the same test. First: price boosts. A boosted price at one app with the other side at another, typed in by hand, since boosts are in no feed | At least one new idea tested | Done for boosts: about +6% on the best pair of a night with a 30% boost. In version 2.32. Next: more ideas |
 | 17aa | **Does passing every rule make a difference?** (Raymond, 3:48 PM) Each rule alone, overs and unders apart | Written in `EXPERIMENTS.md`, and Raymond has the answer | Done: yes, but nearly all of it is the 4% return. The other rules are caution without proof |
 | 17ab | **Cover a pick with the other side**, and which bet to place first | Tested, then built or dropped | Done: a quarter of the picks can be covered at a profit. In version 2.34 |
@@ -75,10 +75,16 @@ that had to wait can now be tested in hours.
 | 17al | **My bet in a balanced layout.** Apps without the line in one row. "None of these apps has this exact line" was wrong when one had it | Raymond's choice of layout, then built and checked on phone and computer | Built, version 2.41 |
 | 17am | **Today says when the next picks come**, one "?" explains the ring, our forecast and the other sources, and the chart also shows apps that sell the same bet with only an over price | Built and checked | Built, version 2.41 |
 | 17an | **Players with exactly 15 games are refused by mistake** (found by the checking thread): the count is 14.9999999. Also show 14.6 minutes, not 15 | Repaired with a test | Repaired with a test, version 2.41 |
-| 17ao | **Combined stats on their first real nights**: grade the bets the app followed tonight and on December 29 and 30, apart from the picks | Result with margin for each night, for the review | Tonight after the last game |
-| 18 | Follow tonight's games: Pelicans at Raptors 7:30, Cavaliers at Celtics 8:00, Warriors at Suns 9:00, Timberwolves at Nuggets 10:30 | Prices, news and live scores arrive without errors | Needs the games |
-| 18b | **Does the app judge like the test?** The chances of tonight's saved picks next to those of the exam, bet by bet | Differences explained | The program is ready (`experiments/exam` in the project files: first `exam`, then `same`). Needs the games |
-| 19 | Results of the night: every way of picking on the same games | Reported right after the last game, about 1 AM | Ready: `exam` runs all new games together, now December 27's last six, then tonight's four. It needs the box scores of the app (`2027` and the early ones). Needs the results |
+| 17ao | **Combined stats on their first real nights**: grade the bets the app followed tonight and on December 29 and 30, apart from the picks | Result with margin for each night, for the review | December 28 done: 142 bets, -9.8% ± 16.7. December 29 and 30 follow |
+| 18 | Follow tonight's games: Pelicans at Raptors 7:30, Cavaliers at Celtics 8:00, Warriors at Suns 9:00, Timberwolves at Nuggets 10:30 | Prices, news and live scores arrive without errors | Done: all four games came in, and the night was settled at 1:10 AM |
+| 18b | **Does the app judge like the test?** The chances of tonight's saved picks next to those of the exam, bet by bet | Differences explained | Done: yes. On 131 saved picks the typical difference was 1.6 points |
+| 19 | Results of the night: every way of picking on the same games | Reported right after the last game, about 1 AM | Done: rules 10 -5.0% ± 6.3 and rules 9 -0.5% ± 5.2 on ten new games. In `EXPERIMENTS.md` |
+| 20 | **Game bets show what each source thinks**, as player bets do, and a bet says why something is missing (Raymond, December 29, 1:02 AM) | Checked on phone and computer | Waits for Raymond's yes |
+| 21 | **Prices every 10 minutes at night**, so that Both sides is not empty | About 100 more requests a night, pairs shown at 1 AM | Waits for Raymond's yes |
+| 22 | **The next day's games in Both sides**, as soon as prices appear | Pairs of two days on the page | Waits for Raymond's yes |
+| 23 | **"20+" bets as the over side** | An independent check confirms the test first, or it is dropped | Waits for Raymond's yes |
+| 24 | **Bonus bets**: the best other side, and the cash it leaves | Installed and checked | Waits for Raymond's yes |
+| 25 | **Save every pair found**, and whether it still stood 5 minutes later | A count for the review | Waits for Raymond's yes |
 
 **What counts as a real difference:** at least three margins of error better than the way in use against the last price,
 on games kept apart. The profit is always shown too, also when it is bad.
