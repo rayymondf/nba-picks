@@ -52,10 +52,24 @@ HELD_BACK = (
     "we do not pick game lines yet. In our tests our forecast of games was not better than the "
     "sportsbooks'"
 )
-UNTESTED = (
-    "we do not pick this kind of bet yet. In our tests only points, rebounds and assists, each on "
-    "its own, did well enough. This is about our tests, not about the player"
-)
+# What the other kinds of bets did on past prices, see "Other bets" in docs/EXPERIMENTS.md.
+_COMBINED = "6,990 past bets on combined stats made only 0.6% profit"
+_TESTED = {
+    Market.THREES: "1,328 past bets on threes made 2.8% profit, which could still be luck",
+    Market.STEALS: "836 past bets on steals made 4.8% profit, but the best-looking ones lost 0.9%",
+    Market.BLOCKS: "589 past bets on blocks lost 2.2%",
+    Market.POINTS_REBOUNDS: _COMBINED,
+    Market.POINTS_ASSISTS: _COMBINED,
+    Market.REBOUNDS_ASSISTS: _COMBINED,
+    Market.POINTS_REBOUNDS_ASSISTS: _COMBINED,
+}
+NOT_YET = {
+    market: "we rate this kind of bet, but do not pick it yet. "
+    + _TESTED.get(market, "We do not have enough past prices to test it")
+    + ". Points, rebounds and assists, each on its own, did better in our tests, so only those can "
+    "be picks. It is not about this player or this line"
+    for market in Market
+}
 ONE_SIDED = (
     "nobody confirms this price. No other source has a fresh price close to it, so the chance is "
     "only our own opinion"
@@ -121,7 +135,7 @@ class Rating:
     @property
     def tracked(self) -> bool:
         """Logged for the record. Bets not picked for lack of proof are too, to get that proof."""
-        return set(self.broken) <= {HELD_BACK, UNTESTED}
+        return set(self.broken) <= {HELD_BACK, *NOT_YET.values()}
 
     @property
     def held_back_by(self) -> str | None:
@@ -198,7 +212,7 @@ def _problems(market: Market, judgment: Judgment, offer: Offer) -> list[str]:
     if market not in PLAYER_MARKETS:
         broken.append(HELD_BACK)
     elif market not in PROVEN:
-        broken.append(UNTESTED)
+        broken.append(NOT_YET[market])
     return broken
 
 

@@ -174,7 +174,7 @@ export async function picksScreen(status, games) {
   function showEverything(on) {
     everything = on;
     drawChance();
-    fill(only, toggle("Only our picks", !everything, (value) => showEverything(!value), "Bets that pass every rule. Turn it off to see the others, and why we advise against them."),
+    fill(only, toggle("Only our picks", !everything, (value) => showEverything(!value), "Bets that pass every rule. Turn it off to see the others, and why we advise against them.", help("rules")),
       toggle("Show every line", everyLine, (value) => { everyLine = value; dispatchEvent(new Event("redraw")); }, "Off: one card for each player and stat, with the best line. On: a card for every line, such as over 19.5, 20.5 and 21.5."));
     show();
   }

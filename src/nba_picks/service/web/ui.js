@@ -181,7 +181,7 @@ export function slider({ label, min, max, step, value, show, change, hint, about
   return node;
 }
 
-export const toggle = (label, on, change, hint) => h("label", { class: "toggle" }, h("span", {}, label, hint && h("span", { class: "quiet" }, hint)),
+export const toggle = (label, on, change, hint, mark) => h("label", { class: "toggle" }, h("span", {}, h("span", {}, label, mark), hint && h("span", { class: "quiet" }, hint)),
   h("input", { type: "checkbox", role: "switch", checked: on, "data-id": label, onchange: (event) => change(event.target.checked) }));
 
 // Each reason starts with a few words that can stand alone. The rest explains them.

@@ -165,6 +165,16 @@ def test_the_lowest_price_worth_taking(push):
     assert enough.worth_from == pytest.approx(worth)
 
 
+def test_each_other_kind_of_bet_says_how_its_own_test_went() -> None:
+    def why(market: Market) -> str:
+        return " ".join(rate(market, judged(), offer()).broken)
+
+    assert "1,328 past bets on threes" in why(Market.THREES)
+    assert "combined stats" in why(Market.POINTS_REBOUNDS)
+    assert "not have enough past prices" in why(Market.TURNOVERS)
+    assert why(Market.POINTS) == ""
+
+
 @pytest.mark.parametrize("market", [Market.SPREAD, Market.THREES, Market.POINTS_REBOUNDS])
 def test_bets_without_proof_are_followed_but_never_picked(market):
     rating = rate(market, judged(), offer())
