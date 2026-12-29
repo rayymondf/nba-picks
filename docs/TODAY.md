@@ -23,16 +23,17 @@ first at 7 PM. No new features and no new rules for the picks until the review o
 | 4 | **Which size of pair is worth taking?** | Tested on the 202 past games | Done: 4% and more kept the most, under 1.5% almost nothing |
 | 5 | **Prepare the review.** Write the questions of Thursday, and what each answer needs to be, before the results are known | A table in `PLAN.md` | Done |
 | 6 | **Bring the four explained documents to version 2.42**, for Raymond and his friend | Model and structure documents say the same as `MODEL.md` and `ARCHITECTURE.md` | Done. The one on the current state was still from version 2.2 and is rewritten |
-| 7 | **Morning check.** Full box scores in, last night graded again, next day's prices seen in Both sides | No open fault | After 7:30 AM |
-| 8 | **Before the first game:** picks appear from 1 PM, injuries and prices are fresh, requests are enough | Looked at on the running app | After 1 PM |
-| 9 | **Results of the night:** picks, forecasts, every way of picking on the same games, and the first profit or loss of Both sides | Reported right after the last game, about 1 AM | After the games |
+| 7 | **Add to the analytics sidebar, without changing what is there,** and let the search find every player | Installed and checked | In progress |
+| 8 | **Morning check.** Full box scores in, last night graded again, next day's prices seen in Both sides | No open fault | After 7:30 AM |
+| 9 | **Before the first game:** picks appear from 1 PM, injuries and prices are fresh, requests are enough | Looked at on the running app | After 1 PM |
+| 10 | **Results of the night:** picks, forecasts, every way of picking on the same games, and the first profit or loss of Both sides | Reported right after the last game, about 1 AM | After the games |
 
 **What counts as a real difference:** at least three margins of error better than the way in use against the last price,
 on games kept apart. The profit is always shown too, also when it is bad.
 
 ## Waiting for Raymond
 
-- **My bet, analytics and Best right now:** one plan, on the card in the chat, with a choice of two layouts for My bet. Building starts after his answer.
+- **The layout of My bet:** the parlay's score beside the legs or on top. The card is in the chat.
 - **One pair of Both sides in the real apps,** without betting: are the line and both prices the same, and how much would each app accept? BET99 matters most.
 - Which offers, such as boosts and bonus bets, do his apps give him, and with which rules?
 - A look at BetMGM, BetRivers, Hard Rock, Bally and TonyBet in Ontario, to compare their prices with ours.
