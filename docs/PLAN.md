@@ -134,7 +134,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
-| 1:28 AM | Checked | "20+" bets as the over side, by a second program: +2.4% locked in with BET99, about break-even at the other three. In `EXPERIMENTS.md` |
+| 1:26 AM | Checked | "20+" bets as the over side, by a second program: +2.4% locked in with BET99, about break-even at the other three. In `EXPERIMENTS.md` |
 | 1:15 AM | **Results** | December 28: 39 of 79 picks won, 43 expected, -$46 at $10 each. Our forecast had 474 of 808 right. Combined stats lost 9.8% ± 16.7 on their first night. Nothing changed after one night. In `EXPERIMENTS.md` |
 | 1:10 AM | Plan | **Both sides and the bet details**, asked by Raymond with a plan first. Pairs did exist but the page hid them at night. Six steps wait for his answer, see `TODAY.md`, rows 20 to 25. Nothing is built before it |
 
