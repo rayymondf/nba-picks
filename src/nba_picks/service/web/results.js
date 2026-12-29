@@ -164,12 +164,12 @@ function finishedPair(pair, books) {
     h("span", { class: "outcome" }, icon(symbol), name),
     h("div", {}, h("strong", {}, pair.player), h("p", {}, dot(STATS[pair.market].color), marketName(pair.market)),
       h("p", {}, `Over ${pair.over_line} at ${books[pair.over_book]} (${odds(pair.over_price)}), under ${pair.under_line} at ${books[pair.under_book]} (${odds(pair.under_price)})`),
-      h("p", { class: "quiet" }, `${checked ? `Prices at ${time(pair.found_at)}. At ${time(pair.checked_at)} they were ${checked}.` : pair.state === "waiting" && Date.now() - new Date(pair.found_at) < 1800000 ? "Just found. The prices are looked at again in a few minutes." : "The prices were not looked at again in time, so this one does not count."} ${pair.actual === null ? "" : `He finished with ${pair.actual}.`}`)),
+      h("p", { class: "quiet" }, `${checked ? `Found at ${time(pair.found_at)}, and at ${time(pair.checked_at)} the prices were ${checked}.` : pair.state === "waiting" && Date.now() - new Date(pair.found_at) < 1800000 ? "Just found. The prices are looked at again in a few minutes." : "The prices were not looked at again in time, so this one does not count."} ${pair.actual === null ? "" : `He finished with ${pair.actual}.`}`)),
     h("div", { class: "ending-price" }, h("span", {}, pair.earned === null ? `${signed(pair.profit)}%` : dollars(pair.earned, 2)), h("span", { class: "quiet" }, pair.earned === null ? "when found" : `${signed(pair.profit)}% found`)));
 }
 
 const listPairs = (card, pairs, day, books, close) => {
-  const settled = pairs.filter((pair) => pair.earned !== null);
+  const settled = pairs.filter((pair) => ["made", "lost"].includes(pair.state));
   listing(card, pairs, day, close, { kind: PAIRS, about: "pairs", endings: PAIR_ENDINGS, state: (pair) => pair.state, line: (pair) => finishedPair(pair, books),
     text: settled.length ? `${settled.filter((pair) => pair.state === "made").length} of ${settled.length} made money. With $10 on each: ${dollars(settled.reduce((total, pair) => total + pair.earned, 0), 2)}.` : "None of these has a result yet." });
 };
