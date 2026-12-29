@@ -91,7 +91,7 @@ export function lineup(rows, needed, needs) {
   const rest = "Point at a row, or tap it, for its price.";
   const readout = h("p", { class: "readout", "aria-live": "polite" }, rest);
   return h("figure", { class: "chart lineup", style: { "--needs": at(needed) }, onpointerleave: () => { readout.textContent = rest; } },
-    h("div", { class: "lineup-row needs" }, h("span", {}), h("span", { class: "lane" }, h("em", { class: needed - low > (high - low) / 2 ? "left" : "" }, needs)), h("b", {})),
+    h("div", { class: "lineup-row needs" }, h("span", {}), h("span", { class: "lane" }, h("em", {}, needs)), h("b", {})),
     rows.map((row) => {
       const tell = () => { readout.textContent = row.text; };
       return h("button", { type: "button", class: `lineup-row ${row.kind || ""} ${row.chance > needed ? "above" : "below"}`, "aria-label": row.text, onpointerenter: tell, onfocus: tell, onclick: tell },

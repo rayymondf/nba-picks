@@ -287,8 +287,7 @@ button.lineup-row:hover, button.lineup-row:focus-visible { background: var(--sur
 .lane i { position: absolute; top: 50%; width: .75rem; height: .75rem; margin: -.375rem; border-radius: 50%; background: var(--on-surface-variant); }
 .above .lane i { background: var(--accent); }
 .needs .lane { background: none; min-height: 1.5rem; }
-.needs em { position: absolute; bottom: .125rem; left: calc(var(--needs) + .375rem); white-space: nowrap; font-size: .75rem; font-weight: 600; }
-.needs em.left { left: auto; right: calc(100% - var(--needs) + .375rem); }
+.needs em { position: absolute; bottom: .125rem; right: calc(100% - var(--needs) + .375rem); white-space: nowrap; font-size: .75rem; font-weight: 600; }
 .lineup-row.total { font-weight: 700; min-height: 2.25rem; }
 .total .lane i { width: 1.125rem; height: 1.125rem; margin: -.5625rem; box-shadow: 0 0 0 3px var(--surface-container-low, var(--surface)); }
 .total.above .lane i { background: var(--good); }
@@ -410,7 +409,7 @@ details[open] > :not(summary) { margin: .25rem 0 .75rem; }
 .totals > div { display: grid; align-content: start; }
 .totals dt { display: flex; align-items: center; font-size: .875rem; line-height: 1.5rem; color: var(--on-surface-variant); }
 .totals dd { display: grid; font-size: 1.375rem; line-height: 1.75rem; font-weight: 700; }
-.side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; align-content: start; }
+.calendar .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; align-content: start; }
 .scroller { overflow-x: auto; margin: 0 -.25rem; padding: .25rem; }
 .year { display: grid; grid-template-columns: auto repeat(54, minmax(1.5rem, 1fr)); grid-template-rows: 1.5rem; gap: 3px; }
 .month { min-width: 1.5rem; text-align: left; font-size: .75rem; line-height: 1rem; color: var(--on-surface-variant); }
@@ -453,7 +452,7 @@ button.day[aria-pressed="true"] { outline: 3px solid var(--on-surface); outline-
   .calendar { grid-template-rows: auto auto 1fr; }
   .calendar > h2 { grid-column: 1 / -1; }
   .calendar > .stack { grid-area: 2 / 1 / span 2; }
-  .side { grid-area: 2 / 2; grid-template-columns: minmax(0, 1fr); }
+  .calendar .side { grid-area: 2 / 2; grid-template-columns: minmax(0, 1fr); }
   .legend { grid-area: 3 / 2; align-content: start; }
   .year { grid-template-columns: auto repeat(54, minmax(.5rem, 1fr)); }
   .paired { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }

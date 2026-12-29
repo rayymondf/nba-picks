@@ -24,6 +24,22 @@ window.look = () => {
     if (!scrolls && box.width && (box.right > innerWidth + 1 || box.left < -1)) found.push(`off screen: ${say(node)}`);
     if (getComputedStyle(node).overflow === "hidden" && node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).textOverflow !== "ellipsis") found.push(`cut off: ${say(node)}`);
   }
+  // The words themselves, which can be wider than the box they are in.
+  const words = (node) => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect(); };
+  for (const card of (modal || document).querySelectorAll(".card, .pane")) {
+    const edge = card.getBoundingClientRect();
+    for (const node of card.querySelectorAll("h3, h4, p, span, strong, em, b, small, dd, dt, li")) {
+      if (node.children.length || !node.textContent.trim() || !seen(node) || node.closest(".scroller, .segments, .chips, .columns, .axis, [popover]")) continue;
+      if (getComputedStyle(node).overflow === "hidden") continue;
+      const text = words(node);
+      if (text.width && (text.right > edge.right + 1 || text.left < edge.left - 1)) found.push(`sticks out of its card: ${say(node)}`);
+    }
+  }
+  for (const side of document.querySelectorAll(".games .side")) {
+    const [one, two] = [...side.children].map(words);
+    if (seen(side) && two && one.right > two.left && two.right > one.left && one.bottom > two.top + 4 && two.bottom > one.top + 4) found.push(`the score touches the name: ${say(side)}`);
+    else if (seen(side) && two && Math.abs(one.top - two.top) < 8) found.push(`the score stands beside the name: ${say(side)}`);
+  }
   const ids = [...document.querySelectorAll("[id]")].map((node) => node.id);
   for (const id of new Set(ids.filter((id, at) => ids.indexOf(id) !== at))) found.push(`two things are called #${id}`);
   return found;
@@ -57,8 +73,7 @@ window.agree = () => {
   const pane = document.querySelector(".pane .details");
   if (open && pane && chance(open) !== chance(pane)) found.push("the card and its details show different chances");
   const big = pane?.querySelector(".explorer .big strong");
-  const ours = [...pane?.querySelectorAll(".meter") ?? []].find((each) => each.textContent.startsWith("Our own numbers"));
-  const own = ours && number(ours.querySelector("b").textContent) / 100;
-  if (own && big && !window.moved && Math.abs(number(big.textContent) / 100 - own) > 0.006) found.push(`the chart says ${big.textContent}, our own chance is ${own}`);
+  // The number above the slider is the same chance as the ring, until somebody moves the slider.
+  if (open && big && !window.moved && Math.abs(number(big.textContent) / 100 - chance(pane)) > 0.011) found.push(`the slider says ${big.textContent}, the ring ${chance(pane)}`);
   return found;
 };

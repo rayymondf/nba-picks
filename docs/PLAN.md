@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 6:43 PM.
+Last updated: Monday, December 28, 2026, 8:12 PM.
 
 ## Where we are
 
@@ -134,6 +134,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 8:12 PM | Repaired | Three faults on screens, found by the checking thread. On a phone, live scores stood against the team names. With more than 60 picks at one sportsbook, the parlays gave an error. In the new chart, a label could stick out of its card. The crawler now looks for the first and the third too |
 | 6:43 PM | Tested | **What makes a night risky:** the number of players, not the lean to unders. **Is a high promised return too good to be true?** In basketball it seemed so, in hockey and football together not. Nothing changed |
 | 6:34 PM | Clearer | The four Claude documents, MODEL and ARCHITECTURE now use the words and numbers of version 2.39 |
 | 6:32 PM | Checked | Hard Rock's extra lines, last look before the games: it still priced 395 of 398 of the lines we read |

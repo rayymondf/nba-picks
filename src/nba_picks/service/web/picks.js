@@ -99,7 +99,7 @@ export async function picksScreen(status, games) {
     latest = picks;
     let found = [];
     if (possible) {
-      const bets = usable.map(({ game_id, market, side, line, player_id }) => ({ game_id, market, side, line, player_id }));
+      const bets = usable.slice(0, 60).map(({ game_id, market, side, line, player_id }) => ({ game_id, market, side, line, player_id }));
       try {
         found = await api(`parlays/${book.key}`, { bets });
       } catch (error) {
