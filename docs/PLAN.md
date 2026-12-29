@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Tuesday, December 29, 2026, 3:26 AM.
+Last updated: Tuesday, December 29, 2026, 3:40 AM.
 
 ## Where we are
 
@@ -151,6 +151,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 3:40 AM | Plan, waits for Raymond | **My bet, analytics and Best right now** as one plan. My bet: one score for a parlay with its reasons, the fair price, the strongest and weakest leg, links between legs, and what removing a leg changes. Search: every player, with the reason and his next game if he cannot be bet on (Stephen Curry was not found, because the Warriors do not play on December 29). Analytics for every bet, not only picks: how the score was made, every rule passed or failed, who is injured, how the price moved, expected minutes, what the exchanges count for, and the record of this kind of bet. Best right now as in the row below, with the closest bets marked as not a pick. A look every minute is about 2,900 of 5,000 requests a day, so the key we have is enough |
 | 3:26 AM | Plan, waits for Raymond | **Best right now**, his wish: at every moment the best bets of that moment, for our picks and Both sides. One ranked list day and night, a lower score further from the game instead of the 6-hour wall, a look about every minute while the app is open, what changed on each bet, early and confirmed picks counted apart. It replaces the plan below |
 | 3:17 AM | Plan, waits for Raymond | **Early picks that keep updating**, his idea: shown right after the last game, checked at every price update, confirmed or dropped in the last 6 hours, and counted apart. He turned down PropLine Pro: we go on with Hobby and replay every new night |
 | 3:09 AM | Checked | "0 picks" at 3 AM is right: 65 bets would pass without the 6-hour rule. All were worked out again and match. The 6-hour rule: a day ahead there is nothing, 6 to 12 hours is undecided. In `EXPERIMENTS.md`, "Is 0 picks at night right?" |

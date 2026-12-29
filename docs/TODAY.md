@@ -32,7 +32,7 @@ on games kept apart. The profit is always shown too, also when it is bad.
 
 ## Waiting for Raymond
 
-- **Best right now:** the best bets at every moment, for our picks and Both sides. The plan is on the card in the chat. Building starts after his answer.
+- **My bet, analytics and Best right now:** one plan, on the card in the chat, with a choice of two layouts for My bet. Building starts after his answer.
 - **One pair of Both sides in the real apps,** without betting: are the line and both prices the same, and how much would each app accept? BET99 matters most.
 - Which offers, such as boosts and bonus bets, do his apps give him, and with which rules?
 - A look at BetMGM, BetRivers, Hard Rock, Bally and TonyBet in Ontario, to compare their prices with ours.
