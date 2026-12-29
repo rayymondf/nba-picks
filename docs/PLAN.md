@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Tuesday, December 29, 2026, 3:09 AM.
+Last updated: Tuesday, December 29, 2026, 3:17 AM.
 
 ## Where we are
 
@@ -151,7 +151,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
-| 3:09 AM | Plan, waits for Raymond | **More past prices to test on.** 281 unseen games of October 20 to November 27 with PropLine Pro ($19 instead of $9), up to 4,400 games since 2023 at The Odds API ($119 for a month), or only the new nights. With each: Today says "too early, not bad" and how many bets would pass now |
+| 3:17 AM | Plan, waits for Raymond | **Early picks that keep updating**, his idea: shown right after the last game, checked at every price update, confirmed or dropped in the last 6 hours, and counted apart. He turned down PropLine Pro: we go on with Hobby and replay every new night |
 | 3:09 AM | Checked | "0 picks" at 3 AM is right: 65 bets would pass without the 6-hour rule. All were worked out again and match. The 6-hour rule: a day ahead there is nothing, 6 to 12 hours is undecided. In `EXPERIMENTS.md`, "Is 0 picks at night right?" |
 | 2:41 AM | Live look | Both sides in its first hour: 102 pairs at all nine sportsbooks, 101 still paid 10 minutes later. All need BET99, so its prices must be checked in the real app. In `EXPERIMENTS.md` |
 | 2:04 AM | Clearer | Four of the explained documents now match version 2.42. The one on the current state was still from version 2.2 and is rewritten. The Model page said prices come once an hour at night, now every 10 minutes |

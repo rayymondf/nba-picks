@@ -1073,6 +1073,20 @@ period, placed 5 minutes later. Our own 20% is not in it.
 At FanDuel, DraftKings and theScore Bet the same bets made -0.5% ± 1.7 at 12 to 24 hours, +2.1% ± 2.7 at 6 to 12 and +1.7% ± 2.1 in the last 6. A day ahead there is nothing. Between 6 and 12 hours it is
 undecided, and there the exchanges look better than the average of everybody. These games were used to make the rules, so only new games can settle it. No rule changed.
 
+**The list as it stands at one moment.** Raymond asked for picks right after the last game that keep updating. The test above takes the first good price in a period, also
+a short spike. This one takes what is on the list at fixed times, two hours apart, which counts a standing bet several times. Same 191 games, 4% or more, eight sportsbooks:
+
+| List made | 80% exchanges | Older | Newer | Average of everybody |
+| --- | --- | --- | --- | --- |
+| 18 to 22 hours before, about 1 AM | +1.0% ± 2.3 | -0.4% ± 5.2 | +1.4% ± 2.6 | +1.3% ± 2.7 |
+| 8 to 16 hours before | +2.3% ± 2.3 | -8.6% ± 4.4 | +5.5% ± 2.6 | -0.8% ± 2.6 |
+| 2 to 6 hours before | +4.3% ± 2.7 | +3.0% ± 5.2 | +4.7% ± 3.1 | -2.0% ± 3.0 |
+
+- Later looks better, and against the last price too (+3.1%, +5.3%, +6.8%), but no difference is outside luck. **Six hours is a careful choice, not a proven best.**
+- Of the list 18 hours before, 50% were picks again in the last 6 hours, of 12 hours 63%, of 9 hours 76%. At FanDuel, DraftKings and theScore Bet 28%, 56% and 72%.
+- For those that came back, betting early or late made about the same: +2.1% ± 4.2 and +1.5% ± 4.4 (396 of the 18-hour list).
+- Bets on players who did not play are left out, as sportsbooks refund them.
+
 ## What holds us back (2026-12-28)
 
 Asked by Raymond: what is the limiting factor? Measured on the same past prices: 7,228 lines at the first price
