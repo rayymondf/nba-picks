@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Tuesday, December 29, 2026, 2:41 AM.
+Last updated: Tuesday, December 29, 2026, 3:09 AM.
 
 ## Where we are
 
@@ -51,6 +51,7 @@ Three nights cannot prove a profit. So each question has its answer rule now, an
 | May combined stats, such as points + rebounds, become picks? | Three live nights together. Past prices said +7.8% ± 2.3, the first night -9.8% ± 16.7 on 142 bets | Only if past and live together are above zero by two margins, and live alone is not below zero by one. Otherwise they are followed on |
 | Add a guard against chances more than 3 points above what the others ask? None of today's picks has one | How often such bets, which are followed, really won on the live nights | Added if they again win at least 5 points less often than we said. Otherwise followed on |
 | Which picks stand first? | Return of the picks by score, past and live | No change unless one order wins on both |
+| Pick 6 to 12 hours before a game too? | The past games together with any new ones, exchanges at 80%. So far +1.7% ± 1.6 | Only if it is above zero by two margins and not below zero on games no rule has seen |
 | Both sides: the smallest profit shown at first | Pairs under 2% on real nights, next to the +0.8% and +1.7% of the past test | Start the slider at 2% if they earn less than 1% again |
 | Both sides: which bet first | Average of both orders on the saved pairs | Change only if the other order is better by two margins |
 | Go on, change direction, or stop? | All nights: the picks against the last price, and the profit of both kinds | Raymond decides, with the numbers side by side. Three nights are not a reason to bet more |
@@ -150,6 +151,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 3:09 AM | Plan, waits for Raymond | **More past prices to test on.** 281 unseen games of October 20 to November 27 with PropLine Pro ($19 instead of $9), up to 4,400 games since 2023 at The Odds API ($119 for a month), or only the new nights. With each: Today says "too early, not bad" and how many bets would pass now |
+| 3:09 AM | Checked | "0 picks" at 3 AM is right: 65 bets would pass without the 6-hour rule. All were worked out again and match. The 6-hour rule: a day ahead there is nothing, 6 to 12 hours is undecided. In `EXPERIMENTS.md`, "Is 0 picks at night right?" |
 | 2:41 AM | Live look | Both sides in its first hour: 102 pairs at all nine sportsbooks, 101 still paid 10 minutes later. All need BET99, so its prices must be checked in the real app. In `EXPERIMENTS.md` |
 | 2:04 AM | Clearer | Four of the explained documents now match version 2.42. The one on the current state was still from version 2.2 and is rewritten. The Model page said prices come once an hour at night, now every 10 minutes |
 | 2:03 AM | Plan | The questions of Thursday's review and the rule for each answer are written down before the results are known |

@@ -32,6 +32,7 @@ on games kept apart. The profit is always shown too, also when it is bad.
 
 ## Waiting for Raymond
 
+- **Which past prices to get:** 281 unseen games for $19, a free look at an archive since 2023, or only the new nights. The card is in the chat.
 - **One pair of Both sides in the real apps,** without betting: are the line and both prices the same, and how much would each app accept? BET99 matters most.
 - Which offers, such as boosts and bonus bets, do his apps give him, and with which rules?
 - A look at BetMGM, BetRivers, Hard Rock, Bally and TonyBet in Ontario, to compare their prices with ours.

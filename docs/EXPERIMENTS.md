@@ -1054,6 +1054,25 @@ so nothing knew who would play. "Minutes" are the average of his last ten games.
   before each game. With the forecast that knew who played, bets further than 12 points away made +12.5% ± 11.6 (103).
 - Not checked by a second reader. No rule was changed because of it.
 
+### Is "0 picks" at night right? (2026-12-29)
+
+Raymond saw no picks at 3 AM for the nine games of December 29. With every rule except "within 6 hours", 65 bets would pass: BET99 35, Hard Rock 13,
+FanDuel 5, BetRivers 5, DraftKings 4, theScore Bet 2, TonyBet 1, BetMGM and Bally Bet none. So it is the clock, not bad bets, and no fault. 18,730
+returns worked out again from the chance and the price matched, and so did the other sources' chance of all 65, put together again from their prices. The sum was
+checked, not whether the feed's prices are those in the apps.
+
+**The 6-hour rule again.** 191 games, middle lines, all eight sportsbooks, bets of 4% or more with a chance of 40% to 70%, the first time each qualifies in its
+period, placed 5 minutes later. Our own 20% is not in it.
+
+| Hours before | Average of everybody (used early now) | 80% exchanges (used in the last 6 hours) | The same, older | Newer |
+| --- | --- | --- | --- | --- |
+| 12 to 24 | +0.2% ± 1.1 on 4,548 | +0.4% ± 1.1 on 5,215 | -0.5% ± 2.2 | +0.9% ± 1.3 |
+| 6 to 12 | -0.7% ± 1.6 on 2,381 | +1.7% ± 1.6 on 2,720 | -3.3% ± 2.7 | +4.2% ± 2.0 |
+| 0 to 6 | +2.0% ± 1.4 on 3,456 | +3.2% ± 1.3 on 4,009 | +4.9% ± 2.2 | +2.2% ± 1.6 |
+
+At FanDuel, DraftKings and theScore Bet the same bets made -0.5% ± 1.7 at 12 to 24 hours, +2.1% ± 2.7 at 6 to 12 and +1.7% ± 2.1 in the last 6. A day ahead there is nothing. Between 6 and 12 hours it is
+undecided, and there the exchanges look better than the average of everybody. These games were used to make the rules, so only new games can settle it. No rule changed.
+
 ## What holds us back (2026-12-28)
 
 Asked by Raymond: what is the limiting factor? Measured on the same past prices: 7,228 lines at the first price
@@ -1213,7 +1232,7 @@ Raymond bought PropLine Hobby on December 28, 2026. The rest is not needed yet:
 | PropLine Hobby | $9 | **In use.** 5,000 requests a day, last prices before the game, every price change of games up to 30 days old, results, and prices of same-game parlays |
 | PropLine Pro | $19 | 25,000 requests a day and 90 days of history |
 | PropLine Streaming Lite | $39 | bet365, 180 days of history, and a message when a price moves |
-| [The Odds API](https://the-odds-api.com/) | from $30 | Older prices. Not known how far back its player bets go |
+| [The Odds API](https://the-odds-api.com/historical-odds-data/) | from $30, 5 million credits for $119 | Player prices every 5 minutes since May 3, 2023, about 4,400 games. 10 credits for each stat, region and look at a game. Has FanDuel, DraftKings, theScore Bet, BET99, Novig, ProphetX and Kalshi now. Not known which of them it had in older seasons. Its terms allow keeping the data and training on it. No refunds |
 
 ### Other free price feeds, and connecting to a sportsbook directly
 
