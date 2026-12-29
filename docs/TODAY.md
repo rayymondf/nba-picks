@@ -22,7 +22,7 @@ first at 7 PM. No new features and no new rules for the picks until the review o
 | 3 | **Independent check of version 2.42** by the checking thread | Every number rebuilt | Done: numbers right, two small text faults repaired |
 | 4 | **Which size of pair is worth taking?** | Tested on the 202 past games | Done: 4% and more kept the most, under 1.5% almost nothing |
 | 5 | **Prepare the review.** Write the questions of Thursday, and what each answer needs to be, before the results are known | A table in `PLAN.md` | Done |
-| 6 | **Bring the four explained documents to version 2.42**, for Raymond and his friend | Model and structure documents say the same as `MODEL.md` and `ARCHITECTURE.md` | To do |
+| 6 | **Bring the four explained documents to version 2.42**, for Raymond and his friend | Model and structure documents say the same as `MODEL.md` and `ARCHITECTURE.md` | Done. The one on the current state was still from version 2.2 and is rewritten |
 | 7 | **Morning check.** Full box scores in, last night graded again, next day's prices seen in Both sides | No open fault | After 7:30 AM |
 | 8 | **Before the first game:** picks appear from 1 PM, injuries and prices are fresh, requests are enough | Looked at on the running app | After 1 PM |
 | 9 | **Results of the night:** picks, forecasts, every way of picking on the same games, and the first profit or loss of Both sides | Reported right after the last game, about 1 AM | After the games |

@@ -1,6 +1,6 @@
 # Architecture
 
-Version 2.39, written 2026-12-28.
+Version 2.42, written 2026-12-29.
 
 ## In short
 
@@ -28,7 +28,7 @@ PropLine scores ─> model/live.py ─> Games (every minute while games are on)
 | Service | FastAPI, uvicorn, APScheduler | Small, checked inputs, timetable in the same process |
 | Database | SQLite | One file, no server, safe against crashes |
 | Screens | Plain HTML, CSS and JavaScript, Material Design 3 | Nothing to build or update, about 250 KB |
-| Checks | pytest, ruff, mypy | About 370 tests, and a crawler that uses every screen, see the README |
+| Checks | pytest, ruff, mypy | About 390 tests, and a crawler that uses every screen, see the README |
 
 ## The parts
 

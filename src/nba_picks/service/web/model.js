@@ -53,7 +53,7 @@ export async function modelScreen() {
         button("tonal", "Check for new results", () => start("stats", "Checking for new results."), "refresh"))),
     h("section", { class: "card" }, h("h2", {}, "How up to date it is"), h("ul", { class: "sources" },
       source("sports_basketball", "Game results", stats.newest_game ? `Through ${shortDay(stats.newest_game)}` : "Not yet", "Your picks are checked minutes after each game. Once the last game of the night is over, the model trains on all of them and rates the next day. The full box scores confirm it around 7:30 AM."),
-      source("payments", "Prices", poll("odds"), "From 10 AM every 5 minutes, every 2 in the last six hours before a game, and every minute in the last hour. Once an hour at night"),
+      source("payments", "Prices", poll("odds"), "From 9 AM every 5 minutes, every 2 in the last six hours before a game, and every minute in the last hour. Every 10 minutes at night, or every hour if few requests are left"),
       source("medical_services", "Injuries", poll("injuries"), "From 9 AM, as often as the prices"),
       source("sports_basketball", "Live scores", model.scores_at ? ago(model.scores_at) : "Not yet", "Every minute while games are on. Players' numbers after each quarter."),
       source("receipt_long", "Starting lineups", poll("lineups"), "Every 20 minutes, 10 AM to midnight"),

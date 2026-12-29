@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Tuesday, December 29, 2026, 2:10 AM.
+Last updated: Tuesday, December 29, 2026, 2:04 AM.
 
 ## Where we are
 
@@ -149,7 +149,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
-| 2:10 AM | Plan | The questions of Thursday's review and the rule for each answer are written down before the results are known |
+| 2:04 AM | Clearer | Four of the explained documents now match version 2.42. The one on the current state was still from version 2.2 and is rewritten. The Model page said prices come once an hour at night, now every 10 minutes |
+| 2:03 AM | Plan | The questions of Thursday's review and the rule for each answer are written down before the results are known |
 | 2:03 AM | Checked, repaired | The checking thread rebuilt the new parts of 2.42 on its own: all numbers right. Two text faults repaired: cancelled pairs counted as finished in one line, and a double full stop. All 34 pairs of 1:49 AM still paid at 2:00 AM |
 | 1:54 AM | Tested | **Which size of pair is worth taking:** on 202 past games, pairs of 4% and more kept the most (+5% to +10%), and those under 1.5% almost nothing (+0.8% ± 0.4). In `EXPERIMENTS.md`, and said on the page |
 | 1:49 AM | **New, 2.42** | Raymond approved all six steps and asked that Both sides is followed on real games, with its own profit. Prices come every 10 minutes at night, Both sides also covers the next day, takes "20+" overs with BET99 and has bonus bets, and a bet on a game shows what each source thinks. Every pair is saved, looked at again about 5 minutes later and settled. Results shows the profit of the picks and of Both sides apart |
@@ -301,7 +302,7 @@ Newest first.
 
 1. Our own chance never sees a price. Since December 28, 2026, the prices of other sportsbooks help to choose the picks.
 2. Recent games count more than old ones.
-3. Only free sources, and no scraping of NBA.com, Basketball-Reference or sportsbooks. One
+3. The only paid source is PropLine, at $9 a month. No scraping of NBA.com, Basketball-Reference or sportsbooks. One
    exception, Raymond's choice for himself only: files on who guarded whom, which NBA.com's terms do
    not allow for gambling. They must go before anyone else uses the app.
 4. The app never places bets.
@@ -326,4 +327,4 @@ Newest first.
 ## If others should use it one day
 
 First remove the matchup files. It also needs written permission for each data source, legal advice, a check that users are 19 or
-older, accounts, and a real server. PropLine's free plan is for one person.
+older, accounts, and a real server.
