@@ -1899,6 +1899,8 @@ These are the numbers of an independent rebuild from the raw prices of 202 games
   where both bets won and from pairs whose second line was gone. If a missing second bet costs 5%, a "20+" pair placed 10 minutes apart earns
   +1.6% ± 0.1 at the four and +0.1% ± 0.2 at the three.
 - With the worse order of the two bets that is +0.2% and -2.7%. So speed and order matter more than the search.
+- **Which bet first,** second bet 5 minutes later, a missing one counted as -5%: BET99 second is better, +2.7 against +2.5 on 1,109 "20+" pairs
+  and +2.5 against +2.2 on 642 others, as in the test of December 28. Without BET99 the over first: +1.9 against +0.9 on 428. Same games, so a hint.
 - The "20+" prices look live: at the same line they equal the sportsbook's own over. No pair ever lost both bets. BET99 is the under in 73%.
 - Leaving out prices far above the others removes more than half of the pairs and earns no more, so it stays a warning.
 - My first count was a little too kind: it left out games without a pair, and called two groups of games halves in time that were not.
