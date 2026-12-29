@@ -204,6 +204,7 @@ Ideas that were tested and left out are in `EXPERIMENTS.md`, so nobody tests the
 | Before about 1 PM the app shows no picks | Not a fault. Picks start 6 hours before a game. Raymond wants to see the best bets at every moment, see "Best right now" |
 | The analytics leave things out | How the score was made shows only for picks, only failed rules are listed, injured players have no names, and the price has no history. Planned above |
 | My bet does not find every player | Only players of the shown games are found, and names with accents need the accent. Planned above |
+| Two small faults on Results, found by the checking thread at 5:02 AM on December 29 | Both sides says "gone and gone" when both prices of a pair vanished. On a tablet, the calendar of a whole year can open scrolled to the right, which cuts the names of the days (likely `calendar.js`, line 158). For the next approved change |
 | Live scores can be up to 2 minutes old | Live predictions are not picks |
 | bet365 is not in our feed | PropLine has it from $39 a month. Until then its prices are typed by hand |
 | The files on who guarded whom are for personal use only | `MATCHUPS=false` before anyone else uses the app |
