@@ -199,6 +199,7 @@ export async function bothScreen(status) {
       : notice("plain", "info", h("strong", {}, "A small profit, whoever wins, if both sportsbooks accept their bet"),
         h("ul", {}, h("li", {}, "The risk is the second bet, because its price can change before you place it. So be quick, and look at both apps before the first bet."),
           h("li", {}, "In our test on 202 past games, with the second bet 5 minutes after the first, pairs at FanDuel, DraftKings, theScore Bet and BET99 earned about 2% to 3%. Without BET99 it was 1% at most, which can be luck."),
+          h("li", {}, "Bigger pairs kept more: those of 4% or more when found still earned 4% to 10%, and those under 1.5% almost nothing. So start at the top of the list."),
           h("li", {}, "Since December 29 the app also follows every pair on real nights. See ", h("a", { class: "link", href: "#results", onclick: () => showPart("pairs") }, "Both sides under Results"), ".")));
 
   // Which games have prices, and how fresh they are.

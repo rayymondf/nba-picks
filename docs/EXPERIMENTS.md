@@ -1917,6 +1917,26 @@ These are the numbers of an independent rebuild from the raw prices of 202 games
   (arXiv 2605.00864). Too short for two apps by hand.
 - **How long they lasted on December 28,** with all prices the app saved: 203 times at the four, half gone after 5 minutes, one in nine over an hour.
 
+**Which size of pair is worth taking?** The same 202 games, counted as the app now counts real nights: BET99 second, otherwise the over
+first, the second bet 5 minutes later at the price of then, and only the first bet if the second was gone. "Lost" is how many ended below zero.
+
+| Profit when seen | The four, with "20+" | Lost | The four, middle lines only |
+| --- | --- | --- | --- |
+| 1% to 1.5% | +0.8% ± 0.4 on 663 | 7% | +0.3% ± 0.4 on 415 |
+| 1.5% to 2% | +1.7% ± 0.8 on 319 | 8% | +1.3% ± 0.8 on 200 |
+| 2% to 3% | +2.7% ± 0.6 on 413 | 8% | +1.6% ± 0.4 on 213 |
+| 3% to 4% | +3.0% ± 1.1 on 228 | 10% | +2.0% ± 0.7 on 102 |
+| 4% to 6% | +5.2% ± 1.1 on 234 | 7% | +4.2% ± 0.7 on 105 |
+| 6% to 10% | +9.2% ± 1.9 on 191 | 10% | +7.3% ± 1.0 on 59 |
+| 10% and more | +9.9% ± 2.2 on 69 | 9% | Too few |
+
+- **The bigger the profit when seen, the more was left,** in both halves of the time. Pairs under 1.5% left almost nothing for the trouble.
+- Big pairs did not lose more often. But the feed cannot tell whether a sportsbook would have accepted them, or cancelled them as a mistake.
+- By stat, assists and rebounds came up most and held well (+4.2% ± 0.5 on 530, +2.2% ± 0.5 on 548, 80% or more still paid). Combined stats
+  moved more: 58% to 63% still paid for those with points.
+- At the three without BET99 (169) only 47% still paid and 28% lost. It is not worth cutting that into sizes.
+- The app keeps its slider at 1% and follows every size. Real nights decide whether to start at 2%.
+
 Limits: sportsbooks may cut the stakes of accounts that win, and a Canadian tax firm says that regular betting on both sides is taxed as a
 business. What each app accepts is unknown.
 

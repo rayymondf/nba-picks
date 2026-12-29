@@ -134,7 +134,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
-| 1:55 AM | **New, 2.42** | Raymond approved all six steps and asked that Both sides is followed on real games, with its own profit. Prices come every 10 minutes at night, Both sides also covers the next day, takes "20+" overs with BET99 and has bonus bets, and a bet on a game shows what each source thinks. Every pair is saved, looked at again about 5 minutes later and settled. Results shows the profit of the picks and of Both sides apart |
+| 1:54 AM | Tested | **Which size of pair is worth taking:** on 202 past games, pairs of 4% and more kept the most (+5% to +10%), and those under 1.5% almost nothing (+0.8% ± 0.4). In `EXPERIMENTS.md`, and said on the page |
+| 1:49 AM | **New, 2.42** | Raymond approved all six steps and asked that Both sides is followed on real games, with its own profit. Prices come every 10 minutes at night, Both sides also covers the next day, takes "20+" overs with BET99 and has bonus bets, and a bet on a game shows what each source thinks. Every pair is saved, looked at again about 5 minutes later and settled. Results shows the profit of the picks and of Both sides apart |
 | 1:26 AM | Checked | "20+" bets as the over side, by a second program: +2.4% locked in with BET99, about break-even at the other three. In `EXPERIMENTS.md` |
 | 1:15 AM | **Results** | December 28: 39 of 79 picks won, 43 expected, -$46 at $10 each. Our forecast had 474 of 808 right. Combined stats lost 9.8% ± 16.7 on their first night. Nothing changed after one night. In `EXPERIMENTS.md` |
 | 1:10 AM | Plan | **Both sides and the bet details**, asked by Raymond with a plan first. Pairs did exist but the page hid them at night. Six steps wait for his answer, see `TODAY.md`, rows 20 to 25. Nothing is built before it |
