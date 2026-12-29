@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 11:32 PM.
+Last updated: Tuesday, December 29, 2026, 2:10 AM.
 
 ## Where we are
 
@@ -19,7 +19,8 @@ Last updated: Monday, December 28, 2026, 11:32 PM.
 | 3. Rating | Rules version 11: other sportsbooks, betting exchanges and our own chance choose together. Picks on points, rebounds and assists only |
 | 4. Paper trading | Night 1 of 14 was with model 6. The count starts again tonight with rules 11, because they make other picks. **No proof yet that picks make money** |
 | 5. Screens | Reviewed and tidied on December 28. Four screens: Today, Games, My bet, Results. Raymond is trying them |
-| Running it | Version 2.39 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
+| Both sides | Followed on real nights since December 29, with its own profit. It needs no forecast and is kept apart from the picks |
+| Running it | Version 2.42 on the PC. Updates, results, daily plan and report run by themselves while Claude Desktop is open |
 | 6. Others using it | Not started, and optional |
 
 On 191 past games rules 9 returned about +4% ± 1.2 on 9,000 bets, before our own 20% is added. That is promising but fragile: +1.0% in the
@@ -39,6 +40,20 @@ ideas, the same test for all, and a final exam on days kept apart. What wins goe
 | Tue, Dec 29 | New way against old way on last night's picks, and Monday's winners on games nobody had seen | 9 |
 | Wed, Dec 30 | Second look at the prediction markets, with two nights of results. Prepare the review | 6 |
 | Thu, Dec 31 | Review: go on, buy past prices, change direction, or stop | |
+
+### The review: questions and rules, fixed on December 29 before the results
+
+Three nights cannot prove a profit. So each question has its answer rule now, and numbers from past games count along.
+
+| Question | The rule | What happens then |
+| --- | --- | --- |
+| Rules 11 or back to rules 9? | Return of rules 10/11 minus rules 9 on the 191 past games and all new nights together. So far +0.9 ± 2.0 | Below zero: back to rules 9. Otherwise 11 stays |
+| May combined stats, such as points + rebounds, become picks? | Three live nights together. Past prices said +7.8% ± 2.3, the first night -9.8% ± 16.7 on 142 bets | Only if past and live together are above zero by two margins, and live alone is not below zero by one. Otherwise they are followed on |
+| Add a guard against chances more than 3 points above what the others ask? None of today's picks has one | How often such bets, which are followed, really won on the live nights | Added if they again win at least 5 points less often than we said. Otherwise followed on |
+| Which picks stand first? | Return of the picks by score, past and live | No change unless one order wins on both |
+| Both sides: the smallest profit shown at first | Pairs under 2% on real nights, next to the +0.8% and +1.7% of the past test | Start the slider at 2% if they earn less than 1% again |
+| Both sides: which bet first | Average of both orders on the saved pairs | Change only if the other order is better by two margins |
+| Go on, change direction, or stop? | All nights: the picks against the last price, and the profit of both kinds | Raymond decides, with the numbers side by side. Three nights are not a reason to bet more |
 
 **How we judge a prototype:** first against the last price, where it must beat the one in use by three margins. Then
 live, side by side. Three nights are too few to prove a profit.
@@ -134,6 +149,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 2:10 AM | Plan | The questions of Thursday's review and the rule for each answer are written down before the results are known |
+| 2:03 AM | Checked, repaired | The checking thread rebuilt the new parts of 2.42 on its own: all numbers right. Two text faults repaired: cancelled pairs counted as finished in one line, and a double full stop. All 34 pairs of 1:49 AM still paid at 2:00 AM |
 | 1:54 AM | Tested | **Which size of pair is worth taking:** on 202 past games, pairs of 4% and more kept the most (+5% to +10%), and those under 1.5% almost nothing (+0.8% ± 0.4). In `EXPERIMENTS.md`, and said on the page |
 | 1:49 AM | **New, 2.42** | Raymond approved all six steps and asked that Both sides is followed on real games, with its own profit. Prices come every 10 minutes at night, Both sides also covers the next day, takes "20+" overs with BET99 and has bonus bets, and a bet on a game shows what each source thinks. Every pair is saved, looked at again about 5 minutes later and settled. Results shows the profit of the picks and of Both sides apart |
 | 1:26 AM | Checked | "20+" bets as the over side, by a second program: +2.4% locked in with BET99, about break-even at the other three. In `EXPERIMENTS.md` |
