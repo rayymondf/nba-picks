@@ -82,18 +82,26 @@ function moreNumbers(pick) {
     fact("Price seen", age === null ? "Typed by you" : age < 1 ? "Just now" : `${Math.round(age)} min ago`)));
 }
 
+// Others that sell the same bet, so that nobody thinks they were overlooked.
+function notCounted(others) {
+  if (!others.length) return null;
+  const reasons = Map.groupBy(others, (each) => each.why);
+  return h("div", { class: "not-counted" }, h("h4", {}, "Same bet elsewhere, not counted"),
+    [...reasons].map(([why, group]) => h("p", { class: "quiet" }, h("strong", {}, group.map((each) => `${each.name} ${odds(each.price)}`).join(", ")), `: ${why.replace(/^its? /, (word) => (group.length > 1 ? { "its ": "their ", "it ": "they " }[word] : word))}.`)));
+}
+
 // This price against what everybody else thinks, which is the reason for most picks.
 function compared(pick) {
   const needed = 1 / pick.price;
   const area = h("div", { class: "loading" });
   const question = new URLSearchParams({ game: pick.game_id, market: pick.market, side: pick.side, player: pick.player_id, line: pick.line, price: pick.price });
-  api(`opinions/${pick.book}?${question}`).then((others) => fill(area, lineup([
-    ...others.map((each) => ({ name: each.name, chance: each.chance, note: each.line === pick.line ? odds(each.price) : `line ${each.line}`,
+  api(`opinions/${pick.book}?${question}`).then(({ counted, uncounted }) => fill(area, counted.length > 0 && lineup([
+    ...counted.map((each) => ({ name: each.name, chance: each.chance, note: each.line === pick.line ? odds(each.price) : `line ${each.line}`,
       text: each.line === pick.line ? `${each.name} pays ${odds(each.price)}. Without its cut that means ${percent(each.chance, 1)}.`
         : `${each.name} pays ${odds(each.price)} for ${pick.side} ${each.line}. For ${pick.line} that means ${percent(each.chance, 1)}.` })),
     { name: "Our forecast", chance: pick.own_chance, text: `From basketball stats and news, without any price: ${percent(pick.own_chance, 1)}.` },
     { name: "Our chance", chance: pick.chance, kind: "total", text: `${percent(pick.chance, 1)}. The other sources together count for 80%, our forecast for 20%.` }],
-  needed, `This price needs ${percent(needed, 1)}`)))
+  needed, `This price needs ${percent(needed, 1)}`), notCounted(uncounted)))
     .catch((error) => fill(area, notice("bad", "warning", error.message))).finally(() => area.classList.remove("loading"));
   return area;
 }
@@ -116,7 +124,7 @@ export function others(pick) {
   if (!pick.player_id) return null;
   return h("section", { class: "stack tight" }, h("h3", {}, "What each source thinks", help("chance")),
     pick.others ? [h("p", { class: "quiet" }, "How likely this bet is to win, by each source. A dot right of the line means that the price is good."), compared(pick)]
-      : h("p", { class: "quiet" }, "Nobody else has a price close to this bet right now, so nothing confirms our forecast."));
+      : [h("p", { class: "quiet" }, "Nobody else has a price close to this bet that we can compare, so nothing confirms our forecast."), compared(pick)]);
 }
 
 export const forecast = (pick) => h("section", { class: "stack tight" }, h("h3", {}, "What our forecast looked at", help("factors")),
@@ -141,7 +149,7 @@ export function pickDetails(pick, game, add, books, also = [], choose) {
       .finally(() => chart.classList.remove("loading"));
   }
   return h("article", { class: "details" },
-    h("div", { class: "details-head" }, h("div", {}, h("h2", {}, pick.label), h("p", { class: "quiet" }, game)), ring(pick.chance, 1 / pick.price, pick.rating.recommended)),
+    h("div", { class: "details-head" }, h("div", {}, h("h2", {}, pick.label), h("p", { class: "quiet" }, game)), h("div", { class: "ringed" }, ring(pick.chance, 1 / pick.price, pick.rating.recommended), help("chances"))),
     verdict(pick, name),
     h("div", { class: "row wrap start-row" }, button("filled", "Add to my bet", () => add(pick), "add"),
       button("tonal", "I placed this", () => writeDown([{ ...pick, stake: settings.stake || 10 }], books), "check")),

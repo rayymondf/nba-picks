@@ -189,14 +189,15 @@ def _judge_player(forecast: Forecast, bet: Bet) -> Judgment:
         problems.append("he is listed as questionable. He may not play, or less than usual")
     if row["x_days_off"] >= LONG_ABSENCE:
         problems.append("his first game back after a long absence. Players usually play less in it")
-    if row["x_games"] < MIN_GAMES:
+    # Counted with a weight that fades, so that 15 games can come out as 14.9999999.
+    if round(row["x_games"], 3) < MIN_GAMES:
         problems.append(
             f"we know too little about him. He has {row['x_games']:.0f} games this season, and we "
             f"ask for {MIN_GAMES}"
         )
     if row["expected_minutes"] < MIN_MINUTES:
         problems.append(
-            f"he plays too little. We expect {row['expected_minutes']:.0f} minutes, and our "
+            f"he plays too little. We expect {row['expected_minutes']:.1f} minutes, and our "
             "forecast is weakest for players with few minutes"
         )
     judgment = _finish(

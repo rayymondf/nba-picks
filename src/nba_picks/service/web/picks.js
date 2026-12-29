@@ -40,6 +40,11 @@ export async function picksScreen(status, games) {
   const heading = h("div", { class: "row wrap" });
   const passing = page.bets.filter((pick) => pick.rating.recommended).length;
   const soonest = Math.min(...games.map((game) => new Date(game.starts_at)).filter((start) => start > Date.now()));
+  const tooEarly = () => Number.isFinite(soonest) && soonest - Date.now() > WITHIN;
+  const startsAt = () => {
+    const start = new Date(soonest - WITHIN);
+    return `${start.toDateString() === new Date().toDateString() ? "" : `${start.toLocaleDateString("en-CA", { weekday: "long" })} at `}${time(start)}`;
+  };
   const parlays = h("section", { class: "stack" });
   let cards = [];
   let waiting;
@@ -116,8 +121,8 @@ export async function picksScreen(status, games) {
   function nothing() {
     const why = (title, text, ...more) => h("div", { class: "empty" }, h("h3", {}, title), h("p", {}, text), ...more);
     if (!page.rated) return why("No prices yet", `${book.name} usually puts player lines up on game day.`);
-    if (!everything && Number.isFinite(soonest) && soonest - Date.now() > WITHIN) {
-      return why(`Picks start at ${time(soonest - WITHIN)}`, "On past prices, bets chosen more than 6 hours before a game did not pay. So the app follows the prices, but waits with its picks.",
+    if (!everything && tooEarly()) {
+      return why(`The first picks can come from ${startsAt()}`, "On past prices, bets chosen more than 6 hours before a game did not pay. So the app follows the prices, but waits with its picks.",
         button("tonal", "Look at all bets already", () => showEverything(true)));
     }
     if (passing || everything) return why("Nothing matches these settings", "Move the sliders left, or choose more kinds of bet.");
@@ -154,8 +159,9 @@ export async function picksScreen(status, games) {
     fill(heading, h("h2", {}, `${wanted.length.toLocaleString("en-CA")} ${everything ? "bet" : "pick"}${wanted.length === 1 ? "" : "s"}${groups.length < wanted.length ? ` on ${groups.length} player${groups.length === 1 ? "" : "s"}` : ""}`, help("rules")),
       h("p", { class: "quiet" }, h("span", { class: "counted" }, `Out of ${page.rated.toLocaleString("en-CA")} prices at ${book.name}`, help("checked")),
         !everything && hidden > 0 && h("span", { class: "counted" }, `Your filters hide ${hidden} more`), everything && h("span", { class: "counted" }, `${passing} of them ${passing === 1 ? "is a pick" : "are picks"}`)),
-      cards.length > 0 && h("p", { class: "quiet legend" }, "The ring is our chance that the bet wins. The mark on it is how often it must win to break even at this price. ", everything ? "A blue ring is a pick. Grey means that we advise against the bet." : "Every pick is filled past its mark."),
-      cards.length > 0 && everything && notice("plain", "info", h("strong", {}, "Most of these are not picks"),
+      cards.length > 0 && h("p", { class: "quiet" }, "The ring is our chance that the bet wins. The mark on it is how often it must win to break even at this price. ", everything ? "A blue ring is a pick. Grey means that we advise against the bet." : "Every pick is filled past its mark.", help("chances")),
+      cards.length > 0 && everything && tooEarly() && notice("plain", "info", h("strong", {}, `The first picks can come from ${startsAt()}`), h("p", {}, "That is 6 hours before the first game. On past prices, bets chosen earlier did not pay, so until then every bet here says \"Not a pick\".")),
+      cards.length > 0 && everything && !tooEarly() && notice("plain", "info", h("strong", {}, "Most of these are not picks"),
         h("p", {}, "Look at the reason on each card first. A likely bet with a high return is rare, and often a price that is old or wrong: on 191 past games, bets above 70% that promised 10% or more won 65 times in 100 instead of 77.")));
     fill(list, cards.length ? cards : nothing());
     fill(more, groups.length > count && button("tonal", `Show ${Math.min(AT_ONCE, groups.length - count)} more`, () => show(count + AT_ONCE)));

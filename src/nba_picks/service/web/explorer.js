@@ -68,11 +68,11 @@ export function explorer(data, start, changed = () => {}) {
     fill(node,
       h("div", { class: "explorer-pick" }, stats, segments("Side", [{ key: "over", name: yesNo ? "Yes" : "Over" }, { key: "under", name: yesNo ? "No" : "Under" }], now.side, (side) => { now.side = side; paint(); })),
       h("div", { class: "explorer-head" }, h("div", {}, title, fair), h("div", { class: "big" }, big, h("span", { class: "quiet" }, together && now.market === start.market ? "our chance" : "by our forecast"))),
-      data.games.length > 0 && [h("h4", {}, `Last ${data.games.length} games`), past],
+      data.games.length > 0 && h("div", { class: "stack tight past" }, h("h4", {}, `Last ${data.games.length} games`), past),
       !yesNo && line,
-      !yesNo && offered.lines.length > 0 && h("div", { class: "row start wrap" }, h("span", { class: "quiet" }, "Lines at sportsbooks"),
+      !yesNo && offered.lines.length > 0 && h("div", { class: "row start wrap lines" }, h("span", { class: "quiet" }, "Lines at sportsbooks"),
         near(offered).map((each) => h("button", { type: "button", class: "chip small", onclick: () => { now.line = each; line.set(each); paint(); } }, `${each}`))),
-      !yesNo && [h("h4", {}, "What could happen tonight"), outcomes]);
+      !yesNo && h("div", { class: "stack tight outcomes" }, h("h4", {}, "What could happen tonight"), outcomes));
     paint();
   }
   draw();

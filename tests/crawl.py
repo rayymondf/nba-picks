@@ -359,7 +359,7 @@ class Crawler:
             self.doing = f"build, adding {name}"
             self.page.locator('[data-id="search"]').fill(name)
             self.page.locator(".found-player").first.click()
-            self.page.locator(".builder .button.wide").click()
+            self.page.locator(".builder .button.filled").click()
             self.page.wait_for_timeout(250)
             self.check()
         shown = self.page.locator("#nav .badge:not(.live)").text_content()

@@ -26,6 +26,7 @@ from nba_picks.rating.picks import (
     rate_own,
     top_parlays,
     top_picks,
+    uncounted,
 )
 from nba_picks.rating.score import (
     MAX_GAME_GAP,
@@ -169,8 +170,8 @@ def test_each_other_kind_of_bet_says_how_its_own_test_went() -> None:
     def why(market: Market) -> str:
         return " ".join(rate(market, judged(), offer()).broken)
 
-    assert "1,328 past bets on threes" in why(Market.THREES)
-    assert "combined stats" in why(Market.POINTS_REBOUNDS)
+    assert "on threes returned +5.3% and +3.9%" in why(Market.THREES)
+    assert "on combined stats returned +7.8%" in why(Market.POINTS_REBOUNDS)
     assert "not have enough past prices" in why(Market.TURNOVERS)
     assert why(Market.POINTS) == ""
 
@@ -583,6 +584,36 @@ def test_everybody_in_the_chance_is_named_with_what_he_thinks(connection, foreca
     assert found[1].chance == pytest.approx(0.5)
     assert found[1].chance < pick.offer.others_chance < found[0].chance
     assert pick.offer.others == 2
+
+
+def test_those_that_sell_the_same_bet_but_do_not_count_are_named(connection, forecast):
+    player, board = board_with(
+        connection, forecast,
+        [("fanduel", Side.OVER, 9.5, 100, None), ("betmgm", Side.OVER, 9.5, -110, None),
+         ("betmgm", Side.UNDER, 9.5, -110, None), ("thescorebet", Side.OVER, 9.5, -120, None),
+         ("novig", Side.OVER, 9.5, -300, None), ("novig", Side.UNDER, 9.5, -105, None),
+         ("polymarket_us", Side.OVER, 9.5, -115, None),
+         ("polymarket_us", Side.UNDER, 9.5, -105, None)],
+    )  # fmt: skip
+    bet = Bet(player["game_id"], Market.POINTS, Side.OVER, 9.5, player["player_id"])
+    pick = rate_own(forecast, board, bet, "fanduel")
+    assert pick.offer.judges == ("betmgm",)
+    why = {each.book: each.why for each in uncounted(board, pick)}
+    assert set(why) == {"thescorebet", "novig", "polymarket_us"}
+    assert "only one side" in why["thescorebet"]
+    assert "cost too much" in why["novig"]
+
+
+def test_fifteen_games_are_enough_when_they_come_out_a_hair_below(forecast, monkeypatch):
+    (game, person), (at, row) = next(iter(forecast.people.items()))
+
+    def problems(games, line):  # another line each time, because an answer is remembered
+        monkeypatch.setitem(forecast.people, (game, person), (at, {**row, "x_games": games}))
+        bet = Bet(game, Market.POINTS, Side.OVER, line, person)
+        return " ".join(judge(forecast, bet).problems)
+
+    assert "too little about him" not in problems(judging.MIN_GAMES - 8e-8, 31.5)
+    assert "too little about him" in problems(judging.MIN_GAMES - 1, 32.5)
 
 
 def test_a_source_without_a_say_confirms_nothing(connection, forecast):

@@ -41,7 +41,7 @@ STEPS = {
 }  # fmt: skip
 RATED = (
     pl.col("played")
-    & (pl.col("x_games") >= 15)
+    & (pl.col("x_games").round(3) >= 15)
     & (pl.col("x_minutes_recent") >= 15)
     & pl.col("complete")
 )

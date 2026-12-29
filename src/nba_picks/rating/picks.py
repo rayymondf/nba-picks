@@ -9,7 +9,14 @@ from statistics import mean
 
 from nba_picks.model.tonight import Forecast
 from nba_picks.odds.models import TEAM_TOTALS, YES_OR_NO, Market, Side
-from nba_picks.rating.board import EXCHANGES, REFERENCE, WITHOUT_SAY, Board, compare
+from nba_picks.rating.board import (
+    EXCHANGES,
+    REFERENCE,
+    WITHOUT_SAY,
+    Board,
+    compare,
+    other_side,
+)
 from nba_picks.rating.judge import STAT_OF, Bet, Judgment, judge, prepare, stat_name
 from nba_picks.rating.score import (
     MAX_AGE_MINUTES,
@@ -134,6 +141,35 @@ def opinions(forecast: Forecast, board: Board, pick: Pick) -> list[Opinion]:
         if name in near
     ]
     return sorted(found, key=lambda each: -each.chance)
+
+
+@dataclass(frozen=True)
+class Uncounted:
+    """Another source with a price for exactly this bet that does not count in its chance."""
+
+    book: str
+    price: float
+    why: str
+
+
+def uncounted(board: Board, pick: Pick) -> list[Uncounted]:
+    """Who else sells exactly this bet without counting in its chance, the best price first."""
+    offers = board.offers.get(pick.bet, {})
+    opposite = board.offers.get(other_side(pick.bet), {})
+    found = []
+    for name, offer in offers.items():
+        if name == pick.offer.book or (name in pick.offer.judges and offer.fair is not None):
+            continue
+        if name in WITHOUT_SAY:
+            why = "its prices were no better guide than the others in our tests"
+        elif name not in opposite:
+            why = "it prices only one side, so its cut is unknown"
+        elif offer.fair is None:
+            why = "its two sides cost too much together, so nobody really bets there"
+        else:
+            why = "its price is too old"
+        found.append(Uncounted(name, offer.price, why))
+    return sorted(found, key=lambda each: -each.price)
 
 
 @dataclass(frozen=True)

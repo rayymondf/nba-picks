@@ -30,13 +30,16 @@ from nba_picks.rating.board import other_side
 from nba_picks.rating.both import Half, find_other_side, find_pairs, is_far_above
 from nba_picks.rating.judge import Bet, judge
 from nba_picks.rating.picks import (
+    Opinion,
     Pick,
+    Uncounted,
     at_home,
     label,
     opinions,
     rate_own,
     top_parlays,
     top_picks,
+    uncounted,
 )
 from nba_picks.rating.score import Leg, Rating, rate_parlay
 from nba_picks.rating.together import chance_together
@@ -317,7 +320,7 @@ def create_app(
         player: int,
         line: float,
         price: Annotated[float, Query(gt=1)],
-    ) -> list[dict[str, Any]]:
+    ) -> dict[str, list[dict[str, Any]]]:
         """What every other sportsbook thinks of one bet, for the chart that explains it."""
         snapshot, bet = current(), Bet(game, market, side, line, player)
         listed = snapshot.board.offers.get(bet, {}).get(book)
@@ -326,10 +329,14 @@ def create_app(
             pick = rate_own(snapshot.forecast, snapshot.board, bet, book, typed)
         except ValueError as error:
             raise HTTPException(404, str(error)) from None
-        return [
-            {**_short(asdict(each)), "name": (NAMES | JUDGES).get(each.book, each.book)}
-            for each in opinions(snapshot.forecast, snapshot.board, pick)
-        ]
+
+        def named(each: Opinion | Uncounted) -> dict[str, Any]:
+            return {**_short(asdict(each)), "name": (NAMES | JUDGES).get(each.book, each.book)}
+
+        return {
+            "counted": [named(each) for each in opinions(snapshot.forecast, snapshot.board, pick)],
+            "uncounted": [named(each) for each in uncounted(snapshot.board, pick)],
+        }
 
     @app.get("/api/both")
     def both(

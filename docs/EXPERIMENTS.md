@@ -1900,6 +1900,41 @@ and theScore Bet. Both prices had to be there twice, 5 minutes apart, and the wo
 
 **Built in version 2.32**, on the page "Both sides".
 
+### Every kind of bet, with the rules of today (2026-12-28)
+
+Asked by Raymond: can every kind of bet be tested, so that not only points, rebounds and assists can be picks? The forecast already learned from all
+of them. What was missing is a test with rules 11 on real prices, with all lines, the extra lines and the "20+" bets. 197 games from November 28 to December 27,
+six moments in the last 6 hours, the first time a bet passes, at the sportsbook that paid most at that moment. The margin is by game, and by night in the last column.
+
+| Kind | Bets | Result | At the last price | Older half | Newer half | Margin by night |
+| --- | --- | --- | --- | --- | --- | --- |
+| Points, rebounds, assists, the same way, to check the test | 4,292 | +7.0% ± 1.8 | +5.7% | +3.6% ± 3.0 | +9.4% ± 2.2 | |
+| **Combined stats, all four** | 6,524 | **+7.8% ± 1.9** | +6.5% | +8.4% ± 3.1 | +7.5% ± 2.4 | ± 2.3 |
+| Points + rebounds | 2,075 | +8.7% ± 2.5 | +6.6% | +7.6% ± 4.3 | +9.5% ± 2.9 | |
+| Points + assists | 1,639 | +6.1% ± 2.5 | +6.4% | +8.8% ± 3.7 | +4.1% ± 3.4 | |
+| Rebounds + assists | 994 | +6.4% ± 3.2 | +6.3% | +6.6% ± 6.0 | +6.3% ± 3.8 | |
+| Points + rebounds + assists | 1,816 | +9.2% ± 2.6 | +6.7% | +9.6% ± 4.0 | +8.9% ± 3.5 | |
+| Threes | 370 | +5.3% ± 5.0 | +5.1% | -1.9% ± 9.0 | +8.6% ± 5.9 | |
+| Steals | 224 | +13.8% ± 7.0 | +5.9% | +16.4% ± 15.5 | +13.0% ± 7.8 | |
+| Blocks | 146 | +12.2% ± 8.0 | +5.9% | +16.7% ± 18.1 | +11.0% ± 9.0 | |
+| Turnovers | 0 | | | | | Only BET99 has them, so nobody confirms the price |
+
+Bets of the same kinds picked blindly lost 3% to 5%.
+
+**What speaks for combined stats:** placed 3 minutes later, at the price of that moment, they still made +7.2% ± 1.9. One bet for each player and night made +6.1% ± 2.5. They won
+54.5% of the time, exactly as often as we said. An independent check of the code found no use of later information, and its own version for points + rebounds + assists gave +9.7% ± 2.7.
+
+**What speaks against:**
+
+- An older test gave +0.6% ± 2.1 for middle lines, with the 2% rule. Repeating it at the moments used here gave +5.5%, so part of the gap may be luck.
+- At six other moments the result was +6.2% ± 2.0. Middle lines fell to +2.4% ± 2.7 there.
+- It is uneven: BetRivers +21.8% and Hard Rock +9.4%, but DraftKings +4.5% and BET99 +1.4% ± 3.9. The four apps with known Ontario prices together made +5.1% ± 2.7, by night.
+- These are the same games on which the rules were made. The injury, minutes and 12 point rules and our own 20% are not in the test.
+- Steals and blocks had -0.9% and -8.7% in the test before this one. So their high numbers here say nothing yet.
+
+**Decision:** no new picks yet. Combined stats come first at the review of December 31, with the results of the new nights, on which the app already follows them. The prices of
+steals + blocks, double-doubles and triple-doubles of all 208 games are saved too, before the 30 days run out.
+
 ## How sportsbooks do it (2026-12-28)
 
 Their models are not public. What suppliers and interviews say:

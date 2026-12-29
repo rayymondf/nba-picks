@@ -52,22 +52,31 @@ HELD_BACK = (
     "we do not pick game lines yet. In our tests our forecast of games was not better than the "
     "sportsbooks'"
 )
-# What the other kinds of bets did on past prices, see "Other bets" in docs/EXPERIMENTS.md.
-_COMBINED = "6,990 past bets on combined stats made only 0.6% profit"
+# What the other kinds of bets did on past prices, see "Every kind of bet" in docs/EXPERIMENTS.md.
+# The return of our newest test and of the one before it.
 _TESTED = {
-    Market.THREES: "1,328 past bets on threes made 2.8% profit, which could still be luck",
-    Market.STEALS: "836 past bets on steals made 4.8% profit, but the best-looking ones lost 0.9%",
-    Market.BLOCKS: "589 past bets on blocks lost 2.2%",
-    Market.POINTS_REBOUNDS: _COMBINED,
-    Market.POINTS_ASSISTS: _COMBINED,
-    Market.REBOUNDS_ASSISTS: _COMBINED,
-    Market.POINTS_REBOUNDS_ASSISTS: _COMBINED,
+    Market.THREES: ("threes", 5.3, 3.9),
+    Market.STEALS: ("steals", 13.8, -0.9),
+    Market.BLOCKS: ("blocks", 12.2, -8.7),
+    Market.POINTS_REBOUNDS: ("combined stats", 7.8, 0.6),
+    Market.POINTS_ASSISTS: ("combined stats", 7.8, 0.6),
+    Market.REBOUNDS_ASSISTS: ("combined stats", 7.8, 0.6),
+    Market.POINTS_REBOUNDS_ASSISTS: ("combined stats", 7.8, 0.6),
 }
+
+
+def _tested(market: Market) -> str:
+    if market not in _TESTED:
+        return "We do not have enough past prices to test it"
+    kind, newest, before = _TESTED[market]
+    return f"Our two tests on past bets on {kind} returned {newest:+}% and {before:+}%"
+
+
 NOT_YET = {
     market: "we rate this kind of bet, but do not pick it yet. "
-    + _TESTED.get(market, "We do not have enough past prices to test it")
-    + ". Points, rebounds and assists, each on its own, did better in our tests, so only those can "
-    "be picks. It is not about this player or this line"
+    + _tested(market)
+    + ". It must do well on new nights first. Until then only points, rebounds and assists, each "
+    "on its own, can be picks. It is not about this player or this line"
     for market in Market
 }
 ONE_SIDED = (

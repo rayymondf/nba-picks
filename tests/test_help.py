@@ -42,6 +42,9 @@ def test_the_rules_are_the_real_ones():
     assert f"at least {score.MIN_PARLAY_CHANCE:.0%} of the time" in parlays
     assert f"{score.MAX_LEGS} legs at most" in parlays
     assert f"{score.OUR_SAY:.0%} of the way" in text("chance")
+    assert f"{1 - score.OUR_SAY:.0%} what the other sources think and {score.OUR_SAY:.0%}" in text(
+        "chances"
+    )
     assert f"up to {LINES_APART:.0f} away" in text("chance")
     assert f"at least {score.MIN_RETURN:.0%}" in text("worth")
 

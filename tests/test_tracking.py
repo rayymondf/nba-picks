@@ -651,7 +651,9 @@ def test_service_tells_what_the_others_think(client):
     asked |= {key: leg[key] for key in ("market", "side", "line")}
     reply = web.get("/api/opinions/fanduel", params=asked)
     assert reply.status_code == 200
-    assert all(0 < each["chance"] < 1 and each["name"] for each in reply.json())
+    assert set(reply.json()) == {"counted", "uncounted"}
+    assert all(0 < each["chance"] < 1 and each["name"] for each in reply.json()["counted"])
+    assert all(each["price"] > 1 and each["why"] for each in reply.json()["uncounted"])
     assert web.get("/api/opinions/fanduel", params=asked | {"player": 1}).status_code == 404
     assert web.get("/api/opinions/fanduel", params=asked | {"price": 0.5}).status_code == 422
 
