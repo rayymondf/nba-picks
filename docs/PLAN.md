@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Monday, December 28, 2026, 10:35 PM.
+Last updated: Monday, December 28, 2026, 11:05 PM.
 
 ## Where we are
 
@@ -134,6 +134,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 11:05 PM | Plan | Raymond asked for every kind of bet to be tested, a balanced My bet page and clearer chances, with a plan first. The plan is in `TODAY.md`, rows 17ak to 17an. Nothing is built before the answer |
 | 10:35 PM | New, 2.40 | Asked by Raymond: a "?" beside "Only our picks" lists every rule. A bet we rate but do not pick, such as threes, now says how that kind did in our own test, so nobody thinks we did not look at it |
 | 8:08 PM | Repaired | Three faults on screens, found by the checking thread. On a phone, live scores stood against the team names. With more than 60 picks at one sportsbook, the parlays gave an error. In the new chart, a label could stick out of its card. The crawler now looks for the first and the third too |
 | 6:43 PM | Tested | **What makes a night risky:** the number of players, not the lean to unders. **Is a high promised return too good to be true?** In basketball it seemed so, in hockey and football together not. Nothing changed |
