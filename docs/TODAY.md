@@ -82,7 +82,7 @@ that had to wait can now be tested in hours.
 | 20 | **Game bets show what each source thinks**, as player bets do, and a bet says why something is missing (Raymond, December 29, 1:02 AM) | Checked on phone and computer | Waits for Raymond's yes |
 | 21 | **Prices every 10 minutes at night**, so that Both sides is not empty | About 100 more requests a night, pairs shown at 1 AM | Waits for Raymond's yes |
 | 22 | **The next day's games in Both sides**, as soon as prices appear | Pairs of two days on the page | Waits for Raymond's yes |
-| 23 | **"20+" bets as the over side** | An independent check confirms the test first, or it is dropped | Waits for Raymond's yes |
+| 23 | **"20+" bets as the over side** | An independent check confirms the test first, or it is dropped | Checked: yes with BET99, about break-even without it. Waits for Raymond's yes |
 | 24 | **Bonus bets**: the best other side, and the cash it leaves | Installed and checked | Waits for Raymond's yes |
 | 25 | **Save every pair found**, and whether it still stood 5 minutes later | A count for the review | Waits for Raymond's yes |
 

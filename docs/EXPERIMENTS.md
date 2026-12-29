@@ -1884,16 +1884,24 @@ so that both pay back the same. All per $100 on the pick itself. Both bets are a
 
 **Test.** About 200 past games. Points, rebounds and assists from 24 hours before the game, the other stats from 7 hours before. A pair is
 1% or more and stood 5 minutes. The second bet comes 5 minutes after the first, at the price of then, averaged over both orders. "20+" means the
-lists where a sportsbook sells only the over. Paid out with the real box scores. **Not checked independently yet.**
+lists where a sportsbook sells only the over. Paid out with the real box scores.
 
-| Sportsbooks | Lines searched | Pairs a game | Return | Lost money |
-| --- | --- | --- | --- | --- |
-| FanDuel, DraftKings, theScore Bet, BET99 | Middle lines, as in the app | 5.9 | +2.3% ± 0.3 on 1,065 | 7% |
-| The same | Also "20+" | 11.4 | +3.0% ± 0.5 on 2,049 | 10% |
-| FanDuel, DraftKings, theScore Bet | Middle lines, as in the app | 0.8 | +1.7% ± 1.6 on 152 | 38% |
-| The same | Also "20+" | 2.7 | +3.7% ± 1.4 on 509 | 31% |
+These are the numbers of an independent rebuild from the raw prices of 202 games. "Locked in" is what both bets pay for sure.
 
-- What both bets lock in with a "20+" over was positive in both halves of the games: +2.6 and +2.7 at the four, +2.3 and +1.8 at the three.
+| Sportsbooks | Lines searched | Pairs a game | Paid out | Locked in, 5 minutes later | 10 minutes later |
+| --- | --- | --- | --- | --- | --- |
+| FanDuel, DraftKings, theScore Bet, BET99 | Middle lines, as in the app | 5.7 | +1.9% ± 0.3 on 1,107 | +2.1% | +1.9% |
+| The same | Also "20+" | 10.9 | +2.8% ± 0.4 on 2,117 | +2.4% | +2.1% |
+| FanDuel, DraftKings, theScore Bet | Middle lines, as in the app | 0.9 | +0.7% ± 1.1 on 169 | +0.9% | +0.6% |
+| The same | Also "20+" | 2.8 | +3.7% ± 1.4 on 552 | +1.6% | +1.0% |
+
+- **With BET99, "20+" bets are worth adding.** With only the other three they about break even: most of the +3.7% was luck, from lines apart
+  where both bets won and from pairs whose second line was gone. If a missing second bet costs 5%, a "20+" pair placed 10 minutes apart earns
+  +1.6% ± 0.1 at the four and +0.1% ± 0.2 at the three.
+- With the worse order of the two bets that is +0.2% and -2.7%. So speed and order matter more than the search.
+- The "20+" prices look live: at the same line they equal the sportsbook's own over. No pair ever lost both bets. BET99 is the under in 73%.
+- Leaving out prices far above the others removes more than half of the pairs and earns no more, so it stays a warning.
+- My first count was a little too kind: it left out games without a pair, and called two groups of games halves in time that were not.
 - **When they appear.** Player lines open about 20 hours before a game (30 games). Pairs stand at all hours, and those of 9 hours or more
   before last longer: 97% still paid 5 minutes later, against 80% in the last hour. So the next day's games are worth watching.
 - **How often to look at night.** Every 60 minutes finds 1.7 of 2.4 pairs a game that stand 10 to 24 hours before, every 15 minutes 2.1.
