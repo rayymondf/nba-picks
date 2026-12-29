@@ -2059,9 +2059,16 @@ Four games: Pelicans at Raptors, Cavaliers at Celtics, Warriors at Suns, Timberw
 | Our own forecast, over or under | 474 of 808 right, 59%. It expected 61% |
 | Closer to the truth than the sportsbooks' chance? | A little, 0.6 hundredths. One night of four games proves nothing. Both nights together: 0.9 ± 0.6 behind |
 | Picks in the record of the app | 39 of 79 won, 43 expected. $10 on each lost $46 |
-| Every sportsbook's version of a pick | 131 bets, -4.7% ± 10.3 |
+| Every line that was a pick at any time under rules 10 and 11 | 131 bets, -4.7% ± 10.3 |
+| Every sportsbook's version of the picks of rules 11 | 134 bets, 73 won, +6.3% ± 10.5 |
 | Combined stats, followed but not picked, their first real night | 142 bets, 63 won, -9.8% ± 16.7 |
 | Threes, steals, blocks | 17, 3 and 4 bets. Too few to say anything |
+
+**Why the 79 lost.** Rebounds 19 of 29 (+$74), assists 7 of 18 (-$46), points 13 of 32 (-$74). BetMGM 1 of 10 (-$83), though its picks returned
++6.1% ± 2.6 on past games. Luck alone moves such a night by about $87, and if every chance were right, 31% of such nights would lose. That the
+sign changes with the way of counting, see above, says the same. What may be more than luck: over both days 191 wins were expected from 329
+picks and 178 came. On past prices, last 6 hours, 4% or more: rebounds +7.6% ± 2.1 (1,364), points +1.6% ± 1.8 (1,681), assists -0.3% ± 2.7 (964).
+Those games helped to make the rules.
 
 **Exam on ten games no rule has seen** (December 27's last six and these four), with past prices: rules 10 -5.0% ± 6.3 on 279 bets, rules 9
 -0.5% ± 5.2 on 551. Rules 10 minus rules 9 is -4.5 ± 3.7 on them, and +0.9 ± 2.0 together with the 191 older games. The bets did beat the last

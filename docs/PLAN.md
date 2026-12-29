@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Tuesday, December 29, 2026, 3:40 AM.
+Last updated: Tuesday, December 29, 2026, 3:50 AM.
 
 ## Where we are
 
@@ -52,6 +52,8 @@ Three nights cannot prove a profit. So each question has its answer rule now, an
 | Add a guard against chances more than 3 points above what the others ask? None of today's picks has one | How often such bets, which are followed, really won on the live nights | Added if they again win at least 5 points less often than we said. Otherwise followed on |
 | Which picks stand first? | Return of the picks by score, past and live | No change unless one order wins on both |
 | Pick 6 to 12 hours before a game too? | The past games together with any new ones, exchanges at 80%. So far +1.7% ± 1.6 | Only if it is above zero by two margins and not below zero on games no rule has seen |
+| Should rebounds stand before points and assists? | Past games +7.6%, +1.6% and -0.3%, together with the live nights | Only if rebounds are ahead by two margins on both, else followed on |
+| Is the app too sure of its picks? | Wins expected against wins, all live picks. After two days 191 and 178 of 329 | Chances are lowered if the gap is above two margins, tested on past games first |
 | Both sides: the smallest profit shown at first | Pairs under 2% on real nights, next to the +0.8% and +1.7% of the past test | Start the slider at 2% if they earn less than 1% again |
 | Both sides: which bet first | Average of both orders on the saved pairs | Change only if the other order is better by two margins |
 | Go on, change direction, or stop? | All nights: the picks against the last price, and the profit of both kinds | Raymond decides, with the numbers side by side. Three nights are not a reason to bet more |
@@ -151,6 +153,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 3:50 AM | Checked | Why the picks of December 28 lost $46: mostly luck, no fault found. Two questions added to the review: rebounds first, and whether the app is too sure |
 | 3:40 AM | Plan, waits for Raymond | **My bet, analytics and Best right now** as one plan. My bet: one score for a parlay with its reasons, the fair price, the strongest and weakest leg, links between legs, and what removing a leg changes. Search: every player, with the reason and his next game if he cannot be bet on (Stephen Curry was not found, because the Warriors do not play on December 29). Analytics for every bet, not only picks: how the score was made, every rule passed or failed, who is injured, how the price moved, expected minutes, what the exchanges count for, and the record of this kind of bet. Best right now as in the row below, with the closest bets marked as not a pick. A look every minute is about 2,900 of 5,000 requests a day, so the key we have is enough |
 | 3:26 AM | Plan, waits for Raymond | **Best right now**, his wish: at every moment the best bets of that moment, for our picks and Both sides. One ranked list day and night, a lower score further from the game instead of the 6-hour wall, a look about every minute while the app is open, what changed on each bet, early and confirmed picks counted apart. It replaces the plan below |
 | 3:17 AM | Plan, waits for Raymond | **Early picks that keep updating**, his idea: shown right after the last game, checked at every price update, confirmed or dropped in the last 6 hours, and counted apart. He turned down PropLine Pro: we go on with Hobby and replay every new night |
