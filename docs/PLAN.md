@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Tuesday, December 29, 2026, 3:17 AM.
+Last updated: Tuesday, December 29, 2026, 3:26 AM.
 
 ## Where we are
 
@@ -151,6 +151,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 3:26 AM | Plan, waits for Raymond | **Best right now**, his wish: at every moment the best bets of that moment, for our picks and Both sides. One ranked list day and night, a lower score further from the game instead of the 6-hour wall, a look about every minute while the app is open, what changed on each bet, early and confirmed picks counted apart. It replaces the plan below |
 | 3:17 AM | Plan, waits for Raymond | **Early picks that keep updating**, his idea: shown right after the last game, checked at every price update, confirmed or dropped in the last 6 hours, and counted apart. He turned down PropLine Pro: we go on with Hobby and replay every new night |
 | 3:09 AM | Checked | "0 picks" at 3 AM is right: 65 bets would pass without the 6-hour rule. All were worked out again and match. The 6-hour rule: a day ahead there is nothing, 6 to 12 hours is undecided. In `EXPERIMENTS.md`, "Is 0 picks at night right?" |
 | 2:41 AM | Live look | Both sides in its first hour: 102 pairs at all nine sportsbooks, 101 still paid 10 minutes later. All need BET99, so its prices must be checked in the real app. In `EXPERIMENTS.md` |

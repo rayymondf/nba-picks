@@ -1087,6 +1087,18 @@ a short spike. This one takes what is on the list at fixed times, two hours apar
 - For those that came back, betting early or late made about the same: +2.1% ± 4.2 and +1.5% ± 4.4 (396 of the 18-hour list).
 - Bets on players who did not play are left out, as sportsbooks refund them.
 
+**What an early promise is worth.** The same lists, by the return they promised (80% exchanges). First the value against the last price, then the result:
+
+| Promised | About 1 AM | 8 to 16 hours before | 2 to 6 hours before |
+| --- | --- | --- | --- |
+| 4% to 6% | +1.8% ± 0.4, +0.6% ± 3.3 | +3.4% ± 0.3, +1.8% ± 2.8 | +4.8% ± 0.3, +3.8% ± 3.5 |
+| 6% to 9% | +3.0% ± 0.6, -2.3% ± 4.1 | +5.6% ± 0.4, +2.8% ± 3.5 | +6.6% ± 0.5, +4.8% ± 4.5 |
+| 9% or more | +4.6% ± 0.6, +4.5% ± 4.8 | +7.8% ± 0.6, +2.6% ± 5.0 | +11.0% ± 0.7, +5.5% ± 5.4 |
+
+At every hour a larger promise is worth more against the last price, so a ranking makes sense all day. But at 1 AM a promise is worth about half
+of what it is near the game. That speaks for a lower score further from the game instead of a wall at 6 hours. The results
+themselves have margins too wide to show it. The three best of each day: +9.8% ± 7.1 at 1 AM, -10.3% ± 6.2 in the morning, +4.2% ± 7.4 near the game, which is luck.
+
 ## What holds us back (2026-12-28)
 
 Asked by Raymond: what is the limiting factor? Measured on the same past prices: 7,228 lines at the first price
