@@ -1,6 +1,6 @@
 # The model and the rating rules
 
-Model 9 and rules 11, written 2026-12-28. Test results are in `EXPERIMENTS.md`.
+Model 9 and rules 11, as in version 2.42, checked 2026-12-29. Test results are in `EXPERIMENTS.md`.
 
 ## In short
 
@@ -111,7 +111,7 @@ It is not used for picks. The tests are in `EXPERIMENTS.md`.
 | Better than simple averages? | Yes, by 5.9% for points, 4.6% for rebounds, 5.6% for assists and 3.1% for threes on 2025-26 |
 | Are its chances honest? | Yes. When it says 55%, it happens about 55% of the time. The largest gap is 1.0 point |
 | Better than sportsbooks? | Not yet. Even with their opening prices when we already know who plays, and slightly worse than their closing prices |
-| Does it make money? | **Not proven.** Past bets that passed the rules returned +2.5% to +4.7%, which could still be luck |
+| Does it make money? | **Not proven.** On 191 past games this way of choosing returned about +4% ± 1.2, on ten games no rule had seen it lost 5.0% ± 6.3. The two real nights are in `EXPERIMENTS.md`, "Real nights" |
 
 It knows something the prices do not, but less than it believes. So a pick is not chosen from our forecast alone.
 The average of the other sportsbooks counts for 80% and ours for 20%. On past prices the two together did

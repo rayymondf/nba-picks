@@ -53,6 +53,7 @@ private networks only.
 
 Picks start 6 hours before a game, because bets chosen earlier did not pay on past prices. If no bet passes, the app says so. The switch "Only our picks" shows the others when you turn it off, each with
 the rules it breaks. A day without a pick is a normal day. Do not force one.
+In the night and the morning there are no picks yet. They start around 1 PM when the first game is at 7 PM.
 
 **Both sides**, at the top of Today, is another way to bet, and still a test. It shows players where one sportsbook pays enough on
 the over and another enough on the under that you can bet both, with the amount for each. Whatever he does, at least one wins or both are refunded. The profit is small,

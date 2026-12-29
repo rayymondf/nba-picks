@@ -1,45 +1,49 @@
 # Today: Tuesday, December 29, 2026
 
-Day 2 of 3. The list of jobs for today, Toronto time. This page is written again every morning. The three-day plan and the
+Day 2 of 3. The list of jobs for today, Toronto time, last changed at 4:13 AM. This page is written again every morning. The whole plan and the
 log of everything done are in `PLAN.md`. Yesterday's list is in Git.
 
-**The one goal for today:** a clean second night of real results, for the picks and, for the first time, for Both sides. Nine games, the
-first at 7 PM. No new features and no new rules for the picks until the review on Thursday morning.
+**Plan mode.** Raymond wants the whole plan settled first. **No code, no rules and nothing in the app change before his clear yes.** The goal for today
+is that plan, and a clean second night of real results. Nine games, the first at 7 PM.
 
-## How this list works
+## What Raymond asked for tonight
 
-- **From top to bottom, without waiting.** When a job is done, the next one starts at once. No job has a time.
-- A job that needs something from outside, such as tonight's results, says so. It is skipped until that is there.
-- When the list is empty, the top line of "What needs work" in `PLAN.md` is added and started.
-- Raymond gets a message for a result or a problem, not for every step.
+The full plan, with his own words, is in `PLAN.md` under "What Raymond asked for, waiting for his yes". In short:
 
-## To do, in this order
+1. **My bet:** find every player, such as Stephen Curry, look at the whole parlay in depth, and give it one score with the reasons.
+2. **Analytics:** show everything the app knows and how the score was made. His sidebar stays as it is, new parts only come below it.
+3. **Best right now:** the best bets of the moment whenever he looks, for Our picks and Both sides, with prices 1 to 2 minutes old.
+4. **The algorithm:** improve faster, with differences that can be measured.
+5. **Understand it:** why December 28 lost money, and whether the improvements help. Answered, see `EXPERIMENTS.md` and the log in `PLAN.md`.
+
+## To do
 
 | # | Job | Finished when | State |
 | --- | --- | --- | --- |
-| 1 | **Both sides on real games**, approved by Raymond at 1:28 AM: six steps, its own profit under Results | Installed and checked | Done, version 2.42 at 1:49 AM |
-| 2 | **Are saved pairs looked at again?** | The first pairs have both prices of the second look | Done: all 34 pairs of 1:49 AM still paid at 2:00 AM, +3.3% when found and +3.2% then |
-| 3 | **Independent check of version 2.42** by the checking thread | Every number rebuilt | Done: numbers right, two small text faults repaired |
-| 4 | **Which size of pair is worth taking?** | Tested on the 202 past games | Done: 4% and more kept the most, under 1.5% almost nothing |
-| 5 | **Prepare the review.** Write the questions of Thursday, and what each answer needs to be, before the results are known | A table in `PLAN.md` | Done |
-| 6 | **Bring the four explained documents to version 2.42**, for Raymond and his friend | Model and structure documents say the same as `MODEL.md` and `ARCHITECTURE.md` | Done. The one on the current state was still from version 2.2 and is rewritten |
-| 7 | **Add to the analytics sidebar, without changing what is there,** and let the search find every player | Installed and checked | Waits for his approval of the plan |
-| 8 | **Morning check.** Full box scores in, last night graded again, next day's prices seen in Both sides | No open fault | After 7:30 AM |
-| 9 | **Before the first game:** picks appear from 1 PM, injuries and prices are fresh, requests are enough | Looked at on the running app | After 1 PM |
-| 10 | **Results of the night:** picks, forecasts, every way of picking on the same games, and the first profit or loss of Both sides | Reported right after the last game, about 1 AM | After the games |
+| 1 | **Bring all documents up to date** | They match version 2.42 and what he asked for | Done at 4:13 AM |
+| 2 | **Settle the plan with Raymond** | He says yes, and picks a layout for My bet | Waits for him |
+| 3 | **Test rebounds first and slightly lower chances on past games,** and write the exact rules in `PLAN.md` | Numbers in `EXPERIMENTS.md`, rules fixed before 7 PM. No change to the app | Next. This is a test, not building |
+| 4 | **Morning check.** Full box scores in, last night graded again, next day's prices seen in Both sides | No open fault, or a fault reported to him | After 7:30 AM |
+| 5 | **Before the first game:** picks appear from 1 PM, injuries and prices are fresh, requests are enough | Looked at on the running app | After 1 PM |
+| 6 | **Results of the night:** picks, forecasts, every way of picking on the same games, and the first profit or loss of Both sides | Reported right after the last game, about 1 AM | After the games |
+| 7 | **Build:** My bet and the search, then analytics, then Best right now | Each installed and checked on its own | **Only after his yes** |
+
+Done earlier tonight: Both sides on real games (version 2.42, 1:49 AM), its first check (all 34 pairs still paid at 2:00 AM), an independent check, the
+test of which pairs are worth taking, the questions for the review, and the explained documents. Details are in the log in `PLAN.md`.
 
 **What counts as a real difference:** at least three margins of error better than the way in use against the last price,
 on games kept apart. The profit is always shown too, also when it is bad.
 
 ## Waiting for Raymond
 
-- **The whole plan,** with a choice of two layouts for My bet. The card is in the chat. Nothing is built before his answer.
-- **One pair of Both sides in the real apps,** without betting: are the line and both prices the same, and how much would each app accept? BET99 matters most.
+- **His yes to the plan,** and where the score of a parlay stands: beside the legs (recommended) or on top.
+- **One pair of Both sides in the real apps,** without betting: are the line and both prices the same, and how much would each app accept? BET99 matters
+  most, because every pair so far needs it. Does he have an account there?
 - Which offers, such as boosts and bonus bets, do his apps give him, and with which rules?
 - A look at BetMGM, BetRivers, Hard Rock, Bally and TonyBet in Ontario, to compare their prices with ours.
 
 ## Not today
 
+- Changing the picks because of one night. The review is on Thursday, December 31, in the morning.
 - Training for better settings, and new basketball factors. They gained too little.
-- Changing the picks because of one night. A change must win on past games.
 - Bets with real money. There is no proof yet that the picks make a profit.

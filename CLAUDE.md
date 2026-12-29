@@ -13,6 +13,14 @@ data sources. `README.md` explains the app to its user.
   `uv run ruff format . && uv run ruff check . && uv run mypy && uv run pytest`
 - `uv run nba-picks start`: run the whole app at http://127.0.0.1:8321
 
+## Plan first
+
+**Do not change code, rules, settings or the installed app before Raymond clearly says to start.** Explain the plan, then wait. A wish, an idea or "build on
+top of it" describes the plan, it does not start it. Reading, tests on past data and these documents are fine. What waits for his yes is in `docs/PLAN.md`
+under "What Raymond asked for, waiting for his yes".
+
+On his PC, `D:\sports-betting` is the app he uses. A change to a web file there shows at once, and other changes after a restart.
+
 ## Rules
 
 - The basketball model never sees odds. Predictions use only earlier games.

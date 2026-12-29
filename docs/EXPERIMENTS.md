@@ -753,6 +753,9 @@ Everything here was saved before tip-off. "Give or take" is one margin of error,
 | Night | Bets that passed | Won | Return | One bet per player | Our chances against the sportsbooks' |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-27, 12 games | 518 on 128 players | 54.6% (57.8% expected) | +5.4% ± 6.6 | -5.0% ± 9.5 | Worse: 58.8% on the right side against 60.0%, over 2,126 lines. Log loss 0.009 ± 0.004 higher |
+| 2026-12-28, 4 games, rules 11 | 134, every sportsbook's version | 54.5% | +6.3% ± 10.5 | The record of the app, 79 picks: 39 won, 43 expected, -$46 at $10 each | A little better: 474 of 808 lines right, log loss 0.006 lower. Both nights together 0.009 ± 0.006 higher |
+
+The nights cannot be added up as one test: December 27 was picked with old rules. More on December 28 is under "The first full night of rules 11".
 
 What December 27 taught us:
 
@@ -1455,7 +1458,7 @@ whether that stays true. The difference between early and late is about 3% ± 1.
 | A sportsbook that just moved away from the others | 3,385 bets, -1.5% ± 2.1 | Not a rule |
 | BET99 knows something when it differs | 38% ± 14 of its difference was right. Others are near zero | Watch BET99 on live nights |
 | First prices of the day | First 15 minutes +0.1% ± 1.6, later than 8 hours +2.1% ± 1.1 | First prices are not weak |
-| After a player of 22+ minutes is ruled out, first 30 minutes, 69 cases | Bets on teammates' overs +20.5% ± 9.5 (113), opponents' unders +9.9% ± 5.2 (256), the rest near zero | Promising, too few. Test again with more games |
+| After a player of 22+ minutes is ruled out, first 30 minutes, 69 cases | Bets on teammates' overs +20.5% ± 9.5 (113), opponents' unders +9.9% ± 5.2 (256), the rest near zero | **Not a rule.** Tested again below under "After news, looked at again": -2.8% ± 10.3 on 65 |
 | Forecast of where the price goes, with trees and with a formula | Explains 1% to 3% of the moves. +2.3% ± 1.5 against +3.2% ± 1.8 for the simple rule | Dropped |
 | Other bets with the average of all | Threes +7.0% ± 4.5 (1,279), combined +0.6% ± 2.1 (6,990), steals and blocks +3.4% ± 5.6 (755) | Not picks yet. Threes first |
 | Threes again, last 6 hours only, chosen the way of 2.22 | 1,328 bets, +2.8% ± 2.1. Older +5.7% ± 3.7, newer +1.2% ± 2.5. Overs +13.0% ± 6.0 (342), unders -0.8% ± 3.0 (986). Blind bets lose about 6.7% | Better than blind, but a profit is not shown. Followed, not picked |

@@ -126,7 +126,7 @@ and gives all of it back.
 
 ## The database
 
-`data/nba-picks.db`, one SQLite file.
+`data/nba-picks.db`, one SQLite file. On December 29, 2026, it was 500 MB, and the whole `data` folder about 900 MB.
 
 | Table | Holds | Kept |
 | --- | --- | --- |
@@ -136,7 +136,8 @@ and gives all of it back.
 | `forecasts` | Our forecast of every player line, and what happened | For good |
 | `pairs` | Every pair of Both sides, its prices some minutes later, and the player's number | For good |
 | `data/prices`, one small file a day | Every price change before tip-off, and the last price of each moved line. For testing new ways to pick, not used by the app | For good |
-| `picks` | Picks that passed the rules, with price and result | For good, never edited |
+| `picks` | Picks that passed the rules, with price and result. Also bets that one rule held back and those of the old way, marked as such | For good, never edited |
+| `placed_bets` | Bets a person says were placed, with price, stake and result | For good |
 | `poll_log` | When each source answered | For good |
 
 ## Safety
