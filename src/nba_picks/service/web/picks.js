@@ -139,7 +139,7 @@ export async function picksScreen(status, games) {
       && (!settings.stats.length || settings.stats.includes(kindOf(pick.market)))
       && (everything || pick.rating.recommended))
       .sort((a, b) => SORTS[settings.sort].by(b) - SORTS[settings.sort].by(a));
-    // Picks on one player mostly win or lose together, so they share a card. The best comes first.
+    // Picks on one player share a card: those on the same stat often win or lose together. The best comes first.
     const players = new Map();
     for (const pick of wanted) {
       const player = everything || everyLine || !pick.player_id ? pick : pick.player_id;

@@ -200,7 +200,7 @@ function tested(record, trial, names) {
   return [
     h("section", { class: "card wide" }, h("h2", {}, !all.enough ? "Do the picks make money? Not known yet" : capital(all.verdict), help("rules")),
       h("p", {}, !all.enough
-        ? `This needs ${NEEDED} players over ${NIGHTS} nights, and has ${all.tests} over ${all.nights}. Several bets on one player on one night count once, because they win or lose together. Until then nobody knows if our picks beat the sportsbooks, so don't bet real money on them.`
+        ? `This needs ${NEEDED} players over ${NIGHTS} nights, and has ${all.tests} over ${all.nights}. Several bets on one player on one night count once, because bets on the same stat often win or lose together. Until then nobody knows if our picks beat the sportsbooks, so don't bet real money on them.`
         : "Compared with the last price before tip-off, which is the hardest price to beat."),
       h("span", { class: "track big-track" }, h("i", { style: { width: percent(Math.min(1, all.tests / NEEDED, all.nights / NIGHTS), 1) } })),
       all.settled === 0 ? h("p", { class: "quiet" }, all.picks ? `${all.picks} picks by the current rules are saved and wait for their games.` : "No picks saved yet.") : [

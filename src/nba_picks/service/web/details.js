@@ -145,7 +145,7 @@ export function pickDetails(pick, game, add, books, also = [], choose) {
     verdict(pick, name),
     h("div", { class: "row wrap start-row" }, button("filled", "Add to my bet", () => add(pick), "add"),
       button("tonal", "I placed this", () => writeDown([{ ...pick, stake: settings.stake || 10 }], books), "check")),
-    also.length > 0 && h("div", { class: "stack tight" }, h("p", { class: "quiet" }, "Also picks on this player. They mostly win or lose together, so choose one."),
+    also.length > 0 && h("div", { class: "stack tight" }, h("p", { class: "quiet" }, "Also picks on this player. Bets on the same stat often win or lose together, so choose one for each stat."),
       h("div", { class: "chips" }, also.map((other) => h("button", { type: "button", class: "chip", onclick: () => choose(other) }, dot(STATS[other.market].color), `${capital(statBet(other))}, ${signed(other.rating.realistic)}%`)))),
     others(pick),
     STATS[pick.market] && [h("h3", {}, "His games, and other lines"), chart],

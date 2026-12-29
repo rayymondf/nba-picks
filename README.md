@@ -49,7 +49,7 @@ private networks only.
 3. Open "Filters and sorting" to ask for a higher return or chance, or for one kind of bet.
 4. Open a card. First comes the answer: what the price needs and what we give the bet. Then a chart with what each sportsbook and exchange
    thinks, his last games, a slider for any other line, and what our forecast looked at. Stake, score and smaller facts are folded below.
-5. Several picks on one player share a card, because they mostly win or lose together. Choose one of them.
+5. Several picks on one player share a card. Bets on the same stat often win or lose together, so choose one for each stat.
 
 Picks start 6 hours before a game, because bets chosen earlier did not pay on past prices. If no bet passes, the app says so. The switch "Only our picks" shows the others when you turn it off, each with
 the rules it breaks. A day without a pick is a normal day. Do not force one.
@@ -92,7 +92,7 @@ Choose a year or a month beside it to jump there and to see its totals. Only pic
 how far off it was, and whether we or the sportsbooks were closer. Good and bad nights are both
 shown. Overs and unders are counted apart, and so are picks made before and after the starting fives are known.
 The record of recommended picks says "too early" until they cover 300 players on 14 nights.
-Several bets on one player on one night count once, because they win or lose together.
+Several bets on one player on one night count once, because bets on the same stat often win or lose together.
 
 ## How to read a card
 
