@@ -42,8 +42,8 @@ from test_model import DAYS, START, league, save
 from nba_picks.config import Settings
 from nba_picks.model import tonight
 from nba_picks.odds.models import GAME_MARKETS, TEAM_TOTALS, YES_OR_NO, Market, Side
-from nba_picks.rating.board import read_board
-from nba_picks.rating.both import find_other_side, find_pairs
+from nba_picks.rating.board import read_board, read_next
+from nba_picks.rating.both import find_other_side, find_pairs, turn_bonus_into_cash
 from nba_picks.rating.judge import STAT_OF, Bet, judge
 from nba_picks.rating.picks import rate_board
 from nba_picks.service import api
@@ -55,13 +55,15 @@ from nba_picks.storage import database
 from nba_picks.tracking.forecasts import grade_forecasts, log_forecasts
 from nba_picks.tracking.grade import grade
 from nba_picks.tracking.log import found, log_picks
+from nba_picks.tracking.pairs import grade_pairs, save_pairs
 
 DAY = START + timedelta(days=2 * DAYS)
 NOW = datetime(DAY.year, DAY.month, DAY.day, 20, tzinfo=UTC)
 SCREENS = ["picks", "both", "games", "build", "placed", "results", "model"]
 SIZES = {"phone": (360, 740), "tablet": (900, 1100), "computer": (1500, 950)}
 WINNERS = {Market.MONEYLINE, Market.SPREAD}
-PAGES = ["status", "both", "results", "record", "rules", "model", "days",
+PAGES = ["status", "both", "both?bonus=true&at=fanduel", "pairs?books=fanduel,bet99",
+         f"pairs/day?day={DAY}&books=fanduel", "results", "record", "rules", "model", "days",
          "day?day=x", f"day?day={DAY}"]  # fmt: skip
 ODD_INPUTS = ["", "abc", "0", "1", "-110", "+250", "1.91", "-5", "1e99", "9999999", "<b>x</b>", "é"]
 # Names as long and as awkward as the league's real ones.
@@ -83,13 +85,33 @@ def made_up_app(folder: Path) -> Live:
     forecast = tonight.forecast(folder, [2026], DAY, news)
     settings = Settings(data_dir=folder, _env_file=None)  # type: ignore[call-arg]
     with database.opened(settings.database) as connection:
-        database.save_poll(connection, database.Poll(quotes=list(prices(forecast))), NOW)
+        quotes = list(prices(forecast))
+        # The same prices for the day after, for some of the games.
+        tomorrow = [
+            each.model_copy(
+                update={"event_id": f"{each.event_id}9",
+                        "commence_time": each.commence_time + timedelta(days=1)}
+            )
+            for each in quotes[: len(quotes) // 2]
+        ]  # fmt: skip
+        database.save_poll(connection, database.Poll(quotes=quotes + tomorrow), NOW)
         board = read_board(connection, forecast, NOW)
         rated = rate_board(forecast, board)
         every = [pick for picks in rated.values() for pick in picks]
         log_picks(connection, DAY.isoformat(), board, every, NOW)
         log_forecasts(connection, DAY.isoformat(), board, every, NOW)
         since = found(connection, DAY.isoformat())
+        later = read_next(
+            connection, DAY + timedelta(days=1), forecast.schedule,
+            box.unique("player_id", keep="last"), NOW,
+        )  # fmt: skip
+        names = {player: row["player_name"] for (_, player), (_, row) in forecast.people.items()}
+        save_pairs(connection, DAY.isoformat(), board, find_pairs(board, NOW), names, NOW)
+        connection.execute(
+            "UPDATE pairs SET checked_at = '2026-02-09T20:06:00+00:00', over_later = over_price, "
+            "under_later = CASE id % 9 WHEN 0 THEN NULL WHEN 1 THEN under_price - 0.1 "
+            "ELSE under_price END WHERE id % 11"
+        )
         first, second = forecast.schedule["game_id"].to_list()[:2]
         # Two of the three games are over. Everyone repeats his latest game.
         over = box.unique("player_id", keep="last").drop("game_id")
@@ -97,9 +119,10 @@ def made_up_app(folder: Path) -> Live:
         done = over.filter(pl.col("game_id").is_in([first, second]))
         grade(connection, done, NOW)
         grade_forecasts(connection, done, NOW)
+        grade_pairs(connection, done, NOW)
         earlier(connection)
     live = Live(settings)
-    live.snapshot = Snapshot(NOW, forecast, board, rated, since)
+    live.snapshot = Snapshot(NOW, forecast, board, rated, since, later)
     play(live, forecast)
     live.problem = None
     return live
@@ -120,6 +143,16 @@ def earlier(connection: database.Connection) -> None:
                 "WHERE recommended AND result IS NOT NULL AND day = ? AND (id + ?) % 4 = 0",
                 (f"-{back} days", back * back, DAY.isoformat(), back),
             )
+
+    names = [row[1] for row in connection.execute("PRAGMA table_info(pairs)")][1:]
+    changed = {"day": "date(day, ?)", "game_id": "game_id + ?"}
+    wanted = ", ".join(changed.get(name, name) for name in names)
+    for back in range(1, 12):
+        connection.execute(
+            f"INSERT INTO pairs ({', '.join(names)}) SELECT {wanted} FROM pairs "
+            "WHERE actual IS NOT NULL AND day = ? AND (id + ?) % 4 = 0",
+            (f"-{back} days", 1000 * back, DAY.isoformat(), back),
+        )
 
 
 def play(live: Live, forecast: tonight.Forecast) -> None:
@@ -204,6 +237,7 @@ def served(port: int) -> Iterator[None]:
     # The made-up day is long past, and a game that has started cannot be bet on.
     api.starts_at = lambda *_: datetime.now(UTC) + timedelta(hours=2)
     api.find_pairs = lambda board, _, *boost: find_pairs(board, board.now, *boost)
+    api.turn_bonus_into_cash = lambda board, _, at: turn_bonus_into_cash(board, board.now, at)
     api.find_other_side = lambda board, _, *bet: find_other_side(board, board.now, *bet)
     app = api.create_app(made_up_app(folder), jobs=jobs)
     server = uvicorn.Server(uvicorn.Config(app, port=port, log_level="error"))
@@ -437,10 +471,15 @@ class Crawler:
             mark.tap() if self.where == "phone" else mark.click()
             take(f"{screen}-help")
         self.open("both")
-        self.page.locator('[aria-label="Boost at"] button').nth(1).click()
+        for at, name in ((1, "both-boost"), (2, "both-bonus")):
+            self.page.locator('[aria-label="Offer"] button').nth(at).click()
+            self.page.wait_for_timeout(500)
+            take(name)
+        self.page.locator('[aria-label="Offer"] button').first.click()
+        self.open("results")
+        self.page.locator('[aria-label="Part"] button').nth(1).click()
         self.page.wait_for_timeout(500)
-        take("both-boost")
-        self.page.locator('[aria-label="Boost at"] button').first.click()
+        take("results-pairs")
         self.page.evaluate(
             "sessionStorage.slip = JSON.stringify(JSON.parse(sessionStorage.slip).slice(0, 1))"
         )

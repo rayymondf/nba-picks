@@ -65,7 +65,7 @@ Most important first. Jobs move from here to `TODAY.md`.
 | --- | --- |
 | **Which picks should stand first?** | Our score puts high returns on top. The tests so far disagree on whether that is right. It needs new nights |
 | **Prices of five sportsbooks against their Ontario apps** | BetMGM, BetRivers, Hard Rock, Bally and TonyBet. Hard Rock's lines are real in the feed (395 of 398 at 6:30 PM), but nobody has compared the prices with the Ontario app. Needs Raymond |
-| **Both sides at two sportsbooks, for real** | About +2% a pair on past prices, without a forecast. Unknown: are both prices there in the apps, and how much do they accept? The check of 40 pairs is in `EXPERIMENTS.md` |
+| **Both sides at two sportsbooks, for real** | +2% to +3% a pair on past prices with BET99, about nothing without it. Since 2.42 every pair is followed on real nights. To decide with those: the smallest profit worth taking, and which bet comes first. Unknown: how much each app accepts |
 | Other ways to a higher return at a lower risk | Raymond's goal since December 28. Price boosts, lines apart, and combinations, all compared with the picks |
 | Rebounds go over less often than the last prices say | 2.3 points ± 1.0. If it holds on live nights, it is a mistake of the sportsbooks that we can use |
 | Threes and steals | On past prices +2.8% ± 2.1 and +4.8% ± 3.2 in the last 6 hours. Better than blind bets, but not a proven profit. They are followed live and tested again once there are twice as many games |
@@ -134,6 +134,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 1:55 AM | **New, 2.42** | Raymond approved all six steps and asked that Both sides is followed on real games, with its own profit. Prices come every 10 minutes at night, Both sides also covers the next day, takes "20+" overs with BET99 and has bonus bets, and a bet on a game shows what each source thinks. Every pair is saved, looked at again about 5 minutes later and settled. Results shows the profit of the picks and of Both sides apart |
 | 1:26 AM | Checked | "20+" bets as the over side, by a second program: +2.4% locked in with BET99, about break-even at the other three. In `EXPERIMENTS.md` |
 | 1:15 AM | **Results** | December 28: 39 of 79 picks won, 43 expected, -$46 at $10 each. Our forecast had 474 of 808 right. Combined stats lost 9.8% ± 16.7 on their first night. Nothing changed after one night. In `EXPERIMENTS.md` |
 | 1:10 AM | Plan | **Both sides and the bet details**, asked by Raymond with a plan first. Pairs did exist but the page hid them at night. Six steps wait for his answer, see `TODAY.md`, rows 20 to 25. Nothing is built before it |

@@ -282,7 +282,7 @@ main > .notice { margin-bottom: 1rem; }
 button.lineup-row:hover, button.lineup-row:focus-visible { background: var(--surface-container-high); }
 .lineup-row small { margin-left: .375rem; font-size: .75rem; color: var(--on-surface-variant); }
 .lineup-row > b { text-align: right; }
-.lane { position: relative; align-self: stretch; background: linear-gradient(var(--outline), var(--outline)) center / 100% 1px no-repeat; }
+.lane { position: relative; align-self: stretch; background: linear-gradient(var(--outline), var(--outline)) center / 100% 2px no-repeat; }
 .lane::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--needs); width: 2px; margin-left: -1px; background: var(--on-surface); }
 .lane i { position: absolute; top: 50%; width: .75rem; height: .75rem; margin: -.375rem; border-radius: 50%; background: var(--on-surface-variant); }
 .above .lane i { background: var(--accent); }
@@ -409,12 +409,14 @@ details[open] > :not(summary) { margin: .25rem 0 .75rem; }
 
 /* Results: the calendar of days, and charts in pairs */
 .part { grid-column: 1 / -1; margin-top: 1rem; }
-.link { color: var(--link); font-weight: 600; min-height: 1.5rem; }
+.link { display: inline-block; color: var(--link); font-weight: 600; min-height: 1.5rem; }
 .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .75rem 1rem; }
 .totals > div { display: grid; align-content: start; }
 .totals dt { display: flex; align-items: center; font-size: .875rem; line-height: 1.5rem; color: var(--on-surface-variant); }
 .totals dd { display: grid; font-size: 1.375rem; line-height: 1.75rem; font-weight: 700; }
 .calendar .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; align-content: start; }
+.profits { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem 2rem; }
+.profits dd:not(.quiet) { font-size: 2rem; line-height: 2.5rem; font-weight: 750; }
 .scroller { overflow-x: auto; margin: 0 -.25rem; padding: .25rem; }
 .year { display: grid; grid-template-columns: auto repeat(54, minmax(1.5rem, 1fr)); grid-template-rows: 1.5rem; gap: 3px; }
 .month { min-width: 1.5rem; text-align: left; font-size: .75rem; line-height: 1rem; color: var(--on-surface-variant); }

@@ -57,7 +57,8 @@ the rules it breaks. A day without a pick is a normal day. Do not force one.
 **Both sides**, at the top of Today, is another way to bet, and still a test. It shows players where one sportsbook pays enough on
 the over and another enough on the under that you can bet both, with the amount for each. Whatever he does, at least one wins or both are refunded. The profit is small,
 and the risk is that a price changes before both bets are placed. If a sportsbook gave you a profit boost, choose it there, and the
-page finds the best line to use it on.
+page finds the best line to use it on. If it gave you a bonus bet, the page shows how to turn most of it into cash. Prices for the next day's
+games appear about 20 hours ahead, and the page then shows both days.
 
 ### My bet
 
@@ -84,11 +85,16 @@ Scores can be up to two minutes old. Live predictions are for following a game, 
 
 ### Results
 
+At the top stands the profit so far. It keeps the profit of the picks and of Both sides apart, because they earn money in different ways. Every pick and every pair
+is saved before its game and settled after it. Those are tests with $10 each. The bets you really placed are under My bet.
+
 **Our picks** starts with a calendar with one square for each day. Green days made money and red days lost it, counted as if $10 was on every pick.
 Point at a square for its picks, wins, losses, money and chances. Press it to list every pick of that day below, and press it again to hide them.
 Choose a year or a month beside it to jump there and to see its totals. Only picks saved before the games are in it.
 
-**Our forecasts** is the second part. Minutes after a game ends the app compares every forecast it made with the result: how often it was right,
+**Both sides** has the same calendar for pairs, counted with $10 on the two bets of each pair together, and a table of which pairs did well.
+
+**Our forecasts** is the last part. Minutes after a game ends the app compares every forecast it made with the result: how often it was right,
 how far off it was, and whether we or the sportsbooks were closer. Good and bad nights are both
 shown. Overs and unders are counted apart, and so are picks made before and after the starting fives are known.
 The record of recommended picks says "too early" until they cover 300 players on 14 nights.

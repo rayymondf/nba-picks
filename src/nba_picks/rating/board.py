@@ -3,10 +3,13 @@
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from functools import cached_property, lru_cache
 from statistics import mean, median
+from typing import Any
 from zoneinfo import ZoneInfo
+
+import polars as pl
 
 from nba_picks.model.tonight import Forecast
 from nba_picks.odds.models import Market, Side
@@ -46,7 +49,7 @@ class Origin:
     player: str
     commence_time: datetime
     main: bool = True  # the book's main line for this stat
-    since: datetime | None = None  # when this price was first seen, for a main line
+    since: datetime | None = None  # when this price was first seen
 
 
 @dataclass(frozen=True)
@@ -71,22 +74,7 @@ class Board:
 
 
 def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Board:
-    midnight = datetime.combine(forecast.day, time(), ZoneInfo("America/New_York"))
-    columns = (
-        "home_team, away_team, book, market, side, player, line, american, "
-        "min(last_polled, seen_at) AS seen, source, region, event_id, commence_time"
-    )
-    hours = [stamp(now), stamp(midnight + timedelta(days=1))]
-    rows = connection.execute(
-        f"SELECT * FROM (SELECT {columns}, 1 AS main, first_polled FROM odds_quotes "
-        "WHERE is_current AND NOT suspended AND commence_time > ? AND commence_time < ? "
-        f"UNION ALL SELECT {columns}, 0, NULL FROM extra_lines "
-        "WHERE commence_time > ? AND commence_time < ? AND last_polled > ?) "
-        # The same bet can come twice. The main line, then the price stated to be Ontario's,
-        # comes last and wins.
-        "ORDER BY main, region = 'ON', seen",
-        [*hours, *hours, stamp(now - EXTRAS_FOR)],
-    ).fetchall()
+    """The prices of the day that we have a forecast for."""
     games = {
         (nickname(home), nickname(away)): game
         for game, home, away in forecast.schedule.select(
@@ -99,6 +87,78 @@ def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Boa
             "game_id", "plain", "player_id"
         ).iter_rows()
     }
+    board = read_prices(connection, games, players, (now, _midnight(forecast.day, 1)), now)
+    offers = board.offers
+    gaps = {}
+    for game in games.values():
+        winner = offers.get(Bet(game, Market.MONEYLINE, Side.HOME, None), {})
+        for chance in [offer.market_chance for offer in winner.values() if offer.market_chance]:
+            gaps[game] = abs(chance - forecast.home_wins_by_more_than(game, 0))
+    for bet, books in offers.items():
+        if bet.player_id and bet.game_id in gaps:
+            gap = gaps[bet.game_id]
+            offers[bet] = {book: replace(offer, game_gap=gap) for book, offer in books.items()}
+    return board
+
+
+@dataclass(frozen=True)
+class NextDay:
+    """The games after those we have a forecast for. Only their prices are known."""
+
+    day: date
+    games: dict[int, dict[str, Any]]
+    names: dict[int, str]  # of the players
+    board: Board
+
+
+def read_next(
+    connection: Connection, day: date, schedule: pl.DataFrame, roster: pl.DataFrame, now: datetime
+) -> NextDay:
+    """Prices of a later day. A player counts for the team he last played for."""
+    rows = {row["game_id"]: row for row in schedule.iter_rows(named=True)}
+    games = {
+        (nickname(row["home_name"]), nickname(row["away_name"])): game for game, row in rows.items()
+    }
+    teams = {row[side]: game for game, row in rows.items() for side in ("home_id", "away_id")}
+    players, names = {}, {}
+    for player, name, team in roster.select("player_id", "player_name", "team_id").iter_rows():
+        if team in teams:
+            players[teams[team], plain_name(name)] = player
+            names[player] = name
+    hours = max(now, _midnight(day)), _midnight(day, 1)
+    return NextDay(day, rows, names, read_prices(connection, games, players, hours, now))
+
+
+def _midnight(day: date, after: int = 0) -> datetime:
+    return datetime.combine(day + timedelta(days=after), time(), ZoneInfo("America/New_York"))
+
+
+def read_prices(
+    connection: Connection,
+    games: dict[tuple[str, str], int],
+    players: dict[tuple[int, str], int],
+    between: tuple[datetime, datetime],
+    now: datetime,
+) -> Board:
+    """Every price of the games that start in this time, matched to our games and players.
+
+    `games` goes by the short names of the home and the away team, `players` by game and plain name.
+    """
+    columns = (
+        "home_team, away_team, book, market, side, player, line, american, "
+        "min(last_polled, seen_at) AS seen, source, region, event_id, commence_time"
+    )
+    hours = [stamp(each) for each in between]
+    rows = connection.execute(
+        f"SELECT * FROM (SELECT {columns}, 1 AS main, first_polled FROM odds_quotes "
+        "WHERE is_current AND NOT suspended AND commence_time > ? AND commence_time < ? "
+        f"UNION ALL SELECT {columns}, 0, since FROM extra_lines "
+        "WHERE commence_time > ? AND commence_time < ? AND last_polled > ?) "
+        # The same bet can come twice. The main line, then the price stated to be Ontario's,
+        # comes last and wins.
+        "ORDER BY main, region = 'ON', seen",
+        [*hours, *hours, stamp(now - EXTRAS_FOR)],
+    ).fetchall()
     # Books spell some players differently, such as Alexandre and Alex Sarr. The feed gives both
     # the same number, so one book with our spelling is enough to know them all.
     numbers = {
@@ -140,15 +200,6 @@ def read_board(connection: Connection, forecast: Forecast, now: datetime) -> Boa
             datetime.fromisoformat(since) if since else None,
         )
     offers = {bet: _offers(prices, bet, now) for bet in list(prices)}
-    gaps = {}
-    for game in games.values():
-        winner = offers.get(Bet(game, Market.MONEYLINE, Side.HOME, None), {})
-        for chance in [offer.market_chance for offer in winner.values() if offer.market_chance]:
-            gaps[game] = abs(chance - forecast.home_wins_by_more_than(game, 0))
-    for bet, books in offers.items():
-        if bet.player_id and bet.game_id in gaps:
-            gap = gaps[bet.game_id]
-            offers[bet] = {book: replace(offer, game_gap=gap) for book, offer in books.items()}
     return Board(offers, origins, unmatched, now)
 
 

@@ -29,6 +29,15 @@ from nba_picks.tracking.diary import add as add_placed
 from nba_picks.tracking.forecasts import grade_forecasts, log_forecasts, morning
 from nba_picks.tracking.grade import closing, grade, settle
 from nba_picks.tracking.log import found, log_picks, place
+from nba_picks.tracking.pairs import (
+    earned,
+    grade_pairs,
+    look_again,
+    pair_days,
+    pair_record,
+    save_pairs,
+    taken,
+)
 from nba_picks.tracking.record import (
     best_of_each,
     distinct,
@@ -288,6 +297,99 @@ def test_picks_are_settled_the_same_night_and_corrected_in_the_morning(
     assert set(tracked(connection, "actual, result")) == {(24.0, "won")}
 
 
+def save_star_pairs(connection, forecast, under=105, now=NOW):
+    """FanDuel's over and BET99's under at 2.05, seen and saved."""
+    star = offer_star(connection, forecast, over=105, under=under, now=now)
+    connection.execute("UPDATE odds_quotes SET book = 'bet99' WHERE book = 'betmgm'")
+    board = read_board(connection, forecast, now)
+    names = {star["player_id"]: star["player_name"]}
+    save = lambda: save_pairs(  # noqa: E731
+        connection, DAY.isoformat(), board, find_pairs(board, now), names, now
+    )
+    return star, save(), save()
+
+
+def test_a_pair_is_saved_looked_at_again_and_settled(connection, forecast, tmp_path):
+    star, saved, more = save_star_pairs(connection, forecast)
+    assert (saved, more) == (2, 0)  # each only once
+    minutes = lambda count: NOW + timedelta(minutes=count)  # noqa: E731
+    again = lambda count: look_again(  # noqa: E731
+        connection, read_board(connection, forecast, minutes(count)), minutes(count)
+    )
+    assert again(4) == 0
+    assert again(6) == 0  # the sportsbooks have not been asked since
+    # Six minutes later BET99 pays less on the under, and its over is gone.
+    rows = [
+        quote(event_id="1", home_team=home, away_team=away, book=book, player=star["player_name"],
+              side=side, line=20.5, american=price, seen_at=minutes(6), commence_time=TIP)
+        for home, away in connection.execute("SELECT home_team, away_team FROM odds_quotes LIMIT 1")
+        for book, side, price in (("fanduel", Side.OVER, 105), ("fanduel", Side.UNDER, 105),
+                                  ("bet99", Side.UNDER, -110))
+    ]  # fmt: skip
+    database.save_poll(connection, database.Poll(quotes=rows), minutes(6))
+    assert again(6) == 2
+    assert again(7) == 0
+    mine = {"fanduel", "bet99"}
+    [pair] = taken(connection, mine)  # one for each player and stat
+    assert pair["state"] == "waiting" and pair["earned"] is None
+    assert pair_days([pair])[0]["waiting"] == 1
+
+    assert Finals(Feed(night(star)), tmp_path).check(connection, TIP + timedelta(hours=3)) == 1
+    done = connection.execute("SELECT over_book, over_later, under_later, actual FROM pairs")
+    assert sorted(done.fetchall()) == [
+        ("bet99", None, 2.05, 30.0), ("fanduel", 2.05, 1 + 100 / 110, 30.0)
+    ]  # fmt: skip
+    [pair] = taken(connection, mine)
+    assert pair["at_once"] == pytest.approx(0.025)
+    # BET99 is second. Its price fell, so evening out costs more: 0.5 * 2.05 / 1.909 on it.
+    if pair["over_book"] == "fanduel":  # BET99's under came second, at the lower price
+        assert pair["earned"] == pytest.approx(0.5 * 2.05 - 0.5 - 0.5 * 2.05 / (1 + 100 / 110))
+        assert pair["state"] == "lost"
+    else:  # FanDuel's under was accepted, and BET99's over was gone
+        assert pair["earned"] == pytest.approx(-0.5)
+    record = pair_record([pair])
+    assert record["All pairs"].settled == 1 and record["With BET99"].pairs == 1
+    assert "Without BET99" not in record
+    assert record["All pairs"].average_error is None  # one game says nothing about luck
+    # The full box score corrects the number.
+    assert grade_pairs(connection, finished(star, forecast), TIP + timedelta(hours=9)) == 0
+    assert {row[0] for row in connection.execute("SELECT actual FROM pairs")} == {24.0}
+    assert taken(connection, {"fanduel"}) == []
+
+
+def test_what_a_pair_earned():
+    pair = {
+        "over_book": "fanduel", "over_line": 20.5, "over_price": 2.1, "over_later": 2.1,
+        "under_book": "draftkings", "under_line": 20.5, "under_price": 2.0, "under_later": 2.0,
+        "actual": 25.0,
+    }  # fmt: skip
+    sure = 1 / (1 / 2.1 + 1 / 2.0) - 1
+    assert earned(pair) == pytest.approx(sure)
+    assert earned(pair | {"actual": 10.0}) == pytest.approx(sure)
+    assert earned(pair | {"actual": None}) == 0
+    first = (1 / 2.1) / (1 / 2.1 + 1 / 2.0)
+    gone = pair | {"under_later": None}  # only the over was placed
+    assert earned(gone) == pytest.approx(first * 1.1)
+    assert earned(gone | {"actual": 10.0}) == pytest.approx(-first)
+    assert earned(gone, later=False) == pytest.approx(sure)
+    both = pair | {"under_line": 22.5, "actual": 21.0}  # between the two lines both win
+    assert earned(both) == pytest.approx(first * 1.1 + (1 - first))
+    tie = pair | {"over_line": 20.0, "under_line": 20.0, "actual": 20.0}
+    assert earned(tie) == pytest.approx(0)
+
+
+def test_a_pair_nobody_looked_at_again_does_not_count(connection, forecast):
+    star, *_ = save_star_pairs(connection, forecast)
+    grade_pairs(connection, finished(star, forecast), TIP + timedelta(hours=9))
+    [pair] = taken(connection, {"fanduel", "bet99"})
+    assert (pair["state"], pair["earned"]) == ("unknown", None)
+    assert pair_record([pair])["All pairs"].settled == 0
+
+
+def test_no_pair_is_saved_right_before_the_game(connection, forecast):
+    assert save_star_pairs(connection, forecast, now=TIP - timedelta(minutes=9))[1] == 0
+
+
 def test_placed_bets_are_settled_the_same_night_and_never_stop_the_rest(
     connection, forecast, monkeypatch, tmp_path
 ):
@@ -422,6 +524,10 @@ def test_service_shows_picks_and_games(client):
     assert web.get("/api/day", params={"day": "2026-02-09"}).json() == []
     assert web.get("/api/day", params={"day": "x"}).status_code == 422
     assert web.get("/api/rules").json() == {}
+    empty = web.get("/api/pairs", params={"books": "fanduel,bet99"}).json()
+    assert empty == {"days": [], "record": {}}
+    asked = {"day": "2026-02-09", "books": "fanduel"}
+    assert web.get("/api/pairs/day", params=asked).json() == []
     assert web.get("/api/both").json()["pairs"] == []  # needs two sportsbooks
 
 
@@ -446,6 +552,15 @@ def test_service_shows_both_sides(connection, forecast, folder, monkeypatch):
     his = {"player": star["player_id"]}
     assert len(web.get("/api/both", params=his).json()["pairs"]) == len(pairs)
     assert web.get("/api/both", params={"player": 1}).json()["pairs"] == []
+    asked = {"books": "fanduel,draftkings"}
+    assert web.get("/api/both", params=asked).json()["pairs"] == []
+    page = web.get("/api/both").json()
+    assert [(day["day"], day["priced"]) for day in page["days"]] == [(DAY.isoformat(), 1)]
+    assert pair["day"] == DAY.isoformat() and pair["home_name"] and pair["over"]["main"]
+    turn = api.turn_bonus_into_cash
+    monkeypatch.setattr(api, "turn_bonus_into_cash", lambda board, _, at: turn(board, NOW, at))
+    [cash] = web.get("/api/both", params={"bonus": True, "at": "fanduel"}).json()["pairs"]
+    assert cash["kept"] == pytest.approx(1.05 * 1.05 / 2.05, abs=1e-5)
     assert pair["player_name"] == star["player_name"]
     assert pair["profit"] == pytest.approx(0.025)
     assert pair["over"]["ontario_price"] and not pair["over"]["far_above"]

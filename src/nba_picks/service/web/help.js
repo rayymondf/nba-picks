@@ -31,12 +31,26 @@ const TEXTS = {
   both: ["Both sides at two sportsbooks", [
     "Sportsbooks sometimes disagree about a player. If one pays enough on the over and another pays enough on the under, you can bet on both. When one loses the other wins, and it pays back more than the two cost together. If both have the same whole number and he ends on it, both are refunded.",
     "The profit is small, and with the slider below 0 it is a loss. But it does not depend on who wins or on our forecast. The risk is in placing the bets: if the second price changes after you placed the first, you hold an ordinary bet.",
-    "Only main lines are used, with prices seen in the last 10 minutes.",
+    "Only prices seen in the last 10 minutes are used, or 15 when the game is more than 6 hours away, because prices move less then.",
+    "We search the main lines of points, rebounds, assists and the other stats. With BET99 on one side also overs from lists such as \"20+ points\", which is the same as over 19.5. Between the other sportsbooks those did not pay in our test.",
+    "Left out are other extra lines, which we have not tested, bets on the winner or the score, which had almost no pairs in our test, and live bets, because their prices change too fast to place two of them.",
   ]],
   boost: ["Profit boost", [
     "Sportsbooks sometimes give you a boost, for example 30% more profit on one bet. You find it in the app, often under promotions. At 1.90 you then win $11.70 instead of $9 on a $10 bet, so it pays 2.17.",
     "Bet the boosted side there and the other side at another sportsbook. The boost makes up for what the two sportsbooks keep, and what is left is yours whoever wins. Only prices of 1.50 or more are used, because many boosts ask for something like that.",
   ]],
+  bonus: ["Bonus bet", [
+    "A bonus bet, also called a free bet, is placed with the sportsbook's money. If it wins you keep what it wins, but not the amount of the bet itself. A $50 bonus bet at 3.00 pays $100, not $150.",
+    "Bet it on one side and real money on the other side at another sportsbook. The amount is chosen so that both endings leave the same. That is why a high price is best here: at 3.00 more of the bonus is left than at 1.50.",
+    "Here the winner of a game and every \"20+\" list count too, because high prices are found there.",
+  ]],
+  pairs: ["Both sides on real nights", [
+    "The app saves each pair of at least 1% when it first sees it, and looks at both prices again about 5 minutes later. After the game it works out what both bets came to.",
+    "The first bet counts at the price it was found. The second counts at the price of 5 minutes later, because nobody can place two bets at the same moment. If that bet was gone, only the first one stands, and it can lose.",
+    "Of each player and stat only one pair a night counts, the first that came up between your betting apps. Pairs that nobody could look at again, because the app was closed or prices came late, do not count.",
+    "Nobody placed these bets. The bets you did place are under My bet.",
+  ]],
+  apart: ["Two kinds of profit", ["Our picks are single bets that can lose, and they earn only if our chances are right. Both sides is two bets at once, and earns only if the two prices are good enough together. So each has its own profit, and they are never added up.", "Both are counted with $10: $10 on each pick, and $10 on the two bets of a pair together. The bets you really placed are under My bet."]],
   games: ["The score we expect", ["Our own forecast from basketball stats and injury news, without any sportsbook prices. The bar shows how likely each team is to win.", "It is an average, not a promise. In past seasons the winning margin was off by 11 points on average, and we do not pick bets on game results, because our forecast was not better than the sportsbooks'."]],
   prices: ["Price in your app", ["The odds your app shows next to the bet, such as 1.91 or -110. We fill in the latest price we have, so you can usually leave it.", "Type over it if your app shows something else. bet365 has no free price feed, so there you always type it."]],
   worth: ["Worth it from", ["The lowest price at which this bet returns at least 4%, or 5% for a parlay. If your app pays less than this, skip it."]],

@@ -303,6 +303,22 @@ def test_extra_lines_keep_only_their_last_price(connection):
     assert connection.execute("SELECT count(*) FROM extra_lines").fetchone() == (0,)
 
 
+def test_extra_lines_know_how_long_their_price_has_stood(connection, tmp_path):
+    def since(american, minute):
+        extra = quote(extra=True, line=30.5, american=american)
+        database.save_poll(connection, Poll(quotes=[extra]), at(minute))
+        return connection.execute("SELECT since FROM extra_lines").fetchone()[0]
+
+    first = since(150, 0)
+    assert since(150, 10) == first
+    moved = since(160, 20)
+    assert moved > first
+    # A database from before this column gets it, and fills it at the next look.
+    connection.execute("ALTER TABLE extra_lines DROP COLUMN since")
+    database.connect(tmp_path / "test.db").close()
+    assert since(160, 30) > moved
+
+
 def test_only_the_opening_and_closing_price_of_a_past_game_stay(connection):
     for minute, american in ((0, -115), (10, -120), (20, -125), (310, 400)):
         save(connection, [quote(american=american)], minute)

@@ -1,10 +1,10 @@
 // Every forecast against what happened, then the picks that passed every rule.
-import { calendar, dollars, opening } from "./calendar.js";
+import { PAIRS, PICKS, added, calendar, dollars, opening } from "./calendar.js";
 import { calibration, columns, meter, versus } from "./charts.js";
 import { fact } from "./details.js";
 import { help } from "./help.js";
 import { betName, whoOf } from "./picks.js";
-import { STATS, api, button, capital, dayName, dot, fill, grade, h, icon, notice, odds, percent, redraw, segments, shortDay, signed } from "./ui.js";
+import { STATS, api, button, capital, dayName, dot, fill, grade, h, icon, marketName, notice, odds, percent, redraw, segments, settings, shortDay, signed, time } from "./ui.js";
 
 const NEEDED = 300;
 const NIGHTS = 14;
@@ -15,6 +15,14 @@ const ENDINGS = {
   tie: { name: "Tie", icon: "info" },
   void: { name: "Cancelled", icon: "info" },
   waiting: { name: "Waiting", icon: "schedule" },
+};
+// How the two bets of a pair ended together.
+const PAIR_ENDINGS = {
+  made: { name: "Made money", icon: "check", look: "won" },
+  lost: { name: "Lost money", icon: "close", look: "lost" },
+  waiting: { name: "Waiting", icon: "schedule" },
+  void: { name: "Cancelled", icon: "info" },
+  unknown: { name: "Not counted", icon: "info" },
 };
 // The rules are saved by a short name. Here they say what was wrong with the bet.
 const BROKEN = {
@@ -119,11 +127,14 @@ function finished(pick, books) {
     grade({ ...pick, recommended: true }));
 }
 
-const view = {}; // the year, month and day last looked at, while the app is open
+const views = { picks: {}, pairs: {} }; // the year, month and day last looked at, while the app is open
 
-// The calendar, and under it every pick of the day chosen there.
-function everyDay(days, books) {
+// The calendar, and under it every pick or pair of the day chosen there.
+function everyDay(days, books, kind) {
   if (!days.length) return [];
+  const view = views[kind.many];
+  const title = `Every ${kind.one}`;
+  const about = kind === PICKS ? "every" : "pairs";
   const latest = opening(days);
   if (view.latest !== latest.day) Object.assign(view, latest, { latest: latest.day }); // at first, and after a new day
   const card = h("section", { class: "card wide stack tight" });
@@ -131,42 +142,65 @@ function everyDay(days, books) {
 
   async function open() {
     const now = ++turn;
-    if (!view.day) return redraw(card, h("h2", {}, "Every pick", help("every")), h("p", { class: "quiet" }, "Press a day in the calendar to see all its picks."));
+    if (!view.day) return redraw(card, h("h2", {}, title, help(about)), h("p", { class: "quiet" }, `Press a day in the calendar to see all its ${kind.many}.`));
     try {
-      const picks = await api(`day?day=${view.day}`);
-      if (now === turn) list(card, picks, view.day, books, () => document.querySelector(`button.day[data-day="${view.day}"]`)?.click());
+      const found = await api(kind === PICKS ? `day?day=${view.day}` : `pairs/day?day=${view.day}&books=${settings.books}`);
+      if (now === turn) (kind === PICKS ? list : listPairs)(card, found, view.day, books, () => document.querySelector(`button.day[data-day="${view.day}"]`)?.click());
     } catch (error) {
-      if (now === turn) redraw(card, h("h2", {}, "Every pick"), h("p", {}, error.message));
+      if (now === turn) redraw(card, h("h2", {}, title), h("p", {}, error.message));
     }
   }
 
-  const squares = calendar(days, view, open);
+  const squares = calendar(days, view, open, kind);
   open();
   return [squares, card];
 }
 
-function list(card, picks, day, books, close) {
+// One pair of a night: both bets, what happened to the prices, and what was left.
+function finishedPair(pair, books) {
+  const { name, icon: symbol, look } = PAIR_ENDINGS[pair.state];
+  const checked = pair.checked_at && [pair.over_later, pair.under_later].map((price) => (price ? odds(price) : "gone")).join(" and ");
+  return h("li", { class: `ending ${look || ""}` },
+    h("span", { class: "outcome" }, icon(symbol), name),
+    h("div", {}, h("strong", {}, pair.player), h("p", {}, dot(STATS[pair.market].color), marketName(pair.market)),
+      h("p", {}, `Over ${pair.over_line} at ${books[pair.over_book]} (${odds(pair.over_price)}), under ${pair.under_line} at ${books[pair.under_book]} (${odds(pair.under_price)})`),
+      h("p", { class: "quiet" }, `${checked ? `Prices at ${time(pair.found_at)}. At ${time(pair.checked_at)} they were ${checked}.` : pair.state === "waiting" && Date.now() - new Date(pair.found_at) < 1800000 ? "Just found. The prices are looked at again in a few minutes." : "The prices were not looked at again in time, so this one does not count."} ${pair.actual === null ? "" : `He finished with ${pair.actual}.`}`)),
+    h("div", { class: "ending-price" }, h("span", {}, pair.earned === null ? `${signed(pair.profit)}%` : dollars(pair.earned, 2)), h("span", { class: "quiet" }, pair.earned === null ? "when found" : `${signed(pair.profit)}% found`)));
+}
+
+const listPairs = (card, pairs, day, books, close) => {
+  const settled = pairs.filter((pair) => pair.earned !== null);
+  listing(card, pairs, day, close, { kind: PAIRS, about: "pairs", endings: PAIR_ENDINGS, state: (pair) => pair.state, line: (pair) => finishedPair(pair, books),
+    text: settled.length ? `${settled.filter((pair) => pair.state === "made").length} of ${settled.length} made money. With $10 on each: ${dollars(settled.reduce((total, pair) => total + pair.earned, 0), 2)}.` : "None of these has a result yet." });
+};
+
+const list = (card, picks, day, books, close) => {
+  const settled = picks.filter((pick) => ["won", "lost"].includes(pick.result));
+  const profit = settled.reduce((total, pick) => total + (pick.result === "won" ? pick.price - 1 : -1), 0);
+  listing(card, picks, day, close, { kind: PICKS, about: "every", endings: ENDINGS, state: ending, line: (pick) => finished(pick, books),
+    text: settled.length ? `${settled.filter((pick) => pick.result === "won").length} of ${settled.length} won. With $10 on each: ${dollars(profit)}.` : "These games have not finished yet." });
+};
+
+function listing(card, all, day, close, { kind, about, endings, state, line, text }) {
   const rows = h("ul", { class: "endings" });
   const filter = h("div", {});
   const more = h("div", {});
-  const count = (key) => picks.filter((pick) => ending(pick) === key).length;
-  const settled = picks.filter((pick) => ["won", "lost"].includes(pick.result));
-  const profit = settled.reduce((total, pick) => total + (pick.result === "won" ? pick.price - 1 : -1), 0);
+  const count = (key) => all.filter((each) => state(each) === key).length;
   let which = "all";
   let shown = AT_ONCE;
 
   function show() {
-    const wanted = picks.filter((pick) => which === "all" || ending(pick) === which);
-    fill(rows, wanted.slice(0, shown).map((pick) => finished(pick, books)));
+    const wanted = all.filter((each) => which === "all" || state(each) === which);
+    fill(rows, wanted.slice(0, shown).map(line));
     fill(more, wanted.length > shown && button("tonal", `Show ${Math.min(AT_ONCE * 2, wanted.length - shown)} more`, () => { shown += AT_ONCE * 2; show(); }));
   }
 
-  fill(filter, segments("Result", [{ key: "all", name: `All ${picks.length}` },
-    ...Object.entries(ENDINGS).filter(([key]) => count(key)).map(([key, { name }]) => ({ key, name: `${name} ${count(key)}` }))], which,
+  fill(filter, segments("Result", [{ key: "all", name: `All ${all.length}` },
+    ...Object.entries(endings).filter(([key]) => count(key)).map(([key, { name }]) => ({ key, name: `${name} ${count(key)}` }))], which,
   (key) => { which = key; shown = AT_ONCE; show(); }));
   show();
-  redraw(card, h("div", { class: "row wrap" }, h("h2", {}, `Every pick, ${dayName(day)}`, help("every")), button("text", "Hide picks", close, "close")),
-    h("p", { class: "quiet" }, settled.length ? `${count("won")} of ${settled.length} won. With $10 on each: ${dollars(profit)}.` : "These games have not finished yet."),
+  redraw(card, h("div", { class: "row wrap" }, h("h2", {}, `Every ${kind.one}, ${dayName(day)}`, help(about)), button("text", `Hide ${kind.many}`, close, "close")),
+    h("p", { class: "quiet" }, text),
     filter, rows, more);
 }
 
@@ -179,16 +213,50 @@ function groups(caption, kind, records, names) {
       h("td", {}, `${each.won} of ${each.settled}`), h("td", {}, each.expected_wins.toFixed(1)), h("td", {}, range(each.roi, each.roi_error))))));
 }
 
+// What both sides came to, all pairs first and then in parts.
+function pairsTested(record) {
+  const { "All pairs": all, ...rest } = record;
+  if (!all) return null;
+  const share = (value) => (value === null ? "Not yet" : percent(value));
+  return h("section", { class: "card wide" }, h("h2", {}, all.average_error && all.average > 2 * all.average_error ? "Both sides made money so far" : all.average_error && all.average < -2 * all.average_error ? "Both sides lost money so far" : "Does Both sides make money? Not known yet", help("pairs")),
+    h("p", {}, "In our test on past games, pairs with BET99 earned about 2% to 3%. This is how pairs between your betting apps do on real nights, with the second bet about 5 minutes after the first."),
+    h("table", { class: "groups" }, h("caption", {}, "Average profit on both bets together"),
+      h("thead", {}, h("tr", {}, ["Pairs", "Finished", "Still paid 5 min later", "Profit"].map((title) => h("th", { scope: "col" }, title)))),
+      h("tbody", {}, [["All pairs", all], ...Object.entries(rest)].map(([name, each]) => h("tr", {}, h("th", { scope: "row" }, name),
+        h("td", {}, `${each.settled} of ${each.pairs}`), h("td", {}, share(each.stood)), h("td", {}, range(each.average, each.average_error)))))),
+    h("p", { class: "quiet" }, "The number after \u00b1 is how far luck alone could move the profit, and appears after 5 games. The same pair is in several rows."));
+}
+
+// Two kinds of money that are never added up.
+function profits(days, pairs) {
+  const tile = (name, sum, digits, one) => {
+    const settled = sum.won + sum.lost;
+    return h("div", {}, h("dt", {}, name), h("dd", {}, settled ? dollars(sum.profit, digits) : "Not yet"),
+      h("dd", { class: "quiet" }, settled ? `$10 on each of ${settled.toLocaleString("en-CA")} ${one}, ${signed(sum.profit / settled)}% of the money` : sum.picks ? `${sum.picks} saved, waiting for results` : "Nothing saved yet"));
+  };
+  return h("section", { class: "card stack tight" }, h("h2", {}, "Profit so far", help("apart")),
+    h("dl", { class: "profits" }, tile("Our picks", added(days), 0, "picks"), tile("Both sides", added(pairs), 2, "pairs")));
+}
+
+// For links from other screens.
+export function showPart(which) {
+  part = which;
+}
+
 export async function resultsScreen(status) {
   const names = Object.fromEntries(status.books.map((book) => [book.key, book.name]));
-  const [results, record, days, trial] = await Promise.all([api("results"), api("record"), api("days"), api("rules")]);
-  const picks = () => [everyDay(days, names), !days.length && h("section", { class: "card wide" }, h("h2", {}, "No picks yet"), h("p", {}, "Every pick is saved before its game and shown here day by day.")), tested(record, trial, names)];
+  const [results, record, days, trial, pairs] = await Promise.all([api("results"), api("record"), api("days"), api("rules"), api(`pairs?books=${settings.books}`)]);
+  const picks = () => [everyDay(days, names, PICKS), !days.length && h("section", { class: "card wide" }, h("h2", {}, "No picks yet"), h("p", {}, "Every pick is saved before its game and shown here day by day.")), tested(record, trial, names)];
+  const both = () => [everyDay(pairs.days, names, PAIRS),
+    !pairs.days.length && h("section", { class: "card wide" }, h("h2", {}, "No pairs yet"), h("p", {}, "Every pair of at least 1% between your betting apps is saved when it comes up, and settled after its game. Choose at least two apps under Settings.")),
+    pairsTested(pairs.record)];
   const content = h("div", { class: "dashboard paired" });
-  const show = (which) => { part = which; fill(content, which === "picks" ? picks() : [forecasts(results), charts(results)],
-    notice("plain", "info", "Forecasts and picks are saved only while the app is running. Keep it open on game days until the last tip-off.")); };
+  const parts = { picks, pairs: both, forecasts: () => [forecasts(results), charts(results)] };
+  const show = (which) => { part = which; fill(content, parts[which](),
+    notice("plain", "info", "Forecasts, picks and pairs are saved only while the app is running. Keep it open on game days until the last tip-off.")); };
   show(part);
-  return { title: "Results", subtitle: "Saved before tip-off, checked when the game ends", content: h("div", { class: "stack" },
-    segments("Part", [{ key: "picks", name: "Our picks" }, { key: "forecasts", name: "Our forecasts" }], part, show), content) };
+  return { title: "Results", subtitle: "Saved before tip-off, checked when the game ends", content: h("div", { class: "stack" }, profits(days, pairs.days),
+    segments("Part", [{ key: "picks", name: "Our picks" }, { key: "pairs", name: "Both sides" }, { key: "forecasts", name: "Our forecasts" }], part, show), content) };
 }
 
 let part = "picks"; // kept while the app is open

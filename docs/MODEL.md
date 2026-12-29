@@ -175,8 +175,20 @@ record means something.
 ## Both sides at two sportsbooks
 
 `rating/both.py` looks for an over at one sportsbook and an under at another that together pay more than they cost. It needs no
-forecast and changes no pick. It uses each sportsbook's main line only, player stats only, and prices seen within 10 minutes. The
-stakes are split so that either result pays back the same. How it did, and what is not proven, is in `EXPERIMENTS.md`.
+forecast and changes no pick, so there is nothing to train: the profit is arithmetic. The rules:
+
+- Player stats only, on today's games and the next day's, which have no forecast yet.
+- Prices seen within 10 minutes, or 15 when the game is more than 6 hours away.
+- Main lines. With BET99 on one side also overs that a sportsbook sells without an under, such as "20 or more". Between the others
+  those only broke even.
+- The stakes are split so that either result pays back the same.
+- With a bonus bet, one side is that bet, which pays only what it wins. The other side is real money, just enough that both endings
+  leave the same. Winners of games and all "20 or more" lists count there too.
+
+`tracking/pairs.py` follows it on real nights. It saves each pair from 1% to 15% when first seen, at least 10 minutes before the game,
+and reads both prices again at the first look 5 to 30 minutes later. After the game the first bet counts at the price of the first look, the
+second at the price of the second look, or not at all if it was gone. BET99 is second, otherwise the under. Of each player and stat only
+the first pair between a person's sportsbooks counts. Pairs that were not looked at again do not count. How it did is in `EXPERIMENTS.md`.
 
 ## Known weak spots
 

@@ -19,6 +19,7 @@ from nba_picks.storage import archive, database
 from nba_picks.tracking.diary import settle_safely
 from nba_picks.tracking.forecasts import grade_forecasts
 from nba_picks.tracking.grade import grade
+from nba_picks.tracking.pairs import grade_pairs
 
 log = logging.getLogger(__name__)
 
@@ -100,7 +101,8 @@ def refresh_and_grade(settings: Settings) -> None:
     with database.opened(settings.database) as connection:
         now = datetime.now(UTC)
         picks, forecasts = grade(connection, box, now), grade_forecasts(connection, box, now)
-        log.info("graded %s picks and %s forecasts", picks, forecasts)
+        pairs = grade_pairs(connection, box, now)
+        log.info("graded %s picks, %s forecasts and %s pairs", picks, forecasts, pairs)
         archive.save_past_days(connection, settings.data_dir / "prices", now)
         database.thin_out(connection, now)
         settle_safely(connection, box, now)

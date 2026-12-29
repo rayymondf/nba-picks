@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS extra_lines (
     american      integer NOT NULL,
     seen_at       text    NOT NULL,
     last_polled   text    NOT NULL,
+    since         text,              -- when this price was first seen
     PRIMARY KEY (source, region, event_id, book, market, side, player, line)
 ) WITHOUT ROWID;
 
@@ -149,6 +150,37 @@ CREATE TABLE IF NOT EXISTS placed_bets (
     result        text,              -- won, lost, tie, or void if the player sat out
     actual        real
 );
+
+-- The over at one sportsbook and the under at another that together pay more than they cost.
+-- Written once, when it is first seen. The prices are read again a few minutes later, because
+-- that is about when the second bet would really be placed.
+CREATE TABLE IF NOT EXISTS pairs (
+    id            INTEGER PRIMARY KEY,
+    found_at      text    NOT NULL,
+    day           text    NOT NULL,
+    commence_time text    NOT NULL,
+    event_id      text    NOT NULL,
+    game_id       integer NOT NULL,
+    market        text    NOT NULL,
+    player_id     integer NOT NULL,
+    player        text    NOT NULL,
+    feed_player   text    NOT NULL,
+    over_book     text    NOT NULL,
+    over_line     real    NOT NULL,
+    over_price    real    NOT NULL,
+    over_main     integer NOT NULL,  -- 0: from a list such as "20 or more"
+    under_book    text    NOT NULL,
+    under_line    real    NOT NULL,
+    under_price   real    NOT NULL,
+    profit        real    NOT NULL,  -- per dollar, if both bets are placed at once
+    checked_at    text,              -- empty if nobody looked in time
+    over_later    real,              -- empty if that bet was gone by then
+    under_later   real,
+    graded_at     text,
+    actual        real               -- empty if the player sat out
+);
+CREATE UNIQUE INDEX IF NOT EXISTS pairs_once
+    ON pairs (game_id, player_id, market, over_book, over_line, under_book, under_line);
 
 -- Our forecast of every player line on the board, recommended or not, to compare with the
 -- result the next morning. The row is refreshed until tip-off, so it ends as the last word.

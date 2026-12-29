@@ -201,6 +201,12 @@ def test_prices_come_faster_as_a_game_gets_closer():
     assert gaps(left=4000) == [5, 2, 1, 1, 10, 3]
 
 
+def test_night_prices_come_every_ten_minutes_unless_requests_run_short():
+    night = datetime(2026, 12, 28, 7, tzinfo=UTC)
+    assert pace.at_night(night, 4900) == 10
+    assert pace.at_night(night, 2 * pace.needed(night) - 1) == 60
+
+
 def test_live_scores_give_way_when_requests_run_short():
     needed = pace.needed(NOON)  # until 7 PM
     assert needed == 7 * pace.PER_HOUR

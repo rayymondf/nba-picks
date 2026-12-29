@@ -21,6 +21,7 @@ from nba_picks.storage.database import Connection, stamp
 from nba_picks.tracking.diary import settle_safely
 from nba_picks.tracking.forecasts import grade_forecasts
 from nba_picks.tracking.grade import grade
+from nba_picks.tracking.pairs import grade_pairs
 
 log = logging.getLogger(__name__)
 
@@ -60,6 +61,7 @@ class Finals:
         for event, game, day, start, waiting in connection.execute(
             "SELECT event_id, game_id, day, min(commence_time), sum(waiting) FROM ("
             "SELECT event_id, game_id, day, commence_time, graded_at IS NULL AS waiting FROM picks "
+            "UNION ALL SELECT event_id, game_id, day, commence_time, graded_at IS NULL FROM pairs "
             "UNION ALL SELECT event_id, game_id, day, commence_time, result IS NULL "
             "FROM placed_bets WHERE event_id IS NOT NULL) "
             "WHERE commence_time BETWEEN ? AND ? GROUP BY 1, 2, 3",
@@ -80,7 +82,11 @@ class Finals:
                 continue
             picks = grade(connection, box, now, early=True)
             forecasts = grade_forecasts(connection, box, now, early=True)
-            log.info("game %s is over: %s picks and %s forecasts settled", game, picks, forecasts)
+            pairs = grade_pairs(connection, box, now, early=True)
+            log.info(
+                "game %s is over: %s picks, %s forecasts and %s pairs settled",
+                game, picks, forecasts, pairs,
+            )  # fmt: skip
             self._keep(connection, payload, game, day)
             settle_safely(connection, box, now, early=True)
             self._done.add(event)
@@ -129,8 +135,9 @@ def _players(connection: Connection, game: int) -> dict[str, int]:
     """Our id for everyone we have a bet or a forecast on, by the feed's own spelling."""
     rows = connection.execute(
         "SELECT player, player_id FROM forecasts WHERE game_id = ? UNION "
-        "SELECT feed_player, player_id FROM picks WHERE game_id = ? AND player_id IS NOT NULL",
-        [game, game],
+        "SELECT feed_player, player_id FROM picks WHERE game_id = ? AND player_id IS NOT NULL "
+        "UNION SELECT feed_player, player_id FROM pairs WHERE game_id = ?",
+        [game, game, game],
     )
     return {plain_name(name): player for name, player in rows}
 

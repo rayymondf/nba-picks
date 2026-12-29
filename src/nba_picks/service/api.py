@@ -5,8 +5,8 @@ import mimetypes
 from collections import Counter
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager, contextmanager
-from dataclasses import asdict
-from datetime import UTC, date, datetime
+from dataclasses import asdict, replace
+from datetime import UTC, date, datetime, timedelta
 from ipaddress import ip_address
 from math import prod
 from pathlib import Path
@@ -26,8 +26,15 @@ from nba_picks import VERSION
 from nba_picks.model.features import DOUBLES, SMALL_STATS, STATS
 from nba_picks.odds.models import Market, Side
 from nba_picks.odds.pricing import decimal_to_american, read_price
-from nba_picks.rating.board import other_side
-from nba_picks.rating.both import Half, find_other_side, find_pairs, is_far_above
+from nba_picks.rating.board import Board, other_side
+from nba_picks.rating.both import (
+    Half,
+    Pair,
+    find_other_side,
+    find_pairs,
+    is_far_above,
+    turn_bonus_into_cash,
+)
 from nba_picks.rating.judge import Bet, judge
 from nba_picks.rating.picks import (
     Opinion,
@@ -51,6 +58,7 @@ from nba_picks.storage import database
 from nba_picks.tracking import diary
 from nba_picks.tracking.forecasts import morning
 from nba_picks.tracking.log import place
+from nba_picks.tracking.pairs import pair_days, pair_record, taken
 from nba_picks.tracking.record import every_day, every_pick, report, rules_on_trial
 from nba_picks.tracking.trust import learn
 
@@ -78,6 +86,7 @@ JUDGES = {
     "polymarket_us": "Polymarket",
 }  # fmt: skip
 WEB = Path(__file__).parent / "web"
+MOST_FOR_A_BONUS = 60  # of the ways to turn a bonus bet into cash
 # Prices known to be Ontario's. The feed says so for FanDuel and theScore Bet. DraftKings was
 # compared with an Ontario account on 2026-12-27, BET99 with its Ontario site on 2026-12-28.
 # Others may differ from the app in Ontario.
@@ -193,6 +202,13 @@ def show(pick: Pick, now: datetime, made_at: datetime) -> dict[str, Any]:
         "factors": [asdict(factor) for factor in judgment.factors],
         "rating": _rating(pick.rating),
     }
+
+
+def _last_look(board: Board) -> datetime | None:
+    """When the newest price on the board was seen."""
+    ages = [each.age_minutes for books in board.offers.values() for each in books.values()]
+    known = [age for age in ages if age is not None]
+    return board.now - timedelta(minutes=min(known)) if known else None
 
 
 def newest(snapshot: Snapshot, count: int = 10) -> list[dict[str, Any]]:
@@ -317,9 +333,9 @@ def create_app(
         game: int,
         market: Market,
         side: Side,
-        player: int,
-        line: float,
         price: Annotated[float, Query(gt=1)],
+        player: int | None = None,
+        line: float | None = None,
     ) -> dict[str, list[dict[str, Any]]]:
         """What every other sportsbook thinks of one bet, for the chart that explains it."""
         snapshot, bet = current(), Bet(game, market, side, line, player)
@@ -340,46 +356,84 @@ def create_app(
 
     @app.get("/api/both")
     def both(
-        boost: Annotated[float, Query(ge=0, le=1)] = 0, at: str = "", player: int | None = None
+        boost: Annotated[float, Query(ge=0, le=1)] = 0,
+        at: str = "",
+        player: int | None = None,
+        bonus: bool = False,
+        books: str = "",
     ) -> dict[str, Any]:
         """The over at one sportsbook and the under at another, the pairs that pay most first.
 
         With a profit boost, such as 0.3 at "fanduel", one of the two sides is that boosted bet.
-        With `player`, only the pairs on that player.
+        With `bonus`, one side is a bonus bet at `at`, and those that leave most cash come first.
+        With `player`, only the pairs on that player, and with `books` only at these sportsbooks.
         """
         snapshot, now = current(), datetime.now(UTC)
-        waited = (now - snapshot.board.now).total_seconds() / 60
+        forecast, later = snapshot.forecast, snapshot.later
+        people = {key: row["player_name"] for (_, key), (_, row) in forecast.people.items()}
+        days = [(forecast.day, forecast.matchups, people, snapshot.board)]
+        if later:
+            days.append((later.day, later.games, later.names, later.board))
 
-        def half(each: Half) -> dict[str, Any]:
+        wanted = set(books.split(",")) if books else NAMES.keys()
+
+        def found(whole: Board) -> list[Pair]:
+            offers = {
+                bet: {book: offer for book, offer in offers.items() if book in wanted}
+                for bet, offers in whole.offers.items()
+                if player is None or bet.player_id == player
+            }
+            board = replace(whole, offers=offers)
+            if bonus:
+                return turn_bonus_into_cash(board, now, at)[:MOST_FOR_A_BONUS]
+            return find_pairs(board, now, boost, at)
+
+        def half(board: Board, each: Half) -> dict[str, Any]:
             book = each.offer.book
+            waited = (now - board.now).total_seconds() / 60
             return {
                 "book": book,
+                "side": each.bet.side,
                 "line": each.bet.line,
                 "price": round(each.offer.price, 5),
                 "price_age_minutes": (each.offer.age_minutes or 0) + waited,
-                "price_without_boost": round(snapshot.board.offers[each.bet][book].price, 5),
-                "far_above": is_far_above(snapshot.board, each),
+                "price_without_boost": round(board.offers[each.bet][book].price, 5),
+                "far_above": is_far_above(board, each),
                 "since": each.since,
                 "ontario_price": book in ONTARIO,
+                "main": board.origins[each.bet, book].main,
             }
 
+        def pairs() -> Iterator[dict[str, Any]]:
+            for day, games, names, board in days:
+                for pair in found(board):
+                    bet = pair.over.bet
+                    game = games[bet.game_id]
+                    yield {
+                        "day": day,
+                        "game_id": bet.game_id,
+                        **{key: game[key] for key in ("home_name", "away_name", "tip_hour")},
+                        "market": bet.market,
+                        "player_id": bet.player_id,
+                        "player_name": names[bet.player_id] if bet.player_id else None,
+                        "profit": round(pair.profit, 5),
+                        "kept": round(pair.kept(at), 5) if bonus else None,
+                        "over": half(board, pair.over),
+                        "under": half(board, pair.under),
+                    }
+
         return {
-            "day": snapshot.forecast.day,
-            "pairs": [
+            "day": forecast.day,
+            "days": [
                 {
-                    "game_id": pair.over.bet.game_id,
-                    "market": pair.over.bet.market,
-                    "player_id": pair.over.bet.player_id,
-                    "player_name": snapshot.forecast.people[
-                        pair.over.bet.game_id, pair.over.bet.player_id or 0
-                    ][1]["player_name"],
-                    "profit": round(pair.profit, 5),
-                    "over": half(pair.over),
-                    "under": half(pair.under),
+                    "day": day,
+                    "games": len(games),
+                    "priced": len({bet.game_id for bet in board.offers if bet.player_id}),
                 }
-                for pair in find_pairs(snapshot.board, now, boost, at)
-                if player is None or pair.over.bet.player_id == player
+                for day, games, _, board in days
             ],
+            "prices_at": _last_look(snapshot.board),
+            "pairs": sorted(pairs(), key=lambda pair: -(pair["kept"] if bonus else pair["profit"])),
         }
 
     @app.post("/api/parlays/{book}")
@@ -562,6 +616,20 @@ def create_app(
         """Every pick of one day, each with its result."""
         with history() as connection:
             return every_pick(connection, day.isoformat())
+
+    @app.get("/api/pairs")
+    def pairs(books: str) -> dict[str, Any]:
+        """What both sides came to at these sportsbooks, day by day and in all."""
+        with history() as connection:
+            found = taken(connection, set(books.split(",")))
+        record = {name: asdict(entry) for name, entry in pair_record(found).items()}
+        return {"days": pair_days(found), "record": record}
+
+    @app.get("/api/pairs/day")
+    def pairs_of(day: date, books: str) -> list[dict[str, Any]]:
+        """Every pair of one day, each with its result."""
+        with history() as connection:
+            return taken(connection, set(books.split(",")), day.isoformat())
 
     @app.get("/api/diary")
     def placed_bets() -> dict[str, Any]:

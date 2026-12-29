@@ -1,10 +1,9 @@
-// A square for every day, colored by the money its picks made. Choosing a year or a month also
+// A square for every day, colored by the money its picks or pairs made. Choosing a year or a month also
 // adds that time up, and pressing a day lists its picks below.
 import { help } from "./help.js";
-import { dayName, h, percent, redraw } from "./ui.js";
+import { capital, dayName, h, percent, redraw, signed } from "./ui.js";
 
-const STAKE = 10; // dollars on each pick, only to show results as money
-const SHADES = [25, 75, 150]; // dollars won or lost, from the faintest square to the strongest
+const STAKE = 10; // dollars on each pick or pair, only to show results as money
 const MONTHS = Array.from({ length: 12 }, (_, at) => new Date(2024, at, 1).toLocaleDateString("en-CA", { month: "long" }));
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const two = (number) => String(number).padStart(2, "0");
@@ -12,20 +11,21 @@ const date = (year, month, day) => `${year}-${two(month + 1)}-${two(day)}`;
 const lengthOf = (year, month) => new Date(year, month + 1, 0).getDate();
 const weekday = (year, month, day) => new Date(year, month, day).getDay();
 
-export const dollars = (units) => {
-  const amount = Math.round(units * STAKE);
-  return `${amount < 0 ? "\u2212" : amount > 0 ? "+" : ""}$${Math.abs(amount).toLocaleString("en-CA")}`;
+export const dollars = (units, digits = 0) => {
+  const amount = Number((units * STAKE).toFixed(digits));
+  return `${amount < 0 ? "\u2212" : amount > 0 ? "+" : ""}$${Math.abs(amount).toLocaleString("en-CA", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 };
-const added = (days) => days.reduce((total, day) => {
-  for (const key of ["picks", "won", "lost", "waiting", "profit", "expected_wins"]) total[key] += day[key];
+export const added = (days) => days.reduce((total, day) => {
+  for (const key of ["picks", "won", "lost", "waiting", "profit", "expected_wins", "at_once"]) total[key] += day[key] || 0;
   return total;
-}, { picks: 0, won: 0, lost: 0, waiting: 0, profit: 0, expected_wins: 0 });
+}, { picks: 0, won: 0, lost: 0, waiting: 0, profit: 0, expected_wins: 0, at_once: 0 });
+
+const row = (name, value, extra, about) => h("div", {}, h("dt", {}, name, about && help(about)), h("dd", {}, value, extra && h("span", { class: "quiet" }, extra)));
 
 // The same five numbers for a day, a month and a year.
-export function totals(sum) {
+function totals(sum) {
   const settled = sum.won + sum.lost;
   const cancelled = sum.picks - settled - sum.waiting;
-  const row = (name, value, extra, about) => h("div", {}, h("dt", {}, name, about && help(about)), h("dd", {}, value, extra && h("span", { class: "quiet" }, extra)));
   const rest = [sum.waiting && `${sum.waiting} waiting`, cancelled && `${cancelled} tied or cancelled`].filter(Boolean).join(", ");
   return h("dl", { class: "totals" },
     row("Picks", sum.picks.toLocaleString("en-CA"), rest),
@@ -35,28 +35,49 @@ export function totals(sum) {
     row("How many really won", settled ? percent(sum.won / settled) : "Not yet"));
 }
 
-const shade = (day) => {
-  if (!(day.won + day.lost)) return "day open";
-  const amount = Math.round(day.profit * STAKE);
-  return `day ${amount < 0 ? "loss" : "gain"} shade-${SHADES.filter((step) => Math.abs(amount) >= step).length + 1}`;
-};
+function pairTotals(sum) {
+  const settled = sum.won + sum.lost;
+  const left = sum.picks - settled - sum.waiting;
+  const rest = [sum.waiting && `${sum.waiting} waiting`, left && `${left} cancelled or not looked at again`].filter(Boolean).join(", ");
+  return h("dl", { class: "totals" },
+    row("Pairs", sum.picks.toLocaleString("en-CA"), rest),
+    row("Made or lost money", settled ? `${sum.won} \u2013 ${sum.lost}` : "Not yet"),
+    row(`Money, $${STAKE} on each pair`, settled ? dollars(sum.profit, 2) : "Not yet", settled > 0 && `on $${(settled * STAKE).toLocaleString("en-CA")} of bets`, "pairs"),
+    row("Average of a pair", settled ? `${signed(sum.profit / settled)}%` : "Not yet"),
+    row("If both were placed at once", settled ? dollars(sum.at_once, 2) : "Not yet"));
+}
 
-function spoken(day) {
+function spokenPick(day) {
   const settled = day.won + day.lost;
   if (!settled) return `${dayName(day.day)}: ${day.picks} picks, waiting for results`;
   return `${dayName(day.day)}: ${day.picks} picks, ${day.won} won, ${day.lost} lost, ${dollars(day.profit)} with $${STAKE} on each. Our average chance was ${percent(day.expected_wins / settled)}, and ${percent(day.won / settled)} won`;
 }
 
+function spokenPair(day) {
+  if (!(day.won + day.lost)) return `${dayName(day.day)}: ${day.picks} pairs, no result yet`;
+  return `${dayName(day.day)}: ${day.picks} pairs, ${day.won} made money, ${day.lost} lost money, ${dollars(day.profit, 2)} with $${STAKE} on each`;
+}
+
+/* What a calendar counts. `shades` are dollars won or lost, from the faintest square to the strongest.
+   `money` is how the money of a day is written. */
+export const PICKS = { one: "pick", many: "picks", shades: [25, 75, 150], money: dollars, totals, spoken: spokenPick, about: "days", won: "Won" };
+export const PAIRS = { one: "pair", many: "pairs", shades: [1, 5, 20], money: (units) => dollars(units, Math.abs(units * STAKE) < 10 ? 2 : 0), totals: pairTotals, spoken: spokenPair, about: "pairs", won: "Made money" };
+
 /* `view` holds { year, month, day } and outlives this drawing. A month of null is the whole year,
    and a day of null means that no day is chosen. */
-export function calendar(days, view, choose) {
+export function calendar(days, view, choose, kind = PICKS) {
+  const shade = (day) => {
+    if (!(day.won + day.lost)) return "day open";
+    const amount = day.profit * STAKE;
+    return `day ${amount < 0 ? "loss" : "gain"} shade-${kind.shades.filter((step) => Math.abs(amount) >= step).length + 1}`;
+  };
   const known = new Map(days.map((day) => [day.day, day]));
   const first = Number(days[0].day.slice(0, 4)), last = Math.max(new Date().getFullYear(), Number(days.at(-1).day.slice(0, 4)));
   const body = h("div", { class: "stack" });
   const tip = h("div", { class: "tip day-tip", popover: "manual", role: "tooltip" });
 
   function tell(square, day) {
-    tip.replaceChildren(h("strong", {}, dayName(day.day)), totals(day), ...[!day.current && h("p", {}, "Picked by an older version of our algorithm.")].filter(Boolean));
+    tip.replaceChildren(h("strong", {}, dayName(day.day)), kind.totals(day), ...[!day.current && h("p", {}, "Picked by an older version of our algorithm.")].filter(Boolean));
     tip.showPopover();
     const at = square.getBoundingClientRect(), size = tip.getBoundingClientRect();
     tip.style.left = `${Math.max(8, Math.min(innerWidth - size.width - 8, at.left + at.width / 2 - size.width / 2))}px`;
@@ -68,7 +89,7 @@ export function calendar(days, view, choose) {
     const day = known.get(name);
     if (!day) return h("span", { class: "day none", style: place }, words);
     return h("button", { type: "button", class: shade(day), style: place, "data-id": "day", "data-day": name, tabindex: -1,
-      "aria-label": spoken(day), "aria-pressed": String(name === view.day),
+      "aria-label": kind.spoken(day), "aria-pressed": String(name === view.day),
       onpointerenter: (event) => event.pointerType === "mouse" && tell(event.currentTarget, day), onpointerleave: hide,
       onfocus: (event) => event.currentTarget.matches(":focus-visible") && tell(event.currentTarget, day), onblur: hide,
       onclick: () => {
@@ -76,7 +97,7 @@ export function calendar(days, view, choose) {
         for (const each of body.querySelectorAll("button.day")) each.setAttribute("aria-pressed", String(each.dataset.day === view.day));
         choose();
       } },
-    words, words && day.won + day.lost > 0 && h("b", {}, dollars(day.profit)));
+    words, words && day.won + day.lost > 0 && h("b", {}, kind.money(day.profit)));
   }
 
   function wholeYear() {
@@ -107,11 +128,11 @@ export function calendar(days, view, choose) {
     const months = MONTHS.map((name, month) => ({ name, month, days: shown.filter((day) => Number(day.day.slice(5, 7)) === month + 1) })).filter((each) => each.days.length);
     if (view.month !== null || months.length < 2) return null;
     return h("table", { class: "groups" }, h("caption", {}, "Month by month"),
-      h("thead", {}, h("tr", {}, ["Month", "Picks", "Won", "Money"].map((title) => h("th", { scope: "col" }, title)))),
+      h("thead", {}, h("tr", {}, ["Month", capital(kind.many), kind.won, "Money"].map((title) => h("th", { scope: "col" }, title)))),
       h("tbody", {}, months.map(({ name, month, days: each }) => {
         const sum = added(each), settled = sum.won + sum.lost;
         return h("tr", {}, h("th", { scope: "row" }, h("button", { type: "button", class: "link", "data-id": "open month", onclick: () => go({ month }) }, name)),
-          h("td", {}, sum.picks), h("td", {}, settled ? `${sum.won} of ${settled}` : "Not yet"), h("td", {}, settled ? dollars(sum.profit) : "Not yet"));
+          h("td", {}, sum.picks), h("td", {}, settled ? `${sum.won} of ${settled}` : "Not yet"), h("td", {}, settled ? kind.money(sum.profit) : "Not yet"));
       })));
   }
 
@@ -131,7 +152,7 @@ export function calendar(days, view, choose) {
     const scroller = h("div", { class: "scroller" }, grid);
     hide();
     redraw(body, h("h3", {}, view.month === null ? `All of ${view.year}` : `${MONTHS[view.month]} ${view.year}`),
-      shown.length ? totals(added(shown)) : h("p", { class: "quiet" }, "No picks were saved in this time."),
+      shown.length ? kind.totals(added(shown)) : h("p", { class: "quiet" }, `No ${kind.many} were saved in this time.`),
       scroller, byMonth(shown));
     // A whole year is wider than a phone, so start at the day that matters.
     requestAnimationFrame(() => { if (start) scroller.scrollLeft = start.offsetLeft - scroller.clientWidth / 2; });
@@ -149,11 +170,11 @@ export function calendar(days, view, choose) {
 
   draw();
   const sample = (kind) => [1, 2, 3, 4].map((step) => h("i", { class: `day ${kind} shade-${step}` }));
-  return h("section", { class: "card wide calendar" }, h("h2", {}, "Every day", help("days")),
+  return h("section", { class: "card wide calendar" }, h("h2", {}, "Every day", help(kind.about)),
     h("div", { class: "side" }, years, months), body,
     h("div", { class: "legend" }, h("p", {}, h("span", {}, "Won money"), h("span", {}, sample("gain"))), h("p", {}, h("span", {}, "Lost money"), h("span", {}, sample("loss"))),
         h("p", {}, h("span", {}, "No result yet"), h("span", {}, h("i", { class: "day open" }))),
-        h("p", { class: "quiet" }, `A stronger color is more: from $${SHADES[0]}, $${SHADES[1]} and $${SHADES[2]}, with $${STAKE} on each pick.`)),
+        h("p", { class: "quiet" }, `A stronger color is more: from $${kind.shades[0]}, $${kind.shades[1]} and $${kind.shades[2]}, with $${STAKE} on each ${kind.one}.`)),
     tip);
 }
 

@@ -40,7 +40,7 @@ Each part may only use the ones above it. A test fails if somebody breaks that.
 | `model` | Factors, training, chances. **Cannot reach any price** |
 | `odds`, `storage` | Reads the price feeds; keeps everything in the database |
 | `rating` | Matches prices to players, judges, applies the rules, builds parlays, finds both sides at two sportsbooks |
-| `tracking` | Saves forecasts and picks before tip-off, grades them minutes after each game, and again from the full box scores. Also keeps and settles the bets a person says were placed (`tracking/diary.py`) |
+| `tracking` | Saves forecasts and picks before tip-off, grades them minutes after each game, and again from the full box scores. Also keeps and settles the bets a person says were placed (`tracking/diary.py`), and follows every pair of Both sides (`tracking/pairs.py`) |
 | `collect`, `daily` | The jobs: get prices, get results, train, grade |
 | `workers` | Extra processes for training, which end when the app ends |
 | `service` | The timetable, the web service and the screens |
@@ -50,7 +50,7 @@ Each part may only use the ones above it. A test fails if somebody breaks that.
 | Source | Gives | How often |
 | --- | --- | --- |
 | hoopR files on GitHub | Box scores, every shot, schedule | Published once a day, about 7:30 AM. From 6 AM we ask every 2 minutes whether they changed, and download them only then. Again at 3 PM for corrections |
-| PropLine | Prices, injuries, lineups | At night once an hour. Until midnight, prices from 10 AM and injuries from 9 AM: every 5 minutes while the next game is more than 6 hours away, then every 2, and every minute in the last hour before a tip-off. Lineups every 20 |
+| PropLine | Prices, injuries, lineups | From midnight to 9 AM prices every 10 minutes and injuries every hour, or both every hour when few requests are left. Then, until midnight, both every 5 minutes while the next game is more than 6 hours away, then every 2, and every minute in the last hour before a tip-off. Lineups every 20 |
 | PropLine, scores | Live scores and clock, players' numbers | One request for all games every minute while any is on. Players' numbers once after each quarter and at the end. A game's bets are settled as soon as it is final |
 | Kalshi, official market data | Past prices, for tests only | Not used by the app. Free, no key |
 | PropLine, player details | Deflections, passes, touches and more for each player and game | Once a day at 6:45 PM (23:45 UTC), with the requests that would expire 15 minutes later. Newest games first, one request per game. The app works without them |
@@ -134,6 +134,7 @@ and gives all of it back.
 | `extra_lines` | The last price of moved lines and "20 or more" bets | 3 days |
 | `injury_history`, `lineup_history` | Every change | For good |
 | `forecasts` | Our forecast of every player line, and what happened | For good |
+| `pairs` | Every pair of Both sides, its prices some minutes later, and the player's number | For good |
 | `data/prices`, one small file a day | Every price change before tip-off, and the last price of each moved line. For testing new ways to pick, not used by the app | For good |
 | `picks` | Picks that passed the rules, with price and result | For good, never edited |
 | `poll_log` | When each source answered | For good |

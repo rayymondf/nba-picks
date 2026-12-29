@@ -124,7 +124,7 @@ class Opinion:
     """What another sportsbook thinks of a bet, from its price for the same or a nearby line."""
 
     book: str
-    line: float
+    line: float | None  # none for the winner of a game
     price: float  # what it pays at that line
     chance: float  # of the bet itself, without the sportsbook's margin
 
@@ -132,7 +132,14 @@ class Opinion:
 def opinions(forecast: Forecast, board: Board, pick: Pick) -> list[Opinion]:
     """Everybody whose price counts in the chance of this pick, the highest chance first."""
     if not pick.bet.player_id or pick.bet.line is None:
-        return []
+        # On a game, only prices for exactly the same bet count.
+        same = board.offers.get(pick.bet, {})
+        found = [
+            Opinion(name, pick.bet.line, same[name].price, same[name].fair or 0)
+            for name in pick.offer.judges
+            if name in same
+        ]
+        return sorted(found, key=lambda each: -each.chance)
     near = _nearest(forecast, board, pick.bet)
     ours = _log_odds(_without_ties(forecast, pick.bet))
     found = [

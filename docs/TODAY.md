@@ -79,12 +79,12 @@ that had to wait can now be tested in hours.
 | 18 | Follow tonight's games: Pelicans at Raptors 7:30, Cavaliers at Celtics 8:00, Warriors at Suns 9:00, Timberwolves at Nuggets 10:30 | Prices, news and live scores arrive without errors | Done: all four games came in, and the night was settled at 1:10 AM |
 | 18b | **Does the app judge like the test?** The chances of tonight's saved picks next to those of the exam, bet by bet | Differences explained | Done: yes. On 131 saved picks the typical difference was 1.6 points |
 | 19 | Results of the night: every way of picking on the same games | Reported right after the last game, about 1 AM | Done: rules 10 -5.0% ± 6.3 and rules 9 -0.5% ± 5.2 on ten new games. In `EXPERIMENTS.md` |
-| 20 | **Game bets show what each source thinks**, as player bets do, and a bet says why something is missing (Raymond, December 29, 1:02 AM) | Checked on phone and computer | Waits for Raymond's yes |
-| 21 | **Prices every 10 minutes at night**, so that Both sides is not empty | About 100 more requests a night, pairs shown at 1 AM | Waits for Raymond's yes |
-| 22 | **The next day's games in Both sides**, as soon as prices appear | Pairs of two days on the page | Waits for Raymond's yes |
-| 23 | **"20+" bets as the over side** | An independent check confirms the test first, or it is dropped | Checked: yes with BET99, about break-even without it. Waits for Raymond's yes |
-| 24 | **Bonus bets**: the best other side, and the cash it leaves | Installed and checked | Waits for Raymond's yes |
-| 25 | **Save every pair found**, and whether it still stood 5 minutes later | A count for the review | Waits for Raymond's yes |
+| 20 | **Game bets show what each source thinks**, as player bets do, and a bet says why something is missing (Raymond, December 29, 1:02 AM) | Checked on phone and computer | In version 2.42 |
+| 21 | **Prices every 10 minutes at night**, so that Both sides is not empty | About 100 more requests a night, pairs shown at 1 AM | In version 2.42 |
+| 22 | **The next day's games in Both sides**, as soon as prices appear | Pairs of two days on the page | In version 2.42 |
+| 23 | **"20+" bets as the over side** | An independent check confirms the test first, or it is dropped | Checked: yes with BET99, about break-even without it. In version 2.42, only for pairs with BET99 |
+| 24 | **Bonus bets**: the best other side, and the cash it leaves | Installed and checked | In version 2.42 |
+| 25 | **Save every pair found**, and whether it still stood 5 minutes later | A count for the review | In version 2.42. Settled after each game, with its own profit under Results. First results after the games of December 29 |
 
 **What counts as a real difference:** at least three margins of error better than the way in use against the last price,
 on games kept apart. The profit is always shown too, also when it is bad.

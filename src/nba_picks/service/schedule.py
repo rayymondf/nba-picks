@@ -73,8 +73,7 @@ def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundSchedul
             now, pace.between_prices(now, [card.start for card in live.scores.cards], propline.left)
         ):
             collect.collect_injuries(connection, propline)
-            if now.astimezone(ZoneInfo(EASTERN)).hour >= 10:
-                prices(connection)
+            prices(connection)
 
     every(news_and_prices, PRICES, hour="9-23", minute="*")
 
@@ -82,7 +81,14 @@ def build(settings: Settings, live: Live, trainer: Trainer) -> BackgroundSchedul
         collect.collect_injuries(connection, propline)
         prices(connection)
 
-    every(news_then_prices, "prices at night", hour="0-8", minute="40")
+    def at_night(connection: database.Connection) -> None:
+        now = datetime.now(UTC)
+        if now.minute == 40:
+            news_then_prices(connection)
+        elif pace.due(now, pace.at_night(now, propline.left)):
+            prices(connection)
+
+    every(at_night, "prices at night", hour="0-8", minute="*/10")
 
     # The last game of the night is over and its numbers are in: forecast the next day right
     # away. The first forecast from new stats also trains the model again.

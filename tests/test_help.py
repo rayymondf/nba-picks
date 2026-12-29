@@ -10,6 +10,7 @@ from nba_picks.rating import both, score
 from nba_picks.rating.judge import GAME_FACTORS, LONG_ABSENCE, MIN_GAMES, MIN_MINUTES
 from nba_picks.rating.picks import LINES_APART
 from nba_picks.service.api import newest
+from nba_picks.tracking.pairs import LATER, WORTH_IT
 
 WEB = Path(nba_picks.service.__file__).parent / "web"
 HELP = (WEB / "help.js").read_text(encoding="utf-8")
@@ -56,6 +57,10 @@ def test_the_screens_use_the_real_limits():
     pairs = (WEB / "both.js").read_text(encoding="utf-8")
     assert f"const CLOSEST = {both.LEAST};" in pairs
     assert f"in the last {both.MAX_AGE_MINUTES:.0f} minutes" in text("both")
+    assert f"or {both.MAX_AGE_EARLY:.0f} when the game is more than 6 hours away" in text("both")
+    assert f'const SECOND = "{both.WITH_LISTS}";' in pairs
+    assert f"at least {WORTH_IT:.0%} when" in text("pairs")
+    assert f"about {LATER.total_seconds() / 60:.0f} minutes later" in text("pairs")
     assert f"Only prices of {both.BOOST_FROM:.2f} or more" in text("boost")
     assert f"pays {both.boosted(1.9, 0.3):.2f}" in text("boost")
     default = inspect.signature(newest).parameters["count"].default

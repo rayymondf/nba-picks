@@ -15,8 +15,15 @@ from nba_picks.odds.models import YES_OR_NO, Market, Side
 from nba_picks.rating import judge as judging
 from nba_picks.rating import score as scoring
 from nba_picks.rating.before import was_a_pick
-from nba_picks.rating.board import OPPOSITE, Board, compare, read_board
-from nba_picks.rating.both import MAX_AGE_MINUTES, boosted, find_pairs, is_far_above
+from nba_picks.rating.board import OPPOSITE, Board, compare, read_board, read_next
+from nba_picks.rating.both import (
+    MAX_AGE_EARLY,
+    MAX_AGE_MINUTES,
+    boosted,
+    find_pairs,
+    is_far_above,
+    turn_bonus_into_cash,
+)
 from nba_picks.rating.judge import STAT_OF, Bet, Factor, Judgment, judge
 from nba_picks.rating.picks import (
     _together,
@@ -727,6 +734,127 @@ def test_an_old_price_or_a_started_game_is_no_pair(connection, forecast):
     assert not find_pairs(board, late + timedelta(seconds=1))
     starts = {key: replace(each, commence_time=late) for key, each in board.origins.items()}
     assert not find_pairs(replace(board, origins=starts), late)
+
+
+def test_long_before_a_game_a_price_may_be_a_little_older(connection, forecast):
+    prices = [("fanduel", Side.OVER, 9.5, 124, None), ("bet99", Side.UNDER, 9.5, -105, None)]
+    _, board = board_with(connection, forecast, prices)
+    later = NOW + timedelta(minutes=MAX_AGE_EARLY)
+    assert not find_pairs(board, later)
+    early = NOW + timedelta(hours=8)
+    board = replace(
+        board, origins={k: replace(o, commence_time=early) for k, o in board.origins.items()}
+    )
+    assert find_pairs(board, later)
+    assert not find_pairs(board, later + timedelta(seconds=1))
+
+
+def with_lists(connection, forecast, prices, lists):
+    """A board on which some sportsbooks also sell an over without its under, such as 10+."""
+    player, _ = board_with(connection, forecast, prices)
+    game = forecast.schedule.row(0, named=True)
+    rows = [
+        quote(
+            event_id="1", home_team=game["home_name"], away_team=game["away_name"], book=book,
+            market=Market.POINTS, side=side, player=player["player_name"], line=line,
+            american=american, seen_at=NOW, commence_time=NOW + timedelta(hours=3), extra=True,
+        )
+        for book, side, line, american in lists
+    ]  # fmt: skip
+    database.save_extras(connection, database.Poll(quotes=rows), NOW)
+    return read_board(connection, forecast, NOW + timedelta(minutes=2))
+
+
+def test_an_over_from_a_list_counts_only_with_bet99(connection, forecast):
+    prices = [
+        (book, side, 9.5, -115, None)
+        for book in ("bet99", "draftkings")
+        for side in (Side.OVER, Side.UNDER)
+    ]
+    board = with_lists(connection, forecast, prices, [("fanduel", Side.OVER, 9.5, 120)])
+    [pair] = find_pairs(board, NOW)
+    assert (pair.over.offer.book, pair.under.offer.book) == ("fanduel", "bet99")
+    assert pair.over.since == NOW
+    assert not find_pairs(board, NOW, 0.05, "fanduel")  # a boost was tested on main lines only
+    # With its under beside it, it is an ordinary extra line, and those were never tested.
+    both = [("fanduel", Side.OVER, 9.5, 120), ("fanduel", Side.UNDER, 9.5, -160)]
+    assert not find_pairs(with_lists(connection, forecast, prices, both), NOW)
+
+
+def test_a_bonus_bet_becomes_cash(connection, forecast):
+    prices = [
+        ("fanduel", Side.OVER, 9.5, 100, None), ("fanduel", Side.UNDER, 9.5, -120, None),
+        ("draftkings", Side.OVER, 9.5, -110, None), ("draftkings", Side.UNDER, 9.5, -110, None),
+    ]  # fmt: skip
+    board = with_lists(connection, forecast, prices, [("fanduel", Side.OVER, 9.5, 100)])
+    [best] = turn_bonus_into_cash(board, NOW, "fanduel")  # one a player and stat
+    assert (best.over.offer.book, best.under.offer.book) == ("fanduel", "draftkings")
+    # A $100 bonus bet at 2.00 brings $100 or nothing. $52.38 at 1.91 on the other side brings
+    # $100 too, so $47.62 is left either way.
+    hedge = 100 / best.under.offer.price
+    assert best.kept("fanduel") == pytest.approx((100 - hedge) / 100)
+    assert best.kept("fanduel") == pytest.approx(0.476, abs=0.001)
+    assert not turn_bonus_into_cash(board, NOW, "bet99")
+
+
+def test_a_bonus_bet_on_the_winner_of_a_game(connection, forecast):
+    game = forecast.schedule.row(0, named=True)
+    rows = [
+        quote(
+            event_id="1", home_team=game["home_name"], away_team=game["away_name"], book=book,
+            market=Market.MONEYLINE, side=side, player="", line=None, american=american,
+            seen_at=NOW, commence_time=NOW + timedelta(hours=3),
+        )
+        for book in ("fanduel", "draftkings")
+        for side, american in ((Side.HOME, -250), (Side.AWAY, 210))
+    ]  # fmt: skip
+    database.save_poll(connection, database.Poll(quotes=rows), NOW)
+    [best] = turn_bonus_into_cash(read_board(connection, forecast, NOW), NOW, "fanduel")
+    assert best.under.offer.book == "fanduel"  # the underdog, who pays more
+    assert best.kept("fanduel") == pytest.approx(2.1 * 0.4 / 1.4)
+
+
+def test_the_day_after_needs_no_forecast(connection, forecast):
+    schedule = forecast.schedule.head(1)
+    game = schedule.row(0, named=True)
+    roster = pl.DataFrame(
+        {"player_id": [1, 2], "player_name": ["Next Star", "Elsewhere"],
+         "team_id": [game["away_id"], -1]}
+    )  # fmt: skip
+    tip = NOW + timedelta(days=1, hours=3)
+    rows = [
+        quote(
+            event_id="9", home_team=game["home_name"], away_team=game["away_name"], book=book,
+            player="Next Star", side=side, line=9.5, american=american, seen_at=NOW,
+            commence_time=tip,
+        )
+        for book, side, american in (("fanduel", Side.OVER, 124), ("bet99", Side.UNDER, -105))
+    ]  # fmt: skip
+    database.save_poll(connection, database.Poll(quotes=rows), NOW)
+    later = read_next(connection, forecast.day + timedelta(days=1), schedule, roster, NOW)
+    assert later.names == {1: "Next Star"}
+    [pair] = find_pairs(later.board, NOW)
+    assert pair.over.bet.player_id == 1
+    assert not find_pairs(read_board(connection, forecast, NOW), NOW)
+
+
+def test_a_game_bet_shows_what_the_others_think(connection, forecast):
+    game = forecast.schedule.row(0, named=True)
+    rows = [
+        quote(
+            event_id="1", home_team=game["home_name"], away_team=game["away_name"], book=book,
+            market=Market.MONEYLINE, side=side, player="", line=None, american=american,
+            seen_at=NOW, commence_time=NOW + timedelta(hours=3),
+        )
+        for book in ("fanduel", "draftkings", "betmgm")
+        for side, american in ((Side.HOME, -110), (Side.AWAY, -110))
+    ]  # fmt: skip
+    database.save_poll(connection, database.Poll(quotes=rows), NOW)
+    board = read_board(connection, forecast, NOW)
+    bet = Bet(game["game_id"], Market.MONEYLINE, Side.HOME, None)
+    found = opinions(forecast, board, rate_own(forecast, board, bet, "fanduel"))
+    assert {each.book for each in found} == {"draftkings", "betmgm"}
+    assert all(each.chance == pytest.approx(0.5) and each.line is None for each in found)
 
 
 def test_a_profit_boost_makes_up_for_the_cut(connection, forecast):

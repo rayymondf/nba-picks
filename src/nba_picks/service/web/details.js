@@ -87,14 +87,15 @@ function notCounted(others) {
   if (!others.length) return null;
   const reasons = Map.groupBy(others, (each) => each.why);
   return h("div", { class: "not-counted" }, h("h4", {}, "Same bet elsewhere, not counted"),
-    [...reasons].map(([why, group]) => h("p", { class: "quiet" }, h("strong", {}, group.map((each) => `${each.name} ${odds(each.price)}`).join(", ")), `: ${why.replace(/^its? /, (word) => (group.length > 1 ? { "its ": "their ", "it ": "they " }[word] : word))}.`)));
+    [...reasons].map(([why, group]) => h("p", { class: "quiet" }, h("strong", {}, group.map((each) => `${each.name} ${odds(each.price)}`).join(", ")), `: ${group.length > 1 ? why.replace(/\bits /g, "their ").replace(/^it prices /, "they price ") : why}.`)));
 }
 
 // This price against what everybody else thinks, which is the reason for most picks.
 function compared(pick) {
   const needed = 1 / pick.price;
   const area = h("div", { class: "loading" });
-  const question = new URLSearchParams({ game: pick.game_id, market: pick.market, side: pick.side, player: pick.player_id, line: pick.line, price: pick.price });
+  const asked = { game: pick.game_id, market: pick.market, side: pick.side, player: pick.player_id, line: pick.line, price: pick.price };
+  const question = new URLSearchParams(Object.entries(asked).filter(([, value]) => value !== null && value !== undefined)); // a bet on the winner has no line
   api(`opinions/${pick.book}?${question}`).then(({ counted, uncounted }) => fill(area, counted.length > 0 && lineup([
     ...counted.map((each) => ({ name: each.name, chance: each.chance, note: each.line === pick.line ? odds(each.price) : `line ${each.line}`,
       text: each.line === pick.line ? `${each.name} pays ${odds(each.price)}. Without its cut that means ${percent(each.chance, 1)}.`
@@ -121,7 +122,6 @@ export function verdict({ price, chance, rating }, name, one = "bets") {
 }
 
 export function others(pick) {
-  if (!pick.player_id) return null;
   return h("section", { class: "stack tight" }, h("h3", {}, "What each source thinks", help("chance")),
     pick.others ? [h("p", { class: "quiet" }, "How likely this bet is to win, by each source. A dot right of the line means that the price is good."), compared(pick)]
       : [h("p", { class: "quiet" }, "Nobody else has a price close to this bet that we can compare, so nothing confirms our forecast."), compared(pick)]);
@@ -156,7 +156,8 @@ export function pickDetails(pick, game, add, books, also = [], choose) {
     also.length > 0 && h("div", { class: "stack tight" }, h("p", { class: "quiet" }, "Also picks on this player. Bets on the same stat often win or lose together, so choose one for each stat."),
       h("div", { class: "chips" }, also.map((other) => h("button", { type: "button", class: "chip", onclick: () => choose(other) }, dot(STATS[other.market].color), `${capital(statBet(other))}, ${signed(other.rating.realistic)}%`)))),
     others(pick),
-    STATS[pick.market] && [h("h3", {}, "His games, and other lines"), chart],
+    STATS[pick.market] ? [h("h3", {}, "His games, and other lines"), chart]
+      : h("p", { class: "quiet" }, "This is a bet on the whole game, so there is no chart of one player's past games. We show these bets with everything we know, but they are not picks yet, because our forecast of game results was not better than the sportsbooks'."),
     forecast(pick),
     beforeYouBet(pick, books));
 }

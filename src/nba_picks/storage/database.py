@@ -57,6 +57,8 @@ def connect(path: Path) -> Connection:
     connection.executescript(files("nba_picks.storage").joinpath("schema.sql").read_text("utf-8"))
     if connection.execute("PRAGMA user_version").fetchone()[0] < 1:
         _forget_live_closing_prices(connection)
+    if "since" not in {row[1] for row in connection.execute("PRAGMA table_info(extra_lines)")}:
+        connection.execute("ALTER TABLE extra_lines ADD COLUMN since text")  # until version 2.41
     return connection
 
 
@@ -195,7 +197,7 @@ def save_extras(connection: Connection, poll: Poll, polled_at: datetime) -> None
         (
             quote.source, quote.region, quote.event_id, stamp(quote.commence_time),
             quote.home_team, quote.away_team, quote.book, quote.market.value, quote.side.value,
-            quote.player, quote.line, quote.american, stamp(quote.seen_at), now,
+            quote.player, quote.line, quote.american, stamp(quote.seen_at), now, now,
         )
         for quote in poll.quotes
         if quote.extra and not quote.suspended
@@ -205,7 +207,11 @@ def save_extras(connection: Connection, poll: Poll, polled_at: datetime) -> None
             "DELETE FROM extra_lines WHERE commence_time < ?", [stamp(polled_at - KEEP)]
         )
         connection.executemany(
-            f"INSERT OR REPLACE INTO extra_lines VALUES ({', '.join('?' * 14)})", rows
+            f"INSERT INTO extra_lines VALUES ({', '.join('?' * 15)}) ON CONFLICT DO UPDATE SET "
+            "since = CASE WHEN american = excluded.american THEN coalesce(since, excluded.since) "
+            "ELSE excluded.since END, american = excluded.american, seen_at = excluded.seen_at, "
+            "last_polled = excluded.last_polled, commence_time = excluded.commence_time",
+            rows,
         )
 
 

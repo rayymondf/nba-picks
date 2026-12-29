@@ -34,7 +34,7 @@ function warnings() {
   const found = [];
   const old = status.updated_at && (Date.now() - new Date(status.updated_at)) / 60000 > 15;
   if (status.problem && status.updated_at) found.push(`The latest update failed: ${status.problem}.`);
-  else if (old) found.push("At night prices are only collected once an hour, so these are old.");
+  else if (old) found.push("No new prices have come in for a while, so these are old.");
   if (status.stats_days_behind) found.push("Last night's games are not in the stats yet, so nothing is recommended. They usually arrive minutes after the last game, or else around 8 AM.");
   if (status.updated_at && !status.injury_report) found.push("There is no injury report yet for these games.");
   return found.length > 0 && notice("plain", "info", found.map((text) => h("p", {}, text)));
