@@ -1937,6 +1937,11 @@ first, the second bet 5 minutes later at the price of then, and only the first b
 - At the three without BET99 (169) only 47% still paid and 28% lost. It is not worth cutting that into sizes.
 - The app keeps its slider at 1% and follows every size. Real nights decide whether to start at 2%.
 
+**The first hour on real prices, December 29, 1:49 to 2:40 AM.** All nine sportsbooks, games of the evening: 102 pairs of 1% or more on 38 players and
+stats, all with BET99. 95 were there at the first look, and 7 came in the next 50 minutes. Seen again about 10 minutes later: 101 still paid,
++2.8% when found and +2.8% then. This is no proof that the prices are real: at night they hardly move, and one sportsbook in every pair means
+that the method stands or falls with BET99's prices in the feed. Only a look at the real app can tell.
+
 Limits: sportsbooks may cut the stakes of accounts that win, and a Canadian tax firm says that regular betting on both sides is taxed as a
 business. What each app accepts is unknown.
 

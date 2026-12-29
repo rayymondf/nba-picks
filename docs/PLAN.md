@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Tuesday, December 29, 2026, 2:04 AM.
+Last updated: Tuesday, December 29, 2026, 2:41 AM.
 
 ## Where we are
 
@@ -81,7 +81,8 @@ Most important first. Jobs move from here to `TODAY.md`.
 | **Which picks should stand first?** | Our score puts high returns on top. The tests so far disagree on whether that is right. It needs new nights |
 | **Prices of five sportsbooks against their Ontario apps** | BetMGM, BetRivers, Hard Rock, Bally and TonyBet. Hard Rock's lines are real in the feed (395 of 398 at 6:30 PM), but nobody has compared the prices with the Ontario app. Needs Raymond |
 | **Both sides at two sportsbooks, for real** | +2% to +3% a pair on past prices with BET99, about nothing without it. Since 2.42 every pair is followed on real nights. To decide with those: the smallest profit worth taking, and which bet comes first. Unknown: how much each app accepts |
-| Other ways to a higher return at a lower risk | Raymond's goal since December 28. Price boosts, lines apart, and combinations, all compared with the picks |
+| **Look at one pair in the real apps** | Every pair of December 29 has BET99 on one side, so Both sides depends on BET99's prices in the feed. On December 28, 12 of them matched its Ontario page. More looks are needed, with the highest stake it accepts. Needs Raymond |
+| Other ways to a higher return at a lower risk | Raymond's goal since December 28. Tested so far: both sides, price boosts and bonus bets are in the app. Lines apart, combinations and live pairs are left out. A new idea is needed before more work here |
 | Rebounds go over less often than the last prices say | 2.3 points ± 1.0. If it holds on live nights, it is a mistake of the sportsbooks that we can use |
 | Threes and steals | On past prices +2.8% ± 2.1 and +4.8% ± 3.2 in the last 6 hours. Better than blind bets, but not a proven profit. They are followed live and tested again once there are twice as many games |
 | When to bet | On past prices, bets 9 hours or more ahead beat the last price by more. Profit does not show it. The app counts picks made before and after the fives are known apart |
@@ -149,6 +150,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 2:41 AM | Live look | Both sides in its first hour: 102 pairs at all nine sportsbooks, 101 still paid 10 minutes later. All need BET99, so its prices must be checked in the real app. In `EXPERIMENTS.md` |
 | 2:04 AM | Clearer | Four of the explained documents now match version 2.42. The one on the current state was still from version 2.2 and is rewritten. The Model page said prices come once an hour at night, now every 10 minutes |
 | 2:03 AM | Plan | The questions of Thursday's review and the rule for each answer are written down before the results are known |
 | 2:03 AM | Checked, repaired | The checking thread rebuilt the new parts of 2.42 on its own: all numbers right. Two text faults repaired: cancelled pairs counted as finished in one line, and a double full stop. All 34 pairs of 1:49 AM still paid at 2:00 AM |
