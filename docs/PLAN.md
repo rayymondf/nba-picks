@@ -8,7 +8,7 @@ This page holds the whole project: where it stands, what needs work, what may co
 and a log of every change. **What gets done today is in `TODAY.md`.** The numbers behind each decision are
 in `EXPERIMENTS.md`, and every version of the code is in Git (`git log`). Times are Toronto time.
 
-Last updated: Tuesday, December 29, 2026, 3:54 AM.
+Last updated: Tuesday, December 29, 2026, 3:58 AM.
 
 ## Where we are
 
@@ -153,7 +153,8 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
-| 3:54 AM | Decided by Raymond | **The analytics sidebar stays as it is. New parts are only added to it.** The additions and the player search are being built. The layout of My bet still waits for his choice |
+| 3:58 AM | Plan, waits for Raymond | **The whole plan in one:** additions below the sidebar, My bet with one score for a parlay, Best right now, and four ideas to improve the algorithm faster: react to news in minutes, rebounds first, slightly lower chances, Both sides. Each is tested on past games, its rule is written down before the next game, and it is scored every night on the same games as today's rules. Raymond asked for plan mode for everything, so building has stopped. A started draft waits on the branch `draft-sidebar` in the working copy |
+| 3:54 AM | Decided by Raymond | **The analytics sidebar stays as it is. New parts are only added to it.** The layout of My bet still waits for his choice |
 | 3:54 AM | Answered | Do the improvements help? On past games the way of choosing does (sportsbooks only -1.5% ± 0.9, exchanges first +2.4% ± 1.0), training a day longer hardly (0.05% ± 0.03). On ten unseen games nothing is shown yet. A 3% return needs about 6 to 8 weeks of real nights to prove. The morning report shows these numbers side by side |
 | 3:50 AM | Checked | Why the picks of December 28 lost $46: mostly luck, no fault found. Two questions added to the review: rebounds first, and whether the app is too sure |
 | 3:40 AM | Plan, waits for Raymond | **My bet, analytics and Best right now** as one plan. My bet: one score for a parlay with its reasons, the fair price, the strongest and weakest leg, links between legs, and what removing a leg changes. Search: every player, with the reason and his next game if he cannot be bet on (Stephen Curry was not found, because the Warriors do not play on December 29). Analytics for every bet, not only picks: how the score was made, every rule passed or failed, who is injured, how the price moved, expected minutes, what the exchanges count for, and the record of this kind of bet. Best right now as in the row below, with the closest bets marked as not a pick. A look every minute is about 2,900 of 5,000 requests a day, so the key we have is enough |
