@@ -35,7 +35,7 @@ Version 2.42 runs on the PC since 1:49 AM on December 29. Model 9, rules 11.
 
 On 191 past games rules 9 returned about +4% ± 1.2 on 9,000 bets, before our own 20% is added. That is promising but fragile: +1.0% in the
 first half of those games and +6.6% in the second. On the ten games that no rule had seen, rules 10 lost 5.0% ± 6.3 and rules 9 lost 0.5% ± 5.2.
-With the 24 games of December 29 to 31, rules 11 stand at +5.7% ± 4.0 on 34 unseen games.
+On all 40 unseen games through January 1, replayed, rules 11 stand at +1.6% ± 3.9 and rules 9 at +3.8% ± 2.3.
 In three sports together, on games no rule had seen, the same way of picking about broke even: -0.8% ± 2.4.
 
 ## What Raymond asked for, waiting for his yes
@@ -126,7 +126,7 @@ Everything else stays as in rules 11. Nothing in the app changes.
 The rules of today were made on those 191 games, so +8.5% is too good to expect. Only the new games count as proof.
 
 **Result, 24 new games, December 29 to 31: both ideas failed and are dropped.** Rebounds first -0.2 ± 3.3 and lower chances -5.6 ± 4.5 compared with today's rules, on all 34 new games.
-Today's rules made +5.7% ± 4.0 there. Both sides made +2.1% ± 0.4 on 137 pairs and is the only one of the three that is left. See "The three nights the app missed" in `EXPERIMENTS.md`.
+Today's rules made +5.7% ± 4.0 there, and +1.6% ± 3.9 after the next night. Both sides made +2.1% ± 0.4 on 137 pairs and is the only one of the three that is left. See "The three nights the app missed" in `EXPERIMENTS.md`.
 
 **How we measure.** Each idea is tested on past games. Its exact rule is written here before the next game starts. Every night all versions and today's rules are scored
 on the same new games, and one table each morning shows bets, return, margin and the difference. The picks do not change before the review. There are only
@@ -163,11 +163,11 @@ live, side by side. Three nights are too few to prove a profit.
 
 | Question | Answer by the rule above |
 | --- | --- |
-| Rules 11 or 9? | 11 stays: +2.7 ± 1.9 on 215 games |
+| Rules 11 or 9? | 11 stays for now, by a hair: +0.4 ± 1.6 on 231 games, after January 1. Below zero means back to 9 |
 | Combined stats as picks? | No: -5.3% ± 3.8 on the new games |
 | Rebounds first? | No: on the new games rebounds were not ahead of points and assists |
-| Is the app too sure? | Hardly: 422 won, 431 expected on 34 games. Chances stay |
-| Both sides | Goes on: +2.1% ± 0.4 on 137 new pairs |
+| Is the app too sure? | Perhaps: 490 won, 519 expected on 40 games, 1.6 margins. The rule asks for two, and lowering all chances made it worse. Followed on |
+| Both sides | Goes on: +2.2% ± 0.2 on 225 new pairs, nearly all with BET99 |
 | Everything that needs live nights | Open, until the app has run on three real nights |
 
 ## What needs work
@@ -191,8 +191,8 @@ Most important first. Jobs move from here to `TODAY.md`.
 | --- | --- | --- |
 | The new way to pick against the old way, on the same nights | Dec 28 | First look on December 31 |
 | Every pass rule, on live results | Dec 28 | Results counts the bets that each rule alone held back |
-| Rules 10 and 11 against rules 9, on the same nights. Rules 11 are rules 10 without leftover prices | Dec 28 | Decided on January 1: rules 11 stay, +2.7 ± 1.9 on 215 games. Counted on |
-| Exchanges with most of the say, against a plain average | Dec 28 | Holds up: 6.4 ± 3.2 better on 34 unseen games. Counted on after every night |
+| Rules 10 and 11 against rules 9, on the same nights. Rules 11 are rules 10 without leftover prices | Dec 28 | +0.4 ± 1.6 on 231 games. Below zero means back to rules 9, with Raymond's yes |
+| Exchanges with most of the say, against a plain average | Dec 28 | 2.7 ± 3.3 better on 40 unseen games, so not proven there. Counted on after every night |
 | Do the picks beat the closing price? | Dec 27 | First look on December 31. Proof needs about 300 players on 14 nights, which the app counts by itself |
 | How much of our disagreement with sportsbooks is right, for each stat | Dec 27 | Learned a little every night |
 | Threes: 9 of 28 won on the first night | Dec 27 | After 100 threes picks |
@@ -221,7 +221,7 @@ Ideas that were tested and left out are in `EXPERIMENTS.md`, so nobody tests the
 | Problem | What it means |
 | --- | --- |
 | The app missed every night from December 29 on | The PC was off or asleep since 4:21 AM. Seen again at 10:40 PM on January 1, with the app closed. It must run in the evening to save picks |
-| No proof that the picks make money | Rules 11 have one finished night, 39 of 79 won. On 34 replayed games no rule had seen: +5.7% ± 4.0. They were made on the same past games on which they look good, and broke even on other sports |
+| No proof that the picks make money | Rules 11 have one finished night, 39 of 79 won. On 40 replayed games no rule had seen: +1.6% ± 3.9. They were made on the same past games on which they look good, and broke even on other sports |
 | Most picks are unders, 99 of 134 on December 28, every sportsbook counted | Normal for these rules: on past games 70% were unders, and both sides returned about the same. It hardly adds risk: picks on different players do not move together. With about 20 players a night still swings by about 20% of the money staked |
 | Nobody knows if the top of the list is better than the rest | On past basketball games, picks that promise 10% or more were worse than we said, in football they were not. Looked at on December 31, with the new nights |
 | A chance more than 3 points above what others ask is too high | Such bets won 16 points less often than we said, on 900 past bets. None is a pick now. A rule for it waits for December 31 |
@@ -248,6 +248,12 @@ Ideas that were tested and left out are in `EXPERIMENTS.md`, so nobody tests the
 ## Work log
 
 Newest first.
+
+### Saturday, January 2, 2027
+
+| Time | Kind | What |
+| --- | --- | --- |
+| 7:50 AM | Test | January 1 replayed: 68 of 160 won, -18.2% ± 5.4. All 40 unseen games now +1.6% ± 3.9, so the good result of the evening before did not last. Rules 11 and 9 are level. Both sides +2.2% ± 0.2 on 225 pairs |
 
 ### Friday, January 1, 2027
 

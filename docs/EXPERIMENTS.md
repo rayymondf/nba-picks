@@ -2122,11 +2122,31 @@ This is what the older games said (+1.9% ± 0.3). It rests on BET99's prices in 
 | Picks that promise 15% and more | +14.7% ± 9.0 on 188 | -22.4% ± 12.6 on 34 |
 | Rebound overs against what the last prices say | -0.9 points ± 1.0 on 2,475 | -4.2 points ± 1.8 on 448 |
 
-- **Giving exchanges the most say holds up** on games it was not chosen on, by two margins. It stays.
+- **Giving exchanges the most say looked better** by two margins. One night later that was gone, see below. It stays, but these games do not prove it.
 - **No order wins on both,** so the order of the list stays too. The top of the list has not been better than the rest, and a promise of 15% or more is no reason to trust a bet more.
 - **Rebound overs** won too seldom again. The size differs a lot between the two groups, so it is followed on, not used.
 
 Programs: `ideas.py`, `pairs.py`, `his.py`, `order.py`, `say.py` and `lean.py`, kept with the exam in the project files.
+
+### January 1 took most of it back (2027-01-02)
+
+The app was closed again, so its 6 games were replayed the same way, with the same rules.
+
+| Way of picking | January 1, 6 games | All 40 games no rule had seen |
+| --- | --- | --- |
+| **Rules 11, as in the app** | 160 bets, 68 won, 88 expected, **-18.2% ± 5.4** | 942 bets, 490 won, 519 expected, **+1.6% ± 3.9** |
+| Rules 9: from 2%, also above 70% | 338 bets, -1.6% ± 5.0 | 1,998 bets, +3.8% ± 2.3 |
+| Rules 11 minus rules 9 | -16.7 ± 1.7 | -2.1 ± 2.3. With the 191 older games +0.4 ± 1.6 |
+| Exchanges 80% minus plain average | | +2.7 ± 3.3. It was 6.4 ± 3.2 a night earlier |
+| Rebounds first, compared with today's rules | | +0.3 ± 3.0 |
+| Chances lowered by 1.5 points, the same | | -4.0 ± 4.1 |
+| Both sides at the four, points, rebounds, assists | 33 pairs, +2.2% ± 0.1, all with BET99 | 225 pairs, **+2.2% ± 0.2** |
+
+- **The picks are about even on 40 games.** One night moved the result from +5.7% to +1.6%. Neither number proves anything. A margin measured on 6 games is itself far too small to trust.
+- **Rules 11 or 9 is open again.** The rule fixed on December 29 asks for more than zero on all games together. +0.4 ± 1.6 still is, but only just.
+- **The app may be a little too sure after all:** it won 3.1 points ± 1.9 less often than it said, 1.6 margins. Lowering all chances did not help, so that is not the cure.
+- **The last price still agrees with the picks:** +5.5% ± 0.7 on January 1 (rules 10). It did on every night, also on the lost ones.
+- The hint about sportsbooks turned on the same night: FanDuel, DraftKings and theScore Bet lost 46% on 44 bets, and stand at +3.0% ± 7.7. So it was luck. BET99 stands at -7.7% ± 6.0.
 
 ## How sportsbooks do it (2026-12-28)
 
