@@ -35,6 +35,7 @@ Version 2.42 runs on the PC since 1:49 AM on December 29. Model 9, rules 11.
 
 On 191 past games rules 9 returned about +4% ± 1.2 on 9,000 bets, before our own 20% is added. That is promising but fragile: +1.0% in the
 first half of those games and +6.6% in the second. On the ten games that no rule had seen, rules 10 lost 5.0% ± 6.3 and rules 9 lost 0.5% ± 5.2.
+With the 24 games of December 29 to 31, rules 11 stand at +5.7% ± 4.0 on 34 unseen games.
 In three sports together, on games no rule had seen, the same way of picking about broke even: -0.8% ± 2.4.
 
 ## What Raymond asked for, waiting for his yes
@@ -124,6 +125,9 @@ Everything else stays as in rules 11. Nothing in the app changes.
 
 The rules of today were made on those 191 games, so +8.5% is too good to expect. Only the new games count as proof.
 
+**Result, 24 new games, December 29 to 31: both ideas failed and are dropped.** Rebounds first -0.2 ± 3.3 and lower chances -5.6 ± 4.5 compared with today's rules, on all 34 new games.
+Today's rules made +5.7% ± 4.0 there. Both sides made +2.1% ± 0.4 on 137 pairs and is the only one of the three that is left. See "The three nights the app missed" in `EXPERIMENTS.md`.
+
 **How we measure.** Each idea is tested on past games. Its exact rule is written here before the next game starts. Every night all versions and today's rules are scored
 on the same new games, and one table each morning shows bets, return, margin and the difference. The picks do not change before the review. There are only
 4 to 9 new games a night, so proving a return of 3% takes about 6 to 8 weeks.
@@ -154,6 +158,17 @@ In the morning we look at the results together and decide how to go on. Until th
 
 **How we judge a prototype:** first against the last price, where it must beat the one in use by three margins. Then
 live, side by side. Three nights are too few to prove a profit.
+
+**Where the review stands, January 1, 2027.** The app saved none of the three nights, because the PC was off. The replay of their real prices answers part of it:
+
+| Question | Answer by the rule above |
+| --- | --- |
+| Rules 11 or 9? | 11 stays: +2.7 ± 1.9 on 215 games |
+| Combined stats as picks? | No: -5.3% ± 3.8 on the new games |
+| Rebounds first? | No: on the new games rebounds were not ahead of points and assists |
+| Is the app too sure? | Hardly: 422 won, 431 expected on 34 games. Chances stay |
+| Both sides | Goes on: +2.1% ± 0.4 on 137 new pairs |
+| Everything that needs live nights | Open, until the app has run on three real nights |
 
 ## What needs work
 
@@ -205,7 +220,8 @@ Ideas that were tested and left out are in `EXPERIMENTS.md`, so nobody tests the
 
 | Problem | What it means |
 | --- | --- |
-| No proof that the picks make money | Rules 11 have one finished night, 39 of 79 won. They were made on the same past games on which they look good, and broke even on other sports |
+| The app missed every night from December 29 on | The PC was off or asleep since 4:21 AM. Seen again at 10:40 PM on January 1, with the app closed. It must run in the evening to save picks |
+| No proof that the picks make money | Rules 11 have one finished night, 39 of 79 won. On 34 replayed games no rule had seen: +5.7% ± 4.0. They were made on the same past games on which they look good, and broke even on other sports |
 | Most picks are unders, 99 of 134 on December 28, every sportsbook counted | Normal for these rules: on past games 70% were unders, and both sides returned about the same. It hardly adds risk: picks on different players do not move together. With about 20 players a night still swings by about 20% of the money staked |
 | Nobody knows if the top of the list is better than the rest | On past basketball games, picks that promise 10% or more were worse than we said, in football they were not. Looked at on December 31, with the new nights |
 | A chance more than 3 points above what others ask is too high | Such bets won 16 points less often than we said, on 900 past bets. None is a pick now. A rule for it waits for December 31 |
@@ -232,6 +248,15 @@ Ideas that were tested and left out are in `EXPERIMENTS.md`, so nobody tests the
 ## Work log
 
 Newest first.
+
+### Friday, January 1, 2027
+
+| Time | Kind | What |
+| --- | --- | --- |
+| 11:00 PM | Result | The review as far as it can go without live nights, see "The review". Nothing in the app changed |
+| 10:55 PM | Test | The 24 games of the three missed nights replayed with real past prices: today's rules +10.1% ± 4.3, and +5.7% ± 4.0 on all 34 unseen games. Rebounds first and lower chances failed and are dropped. Both sides +2.1% ± 0.4 on 137 pairs |
+| 10:50 PM | Plan | The exact rules of both ideas written down before looking at the new games |
+| 10:41 PM | Problem | The PC is reachable again after three days. The app is closed since 4:21 AM on December 29, so no picks were saved on any night since. Raymond was asked to start it |
 
 ### Tuesday, December 29, 2026
 

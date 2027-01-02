@@ -2079,6 +2079,38 @@ price by 5.5% ± 0.5, but the results have not followed.
 
 **Does the app judge like the test?** Yes. On 131 saved picks of rules 11 the typical difference was 1.6 points, 8 differed by more than 5.
 
+### The three nights the app missed, with their real past prices (2027-01-01)
+
+The PC was off from 4:21 AM on December 29, so the app saved no picks for December 29, 30 and 31. Their 24 games were replayed with PropLine's price history and
+the real results. All rules were fixed before. What a replay leaves out: our own 20%, the injury and minutes rules. It also takes the best sportsbook at the first moment a bet passes.
+
+| Way of picking | 24 games | 34 games no rule had seen, with December 27 and 28 |
+| --- | --- | --- |
+| **Rules 11, as in the app** | 531 bets, 298 won, 293 expected, **+10.1% ± 4.3** | 782 bets, 422 won, 431 expected, **+5.7% ± 4.0** |
+| Rebounds first: 4%, 6%, 8% | 330 bets, +7.5% ± 6.2 | -0.2 ± 3.3 compared with today's rules |
+| Our chances lowered by 1.5 points | 218 bets, +6.2% ± 6.0 | -5.6 ± 4.5 compared with today's rules |
+| Combined stats, 4%, followed only | 657 bets, -5.3% ± 3.8 | |
+
+- **The picks held up.** Against the last price they were worth +5.9% ± 0.4 (rules 10, 591 bets), as on past games. +5.7% ± 4.0 is 1.4 margins above zero, so still no proof.
+- **Both ideas failed.** Rebounds first gained +2.4 ± 1.1 on the old games and nothing on the new ones. Assists, which it cut, were the best of the three here
+  (+15.6% ± 11.4 on 88). Lower chances made it worse: on the 34 games 54.0% won where 55.1% was expected, so the app is hardly too sure.
+- **Rules 10 minus rules 9:** +2.2 ± 3.5 on the 24 games, +2.7 ± 1.9 with the 191 older ones. By the rule fixed on December 29, rules 11 stay.
+- **Combined stats** do not become picks. Their past +7.8% did not come back.
+- **By sportsbook, 34 games, looked at afterwards, so only a hint:** FanDuel, DraftKings and theScore Bet +13.0% ± 6.0 on 215, BET99 -9.2% ± 6.3 on 281.
+  On the 191 older games it pointed the same way: +7.7% ± 2.9 on 1,180 and +1.7% ± 3.0 on 1,047. Followed on, no rule.
+
+**Both sides on the same 24 games.** Points, rebounds and assists, middle lines, seen twice, the second bet 5 minutes later:
+
+| Sportsbooks | Pairs | Seen | Paid out |
+| --- | --- | --- | --- |
+| FanDuel, DraftKings, theScore Bet, BET99 | 137, of which 135 with BET99 | 2.0% | **+2.1% ± 0.4**, 2% of them lost a little |
+| The same, pairs of 2% or more | 82 | 2.8% | +2.5% ± 0.2 |
+| Without BET99 | 3 | 3.5% | Too few to say |
+
+This is what the older games said (+1.9% ± 0.3). It rests on BET99's prices in the feed being the ones in its app, and on it accepting the bets.
+
+Programs: `ideas.py`, `pairs.py` and `his.py`, kept with the exam in the project files.
+
 ## How sportsbooks do it (2026-12-28)
 
 Their models are not public. What suppliers and interviews say:
