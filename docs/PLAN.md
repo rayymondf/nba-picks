@@ -113,6 +113,17 @@ exchanges first +2.4% ± 1.0 on 5,877 past bets.
 **Corrected at 4:12 AM: betting quickly after injury news is no longer on this list.** Claude had put it first, with +20.5% ± 9.5 on 113 past bets. A second test
 on December 28, timed by the prices themselves, had already found -2.8% ± 10.3 on 65 bets and called the first number luck. Fast news still matters, to drop picks that are no longer good.
 
+**The exact rules on trial, fixed January 1, 2027, 10:50 PM, before looking at any game after December 28.** Chosen on 191 past games, seen once on 10 newer ones.
+Everything else stays as in rules 11. Nothing in the app changes.
+
+| Name | Rule | 191 past games, return minus today's | 10 newer games, the same |
+| --- | --- | --- | --- |
+| Today's | 4% for all three stats | +8.5% ± 1.8 itself | -5.0% ± 6.3 itself |
+| Rebounds first | Rebounds 4%, points 6%, assists 8% | +2.4 ± 1.1 | +3.3 ± 3.8 |
+| Lower chances | Our chance minus 1.5 points, then 4% | +2.8 ± 1.7 | -3.8 ± 9.6 |
+
+The rules of today were made on those 191 games, so +8.5% is too good to expect. Only the new games count as proof.
+
 **How we measure.** Each idea is tested on past games. Its exact rule is written here before the next game starts. Every night all versions and today's rules are scored
 on the same new games, and one table each morning shows bets, return, margin and the difference. The picks do not change before the review. There are only
 4 to 9 new games a night, so proving a return of 3% takes about 6 to 8 weeks.
