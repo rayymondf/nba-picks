@@ -2148,6 +2148,16 @@ The app was closed again, so its 6 games were replayed the same way, with the sa
 - **The last price still agrees with the picks:** +5.5% ± 0.7 on January 1 (rules 10). It did on every night, also on the lost ones.
 - The hint about sportsbooks turned on the same night: FanDuel, DraftKings and theScore Bet lost 46% on 44 bets, and stand at +3.0% ± 7.7. So it was luck. BET99 stands at -7.7% ± 6.0.
 
+**Threes, steals and blocks on the same 40 games,** counted as before, last 6 hours, still there 5 minutes later:
+
+| Kind | From 2% | From 4% | From 2% on the 191 older games |
+| --- | --- | --- | --- |
+| Threes | +1.0% ± 4.3 (321) | -2.8% ± 6.8 (167) | +2.8% ± 2.1 (1,328) |
+| Steals | -2.3% ± 4.8 (228) | -3.4% ± 6.3 (153) | +4.8% ± 3.2 (836) |
+| Blocks | -7.2% ± 6.2 (161) | -9.3% ± 7.5 (131) | -2.2% ± 3.4 (589) |
+
+None of them earns a place among the picks. They are followed on. Programs: `single.py`, `singles.py`.
+
 ## How sportsbooks do it (2026-12-28)
 
 Their models are not public. What suppliers and interviews say:

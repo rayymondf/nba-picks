@@ -182,7 +182,7 @@ Most important first. Jobs move from here to `TODAY.md`.
 | **Look at one pair in the real apps** | Every pair of December 29 has BET99 on one side, so Both sides depends on BET99's prices in the feed. On December 28, 12 of them matched its Ontario page. More looks are needed, with the highest stake it accepts. Needs Raymond |
 | Other ways to a higher return at a lower risk | Raymond's goal since December 28. Tested so far: both sides, price boosts and bonus bets are in the app. Lines apart, combinations and live pairs are left out. A new idea is needed before more work here |
 | Rebounds go over less often than the last prices say | 2.3 points ± 1.0, and 4.2 ± 1.8 on 34 new games, but only 0.9 ± 1.0 on all 191 older ones. If it holds on live nights, it is a mistake of the sportsbooks that we can use |
-| Threes and steals | On past prices +2.8% ± 2.1 and +4.8% ± 3.2 in the last 6 hours. Better than blind bets, but not a proven profit. They are followed live and tested again once there are twice as many games |
+| Threes and steals | On past prices +2.8% ± 2.1 and +4.8% ± 3.2 in the last 6 hours. Better than blind bets, but not a proven profit. On 40 new games +1.0% ± 4.3 and -2.3% ± 4.8, so no reason to pick them. Tested again once there are twice as many games |
 | When to bet | On past prices, bets 9 hours or more ahead beat the last price by more. Profit does not show it. The app counts picks made before and after the fives are known apart |
 
 ## Being tested
@@ -253,6 +253,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 8:55 AM | Test | Threes, steals and blocks on the 40 unseen games: +1.0% ± 4.3, -2.3% ± 4.8 and -7.2% ± 6.2. They stay out of the picks |
 | 7:50 AM | Test | January 1 replayed: 68 of 160 won, -18.2% ± 5.4. All 40 unseen games now +1.6% ± 3.9, so the good result of the evening before did not last. Rules 11 and 9 are level. Both sides +2.2% ± 0.2 on 225 pairs |
 
 ### Friday, January 1, 2027
