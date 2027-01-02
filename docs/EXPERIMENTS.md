@@ -2109,7 +2109,24 @@ the real results. All rules were fixed before. What a replay leaves out: our own
 
 This is what the older games said (+1.9% ± 0.3). It rests on BET99's prices in the feed being the ones in its app, and on it accepting the bets.
 
-Programs: `ideas.py`, `pairs.py` and `his.py`, kept with the exam in the project files.
+**Two older questions, asked again on the 34 unseen games:**
+
+| Question | Old games | The 34 new games |
+| --- | --- | --- |
+| Exchanges with 80% of the say, or a plain average? | Exchanges | Exchanges +5.7% ± 4.0 on 782, plain average -0.7% ± 3.5 on 660. A difference of 6.4 ± 3.2 |
+| Top 5 of a game by return, against all picks (one for each player and stat) | +0.2 ± 3.0 | -5.8 ± 8.0 |
+| The same by chance | +3.8 ± 2.7 | -9.4 ± 6.0 |
+| The same by return for the risk | +5.0 ± 2.8 | -6.6 ± 6.6 |
+| The same by number of sources | -0.3 ± 2.6 | -11.2 ± 5.5 |
+| The same, lowest return first | -2.0 ± 2.8 | +6.0 ± 5.0 |
+| Picks that promise 15% and more | +14.7% ± 9.0 on 188 | -22.4% ± 12.6 on 34 |
+| Rebound overs against what the last prices say | -0.9 points ± 1.0 on 2,475 | -4.2 points ± 1.8 on 448 |
+
+- **Giving exchanges the most say holds up** on games it was not chosen on, by two margins. It stays.
+- **No order wins on both,** so the order of the list stays too. The top of the list has not been better than the rest, and a promise of 15% or more is no reason to trust a bet more.
+- **Rebound overs** won too seldom again. The size differs a lot between the two groups, so it is followed on, not used.
+
+Programs: `ideas.py`, `pairs.py`, `his.py`, `order.py`, `say.py` and `lean.py`, kept with the exam in the project files.
 
 ## How sportsbooks do it (2026-12-28)
 

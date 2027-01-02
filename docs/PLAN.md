@@ -176,12 +176,12 @@ Most important first. Jobs move from here to `TODAY.md`.
 
 | Job | Why |
 | --- | --- |
-| **Which picks should stand first?** | Our score puts high returns on top. The tests so far disagree on whether that is right. It needs new nights |
+| **Which picks should stand first?** | Our score puts high returns on top. On 191 old and 34 new games no order of the list won on both, so nothing changes yet. It needs more nights |
 | **Prices of five sportsbooks against their Ontario apps** | BetMGM, BetRivers, Hard Rock, Bally and TonyBet. Hard Rock's lines are real in the feed (395 of 398 at 6:30 PM), but nobody has compared the prices with the Ontario app. Needs Raymond |
 | **Both sides at two sportsbooks, for real** | +2% to +3% a pair on past prices with BET99, about nothing without it. Since 2.42 every pair is followed on real nights. To decide with those: the smallest profit worth taking, and which bet comes first. Unknown: how much each app accepts |
 | **Look at one pair in the real apps** | Every pair of December 29 has BET99 on one side, so Both sides depends on BET99's prices in the feed. On December 28, 12 of them matched its Ontario page. More looks are needed, with the highest stake it accepts. Needs Raymond |
 | Other ways to a higher return at a lower risk | Raymond's goal since December 28. Tested so far: both sides, price boosts and bonus bets are in the app. Lines apart, combinations and live pairs are left out. A new idea is needed before more work here |
-| Rebounds go over less often than the last prices say | 2.3 points ± 1.0. If it holds on live nights, it is a mistake of the sportsbooks that we can use |
+| Rebounds go over less often than the last prices say | 2.3 points ± 1.0, and 4.2 ± 1.8 on 34 new games, but only 0.9 ± 1.0 on all 191 older ones. If it holds on live nights, it is a mistake of the sportsbooks that we can use |
 | Threes and steals | On past prices +2.8% ± 2.1 and +4.8% ± 3.2 in the last 6 hours. Better than blind bets, but not a proven profit. They are followed live and tested again once there are twice as many games |
 | When to bet | On past prices, bets 9 hours or more ahead beat the last price by more. Profit does not show it. The app counts picks made before and after the fives are known apart |
 
@@ -191,8 +191,8 @@ Most important first. Jobs move from here to `TODAY.md`.
 | --- | --- | --- |
 | The new way to pick against the old way, on the same nights | Dec 28 | First look on December 31 |
 | Every pass rule, on live results | Dec 28 | Results counts the bets that each rule alone held back |
-| Rules 10 and 11 against rules 9, on the same nights. Rules 11 are rules 10 without leftover prices | Dec 28 | So far 10 games, rules 9 ahead by 4.5 ± 3.7. Together with the 191 older games: rules 10 better by 0.9 ± 2.0. Below zero on December 31 means back to rules 9 |
-| Exchanges with most of the say, against a plain average | Dec 28 | Counted after every night. First look on December 31 |
+| Rules 10 and 11 against rules 9, on the same nights. Rules 11 are rules 10 without leftover prices | Dec 28 | Decided on January 1: rules 11 stay, +2.7 ± 1.9 on 215 games. Counted on |
+| Exchanges with most of the say, against a plain average | Dec 28 | Holds up: 6.4 ± 3.2 better on 34 unseen games. Counted on after every night |
 | Do the picks beat the closing price? | Dec 27 | First look on December 31. Proof needs about 300 players on 14 nights, which the app counts by itself |
 | How much of our disagreement with sportsbooks is right, for each stat | Dec 27 | Learned a little every night |
 | Threes: 9 of 28 won on the first night | Dec 27 | After 100 threes picks |
@@ -253,6 +253,7 @@ Newest first.
 
 | Time | Kind | What |
 | --- | --- | --- |
+| 11:45 PM | Test | On the 34 unseen games: exchanges with 80% of the say beat a plain average by 6.4 ± 3.2. No order of the list won on both old and new games, so it stays |
 | 11:00 PM | Result | The review as far as it can go without live nights, see "The review". Nothing in the app changed |
 | 10:55 PM | Test | The 24 games of the three missed nights replayed with real past prices: today's rules +10.1% ± 4.3, and +5.7% ± 4.0 on all 34 unseen games. Rebounds first and lower chances failed and are dropped. Both sides +2.1% ± 0.4 on 137 pairs |
 | 10:50 PM | Plan | The exact rules of both ideas written down before looking at the new games |
